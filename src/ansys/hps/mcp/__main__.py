@@ -84,8 +84,8 @@ def main():
     run_parser = subparsers.add_parser("run", parents=[transport_parser], help="Start the MCP server (default)")
     run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
     run_parser.add_argument("--url", help="HPS server URL")
-    run_parser.add_argument("--username", help="HPS username")
-    run_parser.add_argument("--password", help="HPS password")
+    run_parser.add_argument("--username", default="repuser", help="HPS username (default: repuser)")
+    run_parser.add_argument("--password", default="repuser", help="HPS password (default: repuser)")
 
     # --- 'config' subcommand ---
     subparsers.add_parser("config", parents=[transport_parser], help="Print an example LM Studio mcp.json config")
