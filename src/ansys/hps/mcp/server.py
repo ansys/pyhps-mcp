@@ -42,7 +42,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
     transport_type: str = "stdio"
     http_host: str = "127.0.0.1"
     http_port: int = 8080
-    hps_url: Optional[str] = None
+    hps_url: Optional[str] = "https://localhost:8443/hps"
     hps_username: Optional[str] = None
     hps_password: Optional[str] = None
 

@@ -49,6 +49,11 @@ def _dump_lmstudio_config(args):
                 "pyhps": {
                     "command": exe,
                     "args": ["run", "--directory", str(project_dir), "pyhps-mcp"],
+                    "env": {
+                        "HPS_URL": args.url,
+                        "HPS_USERNAME": args.username,
+                        "HPS_PASSWORD": args.password,
+                    },
                 }
             }
         }
@@ -66,29 +71,31 @@ def _dump_lmstudio_config(args):
 
 def main():
     """Run the PyHPS MCP MCP server."""
-    # Shared transport args used by both subcommands
-    transport_parser = argparse.ArgumentParser(add_help=False)
-    transport_parser.add_argument(
+    # Shared args inherited by all subcommands
+    global_parser = argparse.ArgumentParser(add_help=False)
+    global_parser.add_argument(
         "--transport",
         choices=["stdio", "http", "sse", "streamable-http"],
         default="stdio",
         help="Transport protocol (default: stdio)",
     )
-    transport_parser.add_argument("--host", default="127.0.0.1", help="Host to bind to (HTTP transports only)")
-    transport_parser.add_argument("--port", type=int, default=8000, help="Port to bind to (HTTP transports only)")
+    global_parser.add_argument("--host", default="127.0.0.1", help="Host to bind to (HTTP transports only)")
+    global_parser.add_argument("--port", type=int, default=8000, help="Port to bind to (HTTP transports only)")
+    global_parser.add_argument("--url", default="https://localhost:8443/hps", help="HPS server URL")
+    global_parser.add_argument("--username", default="repuser", help="HPS username")
+    global_parser.add_argument("--password", default="repuser", help="HPS password")
 
     parser = argparse.ArgumentParser(description="PyHPS MCP server")
     subparsers = parser.add_subparsers(dest="command")
 
     # --- 'run' subcommand (default) ---
-    run_parser = subparsers.add_parser("run", parents=[transport_parser], help="Start the MCP server (default)")
+    run_parser = subparsers.add_parser("run", parents=[global_parser], help="Start the MCP server (default)")
     run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
-    run_parser.add_argument("--url", help="HPS server URL")
-    run_parser.add_argument("--username", default="repuser", help="HPS username (default: repuser)")
-    run_parser.add_argument("--password", default="repuser", help="HPS password (default: repuser)")
 
     # --- 'config' subcommand ---
-    subparsers.add_parser("config", parents=[transport_parser], help="Print an example LM Studio mcp.json config")
+    subparsers.add_parser(
+        "config", parents=[global_parser], help="Print an example LM Studio mcp.json config"
+    )
 
     # Default to 'run' when no subcommand given
     args, remaining = parser.parse_known_args()
