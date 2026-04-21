@@ -37,7 +37,7 @@ classifiers = [
 ]
 requires-python = ">=3.10,<4"
 dependencies = [
-  #"ansys-product",
+  "ansys-hps-client",
   "ansys-common-mcp",
 ]
 
@@ -119,3 +119,4 @@ omit = ["*/__pycache__/*"]
 
 [tool.uv.sources]
 ansys-common-mcp = { git = "https://github.com/ansys/pyansys-common-mcp" }
+ansys-hps-client = { git = "https://github.com/ansys/pyhps" }

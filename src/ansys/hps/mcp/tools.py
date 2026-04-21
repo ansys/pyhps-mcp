@@ -23,7 +23,7 @@
 
 Each function decorated with ``@app.tool()`` is exposed as an MCP tool.
 The ``ctx`` parameter provides access to the application context (and thus
-to the live product instance and command history).
+to the live HPS client and command history).
 
 How to add a tool
 -----------------
@@ -31,10 +31,10 @@ How to add a tool
 2. Add a NumPy-style docstring — the summary line becomes the tool description
    visible to the AI assistant.
 3. Decorate it with ``@app.tool()``.
-4. Access the product instance via::
+4. Access the HPS client via::
 
        app_context = ctx.fastmcp._lifespan_result
-       instance = app_context.product_instance
+       client = app_context.client
 
 Notes
 -----
@@ -51,14 +51,9 @@ from ansys.hps.mcp import app
 logger = get_logger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# TODO: Replace the example tool below with your product-specific tools.
-# ---------------------------------------------------------------------------
-
-
 @app.tool()
 def get_product_status(ctx: Context) -> str:
-    """Return the current status of the product backend.
+    """Return the current status of the HPS connection.
 
     Parameters
     ----------
@@ -68,46 +63,17 @@ def get_product_status(ctx: Context) -> str:
     Returns
     -------
     str
-        Status message describing whether the product is connected.
+        Status message describing whether the HPS client is connected.
     """
     app_context = ctx.fastmcp._lifespan_result
 
-    if app_context.product_instance is None:
+    if app_context.client is None:
         return (
-            "Product backend is not connected. "
-            "Check server logs for startup errors."
+            "HPS client is not connected. "
+            "Check that HPS_URL, HPS_USERNAME, and HPS_PASSWORD are configured."
         )
 
-    return f"Product backend is connected: {app_context.product_instance}"
-
-
-# TODO: Add your product-specific tools here.
-# Example template:
-#
-# @app.tool()
-# def do_something(ctx: Context, param: str) -> str:
-#     """One-line summary shown to the AI assistant.
-#
-#     Parameters
-#     ----------
-#     param : str
-#         Description of the parameter.
-#
-#     Returns
-#     -------
-#     str
-#         Description of the return value.
-#     """
-#     app_context = ctx.fastmcp._lifespan_result
-#
-#     if app_context.product_instance is None:
-#         return "Product is not connected yet. Please try again in a moment."
-#
-#     try:
-#         result = app_context.product_instance.do_something(param)
-#         app_context.command_history.append(f"do_something({param!r})")
-#         logger.info(f"do_something called with param={param!r}")
-#         return str(result)
-#     except Exception as e:
-#         logger.error(f"do_something failed: {e}")
-#         return f"Error: {e}"
+    return (
+        f"HPS client is connected to {app_context.client.url} "
+        f"as user '{app_context.client.username}'."
+    )

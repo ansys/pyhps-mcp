@@ -22,9 +22,10 @@
 """Context for PyHPS MCP server."""
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Optional
 
 from ansys.common.mcp import PyAnsysBaseAppContext
+from ansys.hps.client import Client
 
 
 @dataclass
@@ -33,24 +34,24 @@ class PyHPSContext(PyAnsysBaseAppContext):
 
     Attributes
     ----------
-    product_instance : Optional[Any]
-        The connected product instance.
-
-    Notes
-    -----
-    Add any additional product-specific attributes here.
-    For example, if your product exposes a model or session object,
-    add it as a field with a default value of ``None``.
-
-    Examples
-    --------
-    >>> context = PyHPSContext()
-    >>> context.product_instance  # None until product_startup() runs
+    client : Optional[Client]
+        The connected HPS client instance, or ``None`` if not yet connected.
     """
 
-    product_instance: Optional[Any] = None
+    client: Optional[Client] = None
 
-    # TODO: Add more product-specific fields as needed.
-    # Example:
-    # model: Optional[Any] = None
-    # session: Optional[Any] = None
+    @property
+    def product_instance(self) -> Optional[Client]:
+        """Return the HPS client as the product instance.
+
+        Returns
+        -------
+        Optional[Client]
+            The HPS client, or None if not connected.
+        """
+        return self.client
+
+    @product_instance.setter
+    def product_instance(self, value) -> None:
+        """Setter for product_instance (no-op, use client directly)."""
+        pass

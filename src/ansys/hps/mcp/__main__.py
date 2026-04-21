@@ -23,6 +23,7 @@
 
 import argparse
 import json
+import os
 import sys
 
 # Import tools module to register all @app.tool() decorators with the server.
@@ -82,6 +83,9 @@ def main():
     # --- 'run' subcommand (default) ---
     run_parser = subparsers.add_parser("run", parents=[transport_parser], help="Start the MCP server (default)")
     run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+    run_parser.add_argument("--url", help="HPS server URL")
+    run_parser.add_argument("--username", help="HPS username")
+    run_parser.add_argument("--password", help="HPS password")
 
     # --- 'config' subcommand ---
     subparsers.add_parser("config", parents=[transport_parser], help="Print an example LM Studio mcp.json config")
@@ -98,6 +102,13 @@ def main():
 
     # 'run' subcommand
     setup_logging(level="DEBUG" if args.debug else "INFO")
+
+    app.hps_url = args.url or os.environ.get("HPS_URL")
+    app.hps_username = args.username or os.environ.get("HPS_USERNAME")
+    app.hps_password = args.password or os.environ.get("HPS_PASSWORD")
+    app.transport_type = args.transport
+    app.http_host = args.host
+    app.http_port = args.port
 
     if args.transport == "stdio":
         logger.info("Starting PyHPS MCP server over stdio")
