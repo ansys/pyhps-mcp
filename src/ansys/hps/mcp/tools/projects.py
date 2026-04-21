@@ -100,3 +100,45 @@ def get_projects(
     except Exception as e:
         logger.error("get_projects failed: %s", e)
         return f"Error: {e}"
+
+
+@app.tool()
+def create_project(
+    ctx: Context,
+    name: str,
+    active: bool = True,
+    priority: int = 0,
+) -> str:
+    """Create a new HPS project.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    name : str
+        Name of the project.
+    active : bool, optional
+        Whether the project is active for evaluation. Default is ``True``.
+    priority : int, optional
+        Scheduling priority (higher = picked first). Default is ``0``.
+
+    Returns
+    -------
+    str
+        JSON representation of the created project, or an error message.
+
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
+
+    try:
+        project = JmsApi(client).create_project(
+            Project(name=name, active=active, priority=priority)
+        )
+        logger.info("Created project id=%s name=%r", project.id, project.name)
+        return fmt(project)
+    except Exception as e:
+        logger.error("create_project failed: %s", e)
+        return f"Error: {e}"
