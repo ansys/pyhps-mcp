@@ -23,7 +23,6 @@
 
 import argparse
 import json
-import os
 import sys
 
 from ansys.common.mcp.logging_config import get_logger, setup_logging
@@ -49,12 +48,18 @@ def _dump_lmstudio_config(args):
             "mcpServers": {
                 "pyhps": {
                     "command": exe,
-                    "args": ["run", "--directory", str(project_dir), "pyhps-mcp"],
-                    "env": {
-                        "HPS_URL": args.url,
-                        "HPS_USERNAME": args.username,
-                        "HPS_PASSWORD": args.password,
-                    },
+                    "args": [
+                        "run",
+                        "--directory",
+                        str(project_dir),
+                        "pyhps-mcp",
+                        "--url",
+                        args.url,
+                        "--username",
+                        args.username,
+                        "--password",
+                        args.password,
+                    ],
                 }
             }
         }
@@ -117,9 +122,9 @@ def main():
     # 'run' subcommand
     setup_logging(level="DEBUG" if args.debug else "INFO")
 
-    app.hps_url = args.url or os.environ.get("HPS_URL")
-    app.hps_username = args.username or os.environ.get("HPS_USERNAME")
-    app.hps_password = args.password or os.environ.get("HPS_PASSWORD")
+    app.hps_url = args.url
+    app.hps_username = args.username
+    app.hps_password = args.password
     app.transport_type = args.transport
     app.http_host = args.host
     app.http_port = args.port
