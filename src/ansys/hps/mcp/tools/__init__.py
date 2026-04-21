@@ -21,6 +21,6 @@
 
 """PyHPS MCP tools — importing this package registers all tools with the server."""
 
-from ansys.hps.mcp.tools import files, jobs, projects, status, tasks
+from ansys.hps.mcp.tools import execute, lifecycle, multi_step, projects, quickstart, status
 
-__all__ = ["status", "projects", "jobs", "tasks", "files"]
+__all__ = ["status", "projects", "quickstart", "lifecycle", "multi_step", "execute"]
