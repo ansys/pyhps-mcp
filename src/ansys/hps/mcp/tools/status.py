@@ -19,37 +19,17 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""MCP tools for PyHPS MCP server.
-
-Each function decorated with ``@app.tool()`` is exposed as an MCP tool.
-The ``ctx`` parameter provides access to the application context (and thus
-to the live HPS client and command history).
-
-How to add a tool
------------------
-1. Define a Python function with type-annotated parameters.
-2. Add a NumPy-style docstring — the summary line becomes the tool description
-   visible to the AI assistant.
-3. Decorate it with ``@app.tool()``.
-4. Access the HPS client via::
-
-       app_context = ctx.fastmcp._lifespan_result
-       client = app_context.client
-
-Notes
------
-Import this module in ``__main__.py`` (already done) to register all tools
-with the server before it starts.
-"""
+"""HPS server status tool."""
 
 import re
 
-from fastmcp.server import Context
-
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import JmsApi, RmsApi
+from fastmcp.server import Context
+import requests
 
 from ansys.hps.mcp import app
+from ansys.hps.mcp.tools._utils import get_client
 
 logger = get_logger(__name__)
 
@@ -70,23 +50,19 @@ def get_hps_status(ctx: Context) -> str:
     -------
     str
         Status report for each HPS service.
-    """
-    app_context = ctx.fastmcp._lifespan_result
-    client = app_context.client
 
-    if client is None:
-        return (
-            "HPS client is not connected. "
-            "Check that HPS_URL, HPS_USERNAME, and HPS_PASSWORD are configured."
-        )
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
 
     lines = [f"HPS server: {client.url}", f"Connected as: {client.username}", ""]
 
     # JMS
     try:
         jms_api = JmsApi(client)
-        jms_info = jms_api.get_api_info()
-        build = jms_info.get("build", {})
+        build = jms_api.get_api_info().get("build", {})
         projects = jms_api.get_projects(fields="id")
         lines.append(
             f"JMS  ✓  version={build.get('version', 'n/a')}  "
@@ -99,8 +75,7 @@ def get_hps_status(ctx: Context) -> str:
     # RMS
     try:
         rms_api = RmsApi(client)
-        rms_info = rms_api.get_api_info()
-        build = rms_info.get("build", {})
+        build = rms_api.get_api_info().get("build", {})
         evaluators = rms_api.get_evaluators_count()
         lines.append(
             f"RMS  ✓  version={build.get('version', 'n/a')}  "
@@ -116,21 +91,19 @@ def get_hps_status(ctx: Context) -> str:
         dt_info = r.json()
         build = dt_info.get("build_info", {})
         ready = dt_info.get("ready", False)
-        ready_str = "ready" if ready else "NOT READY"
         lines.append(
             f"DTS  {'✓' if ready else '✗'}  version={build.get('version', 'n/a')}  "
-            f"build_date={build.get('timestamp', 'n/a')}  {ready_str}"
+            f"build_date={build.get('timestamp', 'n/a')}  "
+            f"{'ready' if ready else 'NOT READY'}"
         )
     except Exception as e:
         lines.append(f"DTS  ✗  {e}")
 
-    # Keycloak — probe via realm endpoint derived from auth_url
+    # Keycloak
     try:
-        import requests
-
         keycloak_base = re.sub(r"/realms/.*", "", client.auth_url)
-        realm = re.search(r"/realms/([^/]+)", client.auth_url)
-        realm_name = realm.group(1) if realm else "rep"
+        realm_match = re.search(r"/realms/([^/]+)", client.auth_url)
+        realm_name = realm_match.group(1) if realm_match else "rep"
         r = requests.get(f"{keycloak_base}/realms/{realm_name}", verify=client.verify)
         if r.ok and "realm" in r.json():
             lines.append(f"Auth ✓  Keycloak realm '{realm_name}' is reachable ({keycloak_base})")

@@ -26,11 +26,12 @@ import json
 import os
 import sys
 
-# Import tools module to register all @app.tool() decorators with the server.
-import ansys.hps.mcp.tools  # noqa: F401
+from ansys.common.mcp.logging_config import get_logger, setup_logging
+
 from ansys.hps.mcp import app
 
-from ansys.common.mcp.logging_config import get_logger, setup_logging
+# Import tools package to register all @app.tool() decorators with the server.
+import ansys.hps.mcp.tools  # noqa: F401
 
 logger = get_logger(__name__)
 
@@ -79,8 +80,12 @@ def main():
         default="stdio",
         help="Transport protocol (default: stdio)",
     )
-    global_parser.add_argument("--host", default="127.0.0.1", help="Host to bind to (HTTP transports only)")
-    global_parser.add_argument("--port", type=int, default=8000, help="Port to bind to (HTTP transports only)")
+    global_parser.add_argument(
+        "--host", default="127.0.0.1", help="Host to bind to (HTTP transports only)"
+    )
+    global_parser.add_argument(
+        "--port", type=int, default=8000, help="Port to bind to (HTTP transports only)"
+    )
     global_parser.add_argument("--url", default="https://localhost:8443/hps", help="HPS server URL")
     global_parser.add_argument("--username", default="repuser", help="HPS username")
     global_parser.add_argument("--password", default="repuser", help="HPS password")
@@ -89,7 +94,9 @@ def main():
     subparsers = parser.add_subparsers(dest="command")
 
     # --- 'run' subcommand (default) ---
-    run_parser = subparsers.add_parser("run", parents=[global_parser], help="Start the MCP server (default)")
+    run_parser = subparsers.add_parser(
+        "run", parents=[global_parser], help="Start the MCP server (default)"
+    )
     run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
 
     # --- 'config' subcommand ---
