@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/pyhps-mcp"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      test-deps:
+        patterns:
+          - "pytest"
+          - "pytest-*"
+      doc-deps:
+        patterns:
+          - "ansys-sphinx-theme"
+          - "pypdf"
+          - "sphinx"
+          - "sphinx-*"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
