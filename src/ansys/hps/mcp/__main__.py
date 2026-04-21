@@ -22,23 +22,93 @@
 """Entry point for running the PyHPS MCP server."""
 
 import argparse
+import json
 import sys
 
 # Import tools module to register all @app.tool() decorators with the server.
 import ansys.hps.mcp.tools  # noqa: F401
 from ansys.hps.mcp import app
 
-from ansys.common.mcp.logging_config import setup_logging
+from ansys.common.mcp.logging_config import get_logger, setup_logging
+
+logger = get_logger(__name__)
+
+
+def _dump_lmstudio_config(args):
+    """Print an example LM Studio mcp.json snippet."""
+    if args.transport == "stdio":
+        import shutil
+
+        exe = shutil.which("uv") or "uv"
+        config = {
+            "mcpServers": {
+                "pyhps": {
+                    "command": exe,
+                    "args": ["run", "ansys-hps-mcp"],
+                }
+            }
+        }
+    else:
+        path = "/sse" if args.transport == "sse" else "/mcp"
+        config = {
+            "mcpServers": {
+                "pyhps": {
+                    "url": f"http://{args.host}:{args.port}{path}",
+                }
+            }
+        }
+    print(json.dumps(config, indent=2))
 
 
 def main():
     """Run the PyHPS MCP MCP server."""
-    parser = argparse.ArgumentParser(description="PyHPS MCP server")
-    parser.add_argument("--debug", action="store_true", help="Enable debug logging")
-    args = parser.parse_args()
+    # Shared transport args used by both subcommands
+    transport_parser = argparse.ArgumentParser(add_help=False)
+    transport_parser.add_argument(
+        "--transport",
+        choices=["stdio", "http", "sse", "streamable-http"],
+        default="stdio",
+        help="Transport protocol (default: stdio)",
+    )
+    transport_parser.add_argument("--host", default="127.0.0.1", help="Host to bind to (HTTP transports only)")
+    transport_parser.add_argument("--port", type=int, default=8000, help="Port to bind to (HTTP transports only)")
 
+    parser = argparse.ArgumentParser(description="PyHPS MCP server")
+    subparsers = parser.add_subparsers(dest="command")
+
+    # --- 'run' subcommand (default) ---
+    run_parser = subparsers.add_parser("run", parents=[transport_parser], help="Start the MCP server (default)")
+    run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+
+    # --- 'config' subcommand ---
+    subparsers.add_parser("config", parents=[transport_parser], help="Print an example LM Studio mcp.json config")
+
+    # Default to 'run' when no subcommand given
+    args, remaining = parser.parse_known_args()
+    if args.command is None:
+        args = run_parser.parse_args(remaining)
+        args.command = "run"
+
+    if args.command == "config":
+        _dump_lmstudio_config(args)
+        return 0
+
+    # 'run' subcommand
     setup_logging(level="DEBUG" if args.debug else "INFO")
-    app.run()
+
+    if args.transport == "stdio":
+        logger.info("Starting PyHPS MCP server over stdio")
+        app.run(transport="stdio")
+    else:
+        path = "/sse" if args.transport == "sse" else "/mcp"
+        logger.info(
+            "Starting PyHPS MCP server at http://%s:%d%s (transport: %s)",
+            args.host,
+            args.port,
+            path,
+            args.transport,
+        )
+        app.run(transport=args.transport, host=args.host, port=args.port)
     return 0
 
 
