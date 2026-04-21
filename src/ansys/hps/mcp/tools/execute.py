@@ -69,7 +69,7 @@ async def execute_python_code(ctx: Context, code: str) -> str:
     """Execute a Python script with the HPS client available as ``client``.
 
     This is a **fallback tool** — prefer dedicated tools (``get_projects``,
-    ``create_project``, ``get_hps_status``, etc.) when they can fulfil the
+    ``get_hps_status``, etc.) when they can fulfil the
     request.  Use this tool only for operations not covered by other tools,
     such as creating job definitions, task definitions, uploading files,
     submitting jobs, or running custom queries.

@@ -164,6 +164,7 @@ mappings = project_api.create_parameter_mappings(
 ### 5. Create Task Definitions
 
 A task definition describes one execution step (e.g. one solver run).
+**``execution_level`` is mandatory** (the server rejects task definitions without it).
 
 ```python
 task_def = project_api.create_task_definitions(
@@ -210,6 +211,11 @@ task_def = TaskDefinition(
 Multiple task definitions with different `execution_level` values run sequentially
 (lower levels first).  Same level = parallel.
 
+**Mandatory fields:** `name`, `execution_level`.
+Other fields (`software_requirements`, `execution_command`, `max_execution_time`,
+`resource_requirements`, `input_file_ids`, `output_file_ids`, `success_criteria`)
+are optional but strongly recommended for a working evaluation.
+
 ### 6. Create a Job Definition
 
 A job definition ties together parameters, task definitions, and mappings.
@@ -231,7 +237,8 @@ job_def = project_api.create_job_definitions(
 ### 7. Create Jobs (Design Points)
 
 Each job is one evaluation with specific input values.
-Set `eval_status="pending"` to submit immediately, or `"inactive"` to hold.
+Set `eval_status="pending"` to submit immediately, or omit it (defaults to
+`"inactive"` — the job won't be evaluated until you update it to `"pending"`).
 
 ```python
 jobs = project_api.create_jobs(
