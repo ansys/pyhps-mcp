@@ -68,6 +68,12 @@ def _run_code(code: str, client) -> str:
 async def execute_python_code(ctx: Context, code: str) -> str:
     """Execute a Python script with the HPS client available as ``client``.
 
+    This is a **fallback tool** — prefer dedicated tools (``get_projects``,
+    ``create_project``, ``get_hps_status``, etc.) when they can fulfil the
+    request.  Use this tool only for operations not covered by other tools,
+    such as creating job definitions, task definitions, uploading files,
+    submitting jobs, or running custom queries.
+
     The ``client`` variable is pre-injected and already authenticated.
     All ``ansys.hps.client`` imports are available.  Use
     ``get_context_quickstart`` first to learn the API.
