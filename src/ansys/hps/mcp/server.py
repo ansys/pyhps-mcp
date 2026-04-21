@@ -21,8 +21,11 @@
 
 """MCP server for PyHPS MCP."""
 
+from typing import Optional
+
 from ansys.common.mcp import PersistentPythonSession, PyAnsysBaseMCP
 from ansys.common.mcp.logging_config import get_logger
+from ansys.hps.client import Client
 
 from ansys.hps.mcp.context import PyHPSContext
 
@@ -33,8 +36,15 @@ class PyHPSMCP(PyAnsysBaseMCP):
     """MCP server for PyHPS MCP.
 
     This server enables AI assistants to interact with
-    ``ansys-product`` for simulation and analysis workflows.
+    Ansys HPC Platform Services via the PyHPS client.
     """
+
+    transport_type: str = "stdio"
+    http_host: str = "127.0.0.1"
+    http_port: int = 8080
+    hps_url: Optional[str] = "https://localhost:8443/hps"
+    hps_username: Optional[str] = None
+    hps_password: Optional[str] = None
 
     def create_context(self) -> PyHPSContext:
         """Create product-specific context.
@@ -53,72 +63,43 @@ class PyHPSMCP(PyAnsysBaseMCP):
         )
 
     def product_startup(self):
-        """Launch the product instance when the server starts.
+        """Launch the HPS client when the server starts.
 
-        This method is called automatically during server startup.
-
-        Notes
-        -----
-        TODO: Replace the placeholder below with code that launches or
-        connects to your product. Store the instance on ``self.context``
-        so that tools can access it.
-
-        If your product takes time to start (for example, it requires a
-        Docker container or a license check), consider launching it in a
-        background thread so the MCP handshake can complete immediately.
-
-        Example (synchronous)::
-
-            from my_product import launch_product
-            self.context.product_instance = launch_product()
-
-        Example (background thread)::
-
-            import threading
-
-            def _launch():
-                from my_product import launch_product
-                self.context.product_instance = launch_product()
-
-            t = threading.Thread(target=_launch, daemon=True)
-            t.start()
-            # Do NOT join — return immediately so the MCP handshake completes.
+        Creates an ``ansys.hps.client.Client`` using the configured URL and
+        credentials. If connection fails, the server continues with a ``None``
+        client so that tools can report the error gracefully.
         """
         logger.info("Starting PyHPS MCP backend...")
 
-        # TODO: Implement product startup.
-        # Example:
-        # from my_product import launch_product
-        # self.context.product_instance = launch_product()
+        url = self.hps_url
+        username = self.hps_username
+        password = self.hps_password
 
-        logger.warning(
-            "product_startup() is not implemented yet. "
-            "Edit server.py to launch your product."
-        )
+        if not url:
+            logger.warning("No HPS URL configured. The HPS client will not be created.")
+            return
+
+        try:
+            logger.info("Connecting to HPS at %s ...", url)
+            self.context.client = Client(
+                url=url,
+                username=username,
+                password=password,
+            )
+            logger.info(
+                "HPS client connected successfully (user: %s).",
+                self.context.client.username,
+            )
+        except Exception as e:
+            logger.warning("Failed to create HPS client: %s", e)
+            logger.warning("The server will start without an HPS connection.")
 
     def product_cleanup(self):
-        """Clean up the product instance when the server stops.
-
-        This method is called automatically during server shutdown.
-
-        Notes
-        -----
-        TODO: Replace the placeholder below with code that gracefully
-        shuts down or disconnects from your product.
-
-        Example::
-
-            if self.context.product_instance is not None:
-                self.context.product_instance.exit()
-        """
-        if self.context.product_instance is not None:
-            try:
-                logger.info("Closing PyHPS MCP backend...")
-                # TODO: Call the appropriate shutdown method on your product.
-                # Example: self.context.product_instance.exit()
-                logger.info("PyHPS MCP backend closed successfully.")
-            except Exception as e:
-                logger.error(f"Error during product cleanup: {e}")
+        """Clean up when the server stops."""
+        if self.context.client is not None:
+            logger.info("Closing PyHPS MCP backend...")
+            self.context.client = None
+            logger.info("PyHPS MCP backend closed.")
 
 
 # Create the MCP server instance used by tools.py and __main__.py

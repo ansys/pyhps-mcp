@@ -23,7 +23,7 @@
 
 Each function decorated with ``@app.tool()`` is exposed as an MCP tool.
 The ``ctx`` parameter provides access to the application context (and thus
-to the live product instance and command history).
+to the live HPS client and command history).
 
 How to add a tool
 -----------------
@@ -31,10 +31,10 @@ How to add a tool
 2. Add a NumPy-style docstring — the summary line becomes the tool description
    visible to the AI assistant.
 3. Decorate it with ``@app.tool()``.
-4. Access the product instance via::
+4. Access the HPS client via::
 
        app_context = ctx.fastmcp._lifespan_result
-       instance = app_context.product_instance
+       client = app_context.client
 
 Notes
 -----
@@ -42,23 +42,24 @@ Import this module in ``__main__.py`` (already done) to register all tools
 with the server before it starts.
 """
 
+import re
+
 from fastmcp.server import Context
 
 from ansys.common.mcp.logging_config import get_logger
+from ansys.hps.client import JmsApi, RmsApi
 
 from ansys.hps.mcp import app
 
 logger = get_logger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# TODO: Replace the example tool below with your product-specific tools.
-# ---------------------------------------------------------------------------
-
-
 @app.tool()
-def get_product_status(ctx: Context) -> str:
-    """Return the current status of the product backend.
+def get_hps_status(ctx: Context) -> str:
+    """Return the current status of the HPS server and its services.
+
+    Queries JMS, RMS, Data Transfer, and Keycloak and returns version
+    information, readiness flags, and resource counts.
 
     Parameters
     ----------
@@ -68,46 +69,74 @@ def get_product_status(ctx: Context) -> str:
     Returns
     -------
     str
-        Status message describing whether the product is connected.
+        Status report for each HPS service.
     """
     app_context = ctx.fastmcp._lifespan_result
+    client = app_context.client
 
-    if app_context.product_instance is None:
+    if client is None:
         return (
-            "Product backend is not connected. "
-            "Check server logs for startup errors."
+            "HPS client is not connected. "
+            "Check that HPS_URL, HPS_USERNAME, and HPS_PASSWORD are configured."
         )
 
-    return f"Product backend is connected: {app_context.product_instance}"
+    lines = [f"HPS server: {client.url}", f"Connected as: {client.username}", ""]
 
+    # JMS
+    try:
+        jms_api = JmsApi(client)
+        jms_info = jms_api.get_api_info()
+        build = jms_info.get("build", {})
+        projects = jms_api.get_projects(fields="id")
+        lines.append(
+            f"JMS  ✓  version={build.get('version', 'n/a')}  "
+            f"build_date={build.get('timestamp', 'n/a')}  "
+            f"projects={len(projects)}"
+        )
+    except Exception as e:
+        lines.append(f"JMS  ✗  {e}")
 
-# TODO: Add your product-specific tools here.
-# Example template:
-#
-# @app.tool()
-# def do_something(ctx: Context, param: str) -> str:
-#     """One-line summary shown to the AI assistant.
-#
-#     Parameters
-#     ----------
-#     param : str
-#         Description of the parameter.
-#
-#     Returns
-#     -------
-#     str
-#         Description of the return value.
-#     """
-#     app_context = ctx.fastmcp._lifespan_result
-#
-#     if app_context.product_instance is None:
-#         return "Product is not connected yet. Please try again in a moment."
-#
-#     try:
-#         result = app_context.product_instance.do_something(param)
-#         app_context.command_history.append(f"do_something({param!r})")
-#         logger.info(f"do_something called with param={param!r}")
-#         return str(result)
-#     except Exception as e:
-#         logger.error(f"do_something failed: {e}")
-#         return f"Error: {e}"
+    # RMS
+    try:
+        rms_api = RmsApi(client)
+        rms_info = rms_api.get_api_info()
+        build = rms_info.get("build", {})
+        evaluators = rms_api.get_evaluators_count()
+        lines.append(
+            f"RMS  ✓  version={build.get('version', 'n/a')}  "
+            f"build_date={build.get('timestamp', 'n/a')}  "
+            f"evaluators={evaluators}"
+        )
+    except Exception as e:
+        lines.append(f"RMS  ✗  {e}")
+
+    # Data Transfer Service
+    try:
+        r = client.session.get(f"{client.url}/dt/api/v1")
+        dt_info = r.json()
+        build = dt_info.get("build_info", {})
+        ready = dt_info.get("ready", False)
+        ready_str = "ready" if ready else "NOT READY"
+        lines.append(
+            f"DTS  {'✓' if ready else '✗'}  version={build.get('version', 'n/a')}  "
+            f"build_date={build.get('timestamp', 'n/a')}  {ready_str}"
+        )
+    except Exception as e:
+        lines.append(f"DTS  ✗  {e}")
+
+    # Keycloak — probe via realm endpoint derived from auth_url
+    try:
+        import requests
+
+        keycloak_base = re.sub(r"/realms/.*", "", client.auth_url)
+        realm = re.search(r"/realms/([^/]+)", client.auth_url)
+        realm_name = realm.group(1) if realm else "rep"
+        r = requests.get(f"{keycloak_base}/realms/{realm_name}", verify=client.verify)
+        if r.ok and "realm" in r.json():
+            lines.append(f"Auth ✓  Keycloak realm '{realm_name}' is reachable ({keycloak_base})")
+        else:
+            lines.append(f"Auth ✗  Keycloak realm '{realm_name}' responded with {r.status_code}")
+    except Exception as e:
+        lines.append(f"Auth ✗  {e}")
+
+    return "\n".join(lines)

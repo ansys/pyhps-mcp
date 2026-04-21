@@ -21,19 +21,115 @@
 
 """Entry point for running the PyHPS MCP server."""
 
+import argparse
+import json
+import os
 import sys
 
 # Import tools module to register all @app.tool() decorators with the server.
 import ansys.hps.mcp.tools  # noqa: F401
 from ansys.hps.mcp import app
 
-from ansys.common.mcp.logging_config import setup_logging
+from ansys.common.mcp.logging_config import get_logger, setup_logging
+
+logger = get_logger(__name__)
+
+
+def _dump_lmstudio_config(args):
+    """Print an example LM Studio mcp.json snippet."""
+    if args.transport == "stdio":
+        import pathlib
+        import shutil
+
+        exe = shutil.which("uv") or "uv"
+        here = pathlib.Path(__file__).resolve()
+        project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
+        config = {
+            "mcpServers": {
+                "pyhps": {
+                    "command": exe,
+                    "args": ["run", "--directory", str(project_dir), "pyhps-mcp"],
+                    "env": {
+                        "HPS_URL": args.url,
+                        "HPS_USERNAME": args.username,
+                        "HPS_PASSWORD": args.password,
+                    },
+                }
+            }
+        }
+    else:
+        path = "/sse" if args.transport == "sse" else "/mcp"
+        config = {
+            "mcpServers": {
+                "pyhps": {
+                    "url": f"http://{args.host}:{args.port}{path}",
+                }
+            }
+        }
+    print(json.dumps(config, indent=2))
 
 
 def main():
     """Run the PyHPS MCP MCP server."""
-    setup_logging(level="INFO")
-    app.run()
+    # Shared args inherited by all subcommands
+    global_parser = argparse.ArgumentParser(add_help=False)
+    global_parser.add_argument(
+        "--transport",
+        choices=["stdio", "http", "sse", "streamable-http"],
+        default="stdio",
+        help="Transport protocol (default: stdio)",
+    )
+    global_parser.add_argument("--host", default="127.0.0.1", help="Host to bind to (HTTP transports only)")
+    global_parser.add_argument("--port", type=int, default=8000, help="Port to bind to (HTTP transports only)")
+    global_parser.add_argument("--url", default="https://localhost:8443/hps", help="HPS server URL")
+    global_parser.add_argument("--username", default="repuser", help="HPS username")
+    global_parser.add_argument("--password", default="repuser", help="HPS password")
+
+    parser = argparse.ArgumentParser(description="PyHPS MCP server")
+    subparsers = parser.add_subparsers(dest="command")
+
+    # --- 'run' subcommand (default) ---
+    run_parser = subparsers.add_parser("run", parents=[global_parser], help="Start the MCP server (default)")
+    run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+
+    # --- 'config' subcommand ---
+    subparsers.add_parser(
+        "config", parents=[global_parser], help="Print an example LM Studio mcp.json config"
+    )
+
+    # Default to 'run' when no subcommand given
+    args, remaining = parser.parse_known_args()
+    if args.command is None:
+        args = run_parser.parse_args(remaining)
+        args.command = "run"
+
+    if args.command == "config":
+        _dump_lmstudio_config(args)
+        return 0
+
+    # 'run' subcommand
+    setup_logging(level="DEBUG" if args.debug else "INFO")
+
+    app.hps_url = args.url or os.environ.get("HPS_URL")
+    app.hps_username = args.username or os.environ.get("HPS_USERNAME")
+    app.hps_password = args.password or os.environ.get("HPS_PASSWORD")
+    app.transport_type = args.transport
+    app.http_host = args.host
+    app.http_port = args.port
+
+    if args.transport == "stdio":
+        logger.info("Starting PyHPS MCP server over stdio")
+        app.run(transport="stdio")
+    else:
+        path = "/sse" if args.transport == "sse" else "/mcp"
+        logger.info(
+            "Starting PyHPS MCP server at http://%s:%d%s (transport: %s)",
+            args.host,
+            args.port,
+            path,
+            args.transport,
+        )
+        app.run(transport=args.transport, host=args.host, port=args.port)
     return 0
 
 
