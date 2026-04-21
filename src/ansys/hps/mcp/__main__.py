@@ -21,6 +21,7 @@
 
 """Entry point for running the PyHPS MCP server."""
 
+import argparse
 import sys
 
 # Import tools module to register all @app.tool() decorators with the server.
@@ -32,7 +33,11 @@ from ansys.common.mcp.logging_config import setup_logging
 
 def main():
     """Run the PyHPS MCP MCP server."""
-    setup_logging(level="INFO")
+    parser = argparse.ArgumentParser(description="PyHPS MCP server")
+    parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+    args = parser.parse_args()
+
+    setup_logging(level="DEBUG" if args.debug else "INFO")
     app.run()
     return 0
 
