@@ -216,53 +216,6 @@ Other fields (`software_requirements`, `execution_command`, `max_execution_time`
 `resource_requirements`, `input_file_ids`, `output_file_ids`, `success_criteria`)
 are optional but strongly recommended for a working evaluation.
 
-#### Chaining Tasks — Passing Files Between Steps
-
-To chain tasks sequentially, use different `execution_level` values and share
-file IDs.  A file that is the **output** of one task can be the **input** of
-the next:
-
-```python
-# Shared intermediate file — written by step 1, read by step 2
-files = project_api.create_files(
-    [
-        File(name="script1", evaluation_path="step1.py", type="text/plain", src="step1.py"),
-        File(name="script2", evaluation_path="step2.py", type="text/plain", src="step2.py"),
-        File(
-            name="intermediate",
-            evaluation_path="intermediate.json",
-            type="application/json",
-        ),
-        File(name="final_output", evaluation_path="result.json", type="application/json", collect=True),
-    ]
-)
-fids = {f.name: f.id for f in files}
-
-td1 = TaskDefinition(
-    name="step_1",
-    execution_level=0,
-    execution_command="%executable% %file:script1%",
-    input_file_ids=[fids["script1"]],
-    output_file_ids=[fids["intermediate"]],
-    software_requirements=[Software(name="Python", version="3.10")],
-    max_execution_time=60.0,
-)
-td2 = TaskDefinition(
-    name="step_2",
-    execution_level=1,
-    execution_command="%executable% %file:script2%",
-    input_file_ids=[fids["script2"], fids["intermediate"]],
-    output_file_ids=[fids["final_output"]],
-    software_requirements=[Software(name="Python", version="3.10")],
-    max_execution_time=60.0,
-)
-td1, td2 = project_api.create_task_definitions([td1, td2])
-```
-
-Step 1 (`execution_level=0`) runs first and writes `intermediate.json`.
-Step 2 (`execution_level=1`) runs next and reads `intermediate.json` as input.
-Both task definitions are included in the same `JobDefinition.task_definition_ids`.
-
 ### 6. Create a Job Definition
 
 A job definition ties together parameters, task definitions, and mappings.
@@ -333,99 +286,6 @@ tasks = project_api.get_tasks(job_id=jobs[0].id)
 | aborted    | Cancelled by user                    |
 | timeout    | Exceeded max_execution_time          |
 
-## Updating Objects
-
-Fetch objects, modify attributes, then call the matching `update_*` method.
-Update methods accept a list and return the updated objects.
-
-```python
-# Update a project
-project.name = "Renamed Project"
-project.priority = 5
-project = jms_api.update_project(project)
-
-# Update job definitions
-job_def.active = False
-job_def = project_api.update_job_definitions([job_def])[0]
-
-# Update task definitions
-task_def.max_execution_time = 300.0
-task_def = project_api.update_task_definitions([task_def])[0]
-
-# Re-submit failed jobs (change eval_status)
-failed_jobs = project_api.get_jobs(eval_status="failed")
-for j in failed_jobs:
-    j.eval_status = "pending"
-project_api.update_jobs(failed_jobs)
-
-# Abort running jobs
-running = project_api.get_jobs(eval_status="running")
-for j in running:
-    j.eval_status = "aborted"
-project_api.update_jobs(running)
-
-# Update files (re-upload content)
-file_obj.src = "/path/to/new_version.py"
-project_api.update_files([file_obj])
-
-# Update parameter definitions
-param.upper_limit = 200.0
-project_api.update_parameter_definitions([param])
-
-# Update parameter mappings
-mapping.tokenizer = "="
-project_api.update_parameter_mappings([mapping])
-
-# Update tasks
-task.eval_status = "pending"
-project_api.update_tasks([task])
-```
-
-## Deleting Objects
-
-Delete methods accept a list of objects (or a single object for projects).
-**Deleting a project removes all its children** (jobs, tasks, files, definitions).
-
-```python
-# Delete a project and everything inside it
-jms_api.delete_project(project)
-
-# Delete specific jobs
-jobs_to_remove = project_api.get_jobs(eval_status="failed")
-project_api.delete_jobs(jobs_to_remove)
-
-# Delete files
-project_api.delete_files([file_obj])
-
-# Delete task definitions
-project_api.delete_task_definitions([task_def])
-
-# Delete job definitions
-project_api.delete_job_definitions([job_def])
-
-# Delete parameter definitions
-project_api.delete_parameter_definitions([param])
-
-# Delete parameter mappings
-project_api.delete_parameter_mappings([mapping])
-```
-
-## Useful Patterns
-
-```python
-# List all projects
-projects = JmsApi(client).get_projects()
-
-# Get a project by name
-projects = JmsApi(client).get_projects(name="My Project")
-
-# Recreate a project (delete existing with same name first)
-project = jms_api.create_project(Project(name="My Project", active=True), replace=True)
-
-# Get specific fields for efficiency
-jobs = project_api.get_jobs(fields="id,name,eval_status,values")
-```
-
 ## Important Notes
 
 - The `client` variable is pre-connected and ready to use.
@@ -434,6 +294,7 @@ jobs = project_api.get_jobs(fields="id,name,eval_status,values")
 - Jobs are auto-assigned tasks based on their `job_definition_id`.
 - Use `replace=True` on `create_project()` to overwrite existing projects by name.
 - Use `fields="id,name,eval_status"` on get queries for efficiency.
+- For updating, deleting, and chaining tasks, call `get_context_object_lifecycle`.
 """.strip()
 
 
