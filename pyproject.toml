@@ -39,6 +39,7 @@ requires-python = ">=3.10,<4"
 dependencies = [
   "ansys-common-mcp", # Unpinned until release
   "ansys-product",
+  "ansys-hps-client"
 ]
 
 [project.optional-dependencies]
