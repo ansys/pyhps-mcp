@@ -216,6 +216,53 @@ Other fields (`software_requirements`, `execution_command`, `max_execution_time`
 `resource_requirements`, `input_file_ids`, `output_file_ids`, `success_criteria`)
 are optional but strongly recommended for a working evaluation.
 
+#### Chaining Tasks — Passing Files Between Steps
+
+To chain tasks sequentially, use different `execution_level` values and share
+file IDs.  A file that is the **output** of one task can be the **input** of
+the next:
+
+```python
+# Shared intermediate file — written by step 1, read by step 2
+files = project_api.create_files(
+    [
+        File(name="script1", evaluation_path="step1.py", type="text/plain", src="step1.py"),
+        File(name="script2", evaluation_path="step2.py", type="text/plain", src="step2.py"),
+        File(
+            name="intermediate",
+            evaluation_path="intermediate.json",
+            type="application/json",
+        ),
+        File(name="final_output", evaluation_path="result.json", type="application/json", collect=True),
+    ]
+)
+fids = {f.name: f.id for f in files}
+
+td1 = TaskDefinition(
+    name="step_1",
+    execution_level=0,
+    execution_command="%executable% %file:script1%",
+    input_file_ids=[fids["script1"]],
+    output_file_ids=[fids["intermediate"]],
+    software_requirements=[Software(name="Python", version="3.10")],
+    max_execution_time=60.0,
+)
+td2 = TaskDefinition(
+    name="step_2",
+    execution_level=1,
+    execution_command="%executable% %file:script2%",
+    input_file_ids=[fids["script2"], fids["intermediate"]],
+    output_file_ids=[fids["final_output"]],
+    software_requirements=[Software(name="Python", version="3.10")],
+    max_execution_time=60.0,
+)
+td1, td2 = project_api.create_task_definitions([td1, td2])
+```
+
+Step 1 (`execution_level=0`) runs first and writes `intermediate.json`.
+Step 2 (`execution_level=1`) runs next and reads `intermediate.json` as input.
+Both task definitions are included in the same `JobDefinition.task_definition_ids`.
+
 ### 6. Create a Job Definition
 
 A job definition ties together parameters, task definitions, and mappings.
