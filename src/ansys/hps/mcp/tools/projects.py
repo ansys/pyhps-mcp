@@ -99,3 +99,55 @@ def get_projects(
     except Exception as e:
         logger.error("get_projects failed: %s", e)
         return f"Error: {e}"
+
+
+@app.tool()
+def delete_projects(
+    ctx: Context,
+    project_ids: list[str],
+) -> str:
+    """Delete one or more HPS projects by ID.
+
+    Deleting a project removes **all** of its children (jobs, tasks, files,
+    definitions).
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    project_ids : list[str]
+        List of project IDs to delete.
+
+    Returns
+    -------
+    str
+        Summary of deleted projects, or an error message.
+
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
+
+    if not project_ids:
+        return "No project IDs provided."
+
+    jms_api = JmsApi(client)
+    deleted = []
+    errors = []
+    for pid in project_ids:
+        try:
+            project = jms_api.get_project(id=pid)
+            jms_api.delete_project(project)
+            deleted.append(pid)
+            logger.info("Deleted project id=%s", pid)
+        except Exception as e:
+            errors.append(f"{pid}: {e}")
+            logger.error("Failed to delete project %s: %s", pid, e)
+
+    parts = []
+    if deleted:
+        parts.append(f"Deleted {len(deleted)} project(s): {', '.join(deleted)}")
+    if errors:
+        parts.append(f"Errors ({len(errors)}):\n" + "\n".join(errors))
+    return "\n".join(parts)
