@@ -333,6 +333,83 @@ tasks = project_api.get_tasks(job_id=jobs[0].id)
 | aborted    | Cancelled by user                    |
 | timeout    | Exceeded max_execution_time          |
 
+## Updating Objects
+
+Fetch objects, modify attributes, then call the matching `update_*` method.
+Update methods accept a list and return the updated objects.
+
+```python
+# Update a project
+project.name = "Renamed Project"
+project.priority = 5
+project = jms_api.update_project(project)
+
+# Update job definitions
+job_def.active = False
+job_def = project_api.update_job_definitions([job_def])[0]
+
+# Update task definitions
+task_def.max_execution_time = 300.0
+task_def = project_api.update_task_definitions([task_def])[0]
+
+# Re-submit failed jobs (change eval_status)
+failed_jobs = project_api.get_jobs(eval_status="failed")
+for j in failed_jobs:
+    j.eval_status = "pending"
+project_api.update_jobs(failed_jobs)
+
+# Abort running jobs
+running = project_api.get_jobs(eval_status="running")
+for j in running:
+    j.eval_status = "aborted"
+project_api.update_jobs(running)
+
+# Update files (re-upload content)
+file_obj.src = "/path/to/new_version.py"
+project_api.update_files([file_obj])
+
+# Update parameter definitions
+param.upper_limit = 200.0
+project_api.update_parameter_definitions([param])
+
+# Update parameter mappings
+mapping.tokenizer = "="
+project_api.update_parameter_mappings([mapping])
+
+# Update tasks
+task.eval_status = "pending"
+project_api.update_tasks([task])
+```
+
+## Deleting Objects
+
+Delete methods accept a list of objects (or a single object for projects).
+**Deleting a project removes all its children** (jobs, tasks, files, definitions).
+
+```python
+# Delete a project and everything inside it
+jms_api.delete_project(project)
+
+# Delete specific jobs
+jobs_to_remove = project_api.get_jobs(eval_status="failed")
+project_api.delete_jobs(jobs_to_remove)
+
+# Delete files
+project_api.delete_files([file_obj])
+
+# Delete task definitions
+project_api.delete_task_definitions([task_def])
+
+# Delete job definitions
+project_api.delete_job_definitions([job_def])
+
+# Delete parameter definitions
+project_api.delete_parameter_definitions([param])
+
+# Delete parameter mappings
+project_api.delete_parameter_mappings([mapping])
+```
+
 ## Useful Patterns
 
 ```python
@@ -342,14 +419,11 @@ projects = JmsApi(client).get_projects()
 # Get a project by name
 projects = JmsApi(client).get_projects(name="My Project")
 
-# Delete a project
-jms_api.delete_project(project)
+# Recreate a project (delete existing with same name first)
+project = jms_api.create_project(Project(name="My Project", active=True), replace=True)
 
-# Re-submit failed jobs
-failed_jobs = project_api.get_jobs(eval_status="failed")
-for j in failed_jobs:
-    j.eval_status = "pending"
-project_api.update_jobs(failed_jobs)
+# Get specific fields for efficiency
+jobs = project_api.get_jobs(fields="id,name,eval_status,values")
 ```
 
 ## Important Notes
