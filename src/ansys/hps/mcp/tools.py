@@ -42,9 +42,12 @@ Import this module in ``__main__.py`` (already done) to register all tools
 with the server before it starts.
 """
 
+import re
+
 from fastmcp.server import Context
 
 from ansys.common.mcp.logging_config import get_logger
+from ansys.hps.client import JmsApi, RmsApi
 
 from ansys.hps.mcp import app
 
@@ -52,8 +55,11 @@ logger = get_logger(__name__)
 
 
 @app.tool()
-def get_product_status(ctx: Context) -> str:
-    """Return the current status of the HPS connection.
+def get_hps_status(ctx: Context) -> str:
+    """Return the current status of the HPS server and its services.
+
+    Queries JMS, RMS, Data Transfer, and Keycloak and returns version
+    information, readiness flags, and resource counts.
 
     Parameters
     ----------
@@ -63,17 +69,74 @@ def get_product_status(ctx: Context) -> str:
     Returns
     -------
     str
-        Status message describing whether the HPS client is connected.
+        Status report for each HPS service.
     """
     app_context = ctx.fastmcp._lifespan_result
+    client = app_context.client
 
-    if app_context.client is None:
+    if client is None:
         return (
             "HPS client is not connected. "
             "Check that HPS_URL, HPS_USERNAME, and HPS_PASSWORD are configured."
         )
 
-    return (
-        f"HPS client is connected to {app_context.client.url} "
-        f"as user '{app_context.client.username}'."
-    )
+    lines = [f"HPS server: {client.url}", f"Connected as: {client.username}", ""]
+
+    # JMS
+    try:
+        jms_api = JmsApi(client)
+        jms_info = jms_api.get_api_info()
+        build = jms_info.get("build", {})
+        projects = jms_api.get_projects(fields="id")
+        lines.append(
+            f"JMS  ✓  version={build.get('version', 'n/a')}  "
+            f"build_date={build.get('timestamp', 'n/a')}  "
+            f"projects={len(projects)}"
+        )
+    except Exception as e:
+        lines.append(f"JMS  ✗  {e}")
+
+    # RMS
+    try:
+        rms_api = RmsApi(client)
+        rms_info = rms_api.get_api_info()
+        build = rms_info.get("build", {})
+        evaluators = rms_api.get_evaluators_count()
+        lines.append(
+            f"RMS  ✓  version={build.get('version', 'n/a')}  "
+            f"build_date={build.get('timestamp', 'n/a')}  "
+            f"evaluators={evaluators}"
+        )
+    except Exception as e:
+        lines.append(f"RMS  ✗  {e}")
+
+    # Data Transfer Service
+    try:
+        r = client.session.get(f"{client.url}/dt/api/v1")
+        dt_info = r.json()
+        build = dt_info.get("build_info", {})
+        ready = dt_info.get("ready", False)
+        ready_str = "ready" if ready else "NOT READY"
+        lines.append(
+            f"DTS  {'✓' if ready else '✗'}  version={build.get('version', 'n/a')}  "
+            f"build_date={build.get('timestamp', 'n/a')}  {ready_str}"
+        )
+    except Exception as e:
+        lines.append(f"DTS  ✗  {e}")
+
+    # Keycloak — probe via realm endpoint derived from auth_url
+    try:
+        import requests
+
+        keycloak_base = re.sub(r"/realms/.*", "", client.auth_url)
+        realm = re.search(r"/realms/([^/]+)", client.auth_url)
+        realm_name = realm.group(1) if realm else "rep"
+        r = requests.get(f"{keycloak_base}/realms/{realm_name}", verify=client.verify)
+        if r.ok and "realm" in r.json():
+            lines.append(f"Auth ✓  Keycloak realm '{realm_name}' is reachable ({keycloak_base})")
+        else:
+            lines.append(f"Auth ✗  Keycloak realm '{realm_name}' responded with {r.status_code}")
+    except Exception as e:
+        lines.append(f"Auth ✗  {e}")
+
+    return "\n".join(lines)
