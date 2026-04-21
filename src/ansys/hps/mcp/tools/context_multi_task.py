@@ -285,7 +285,7 @@ td_c = TaskDefinition(name="c", execution_level=1, ...)
 
 
 @app.tool()
-def get_context_multi_step() -> str:
+def get_context_multi_task() -> str:
     """Return a guide on multi-step HPS workflows and passing data between tasks.
 
     Covers execution_level ordering, file sharing between sequential tasks,
