@@ -37,14 +37,17 @@ logger = get_logger(__name__)
 def _dump_lmstudio_config(args):
     """Print an example LM Studio mcp.json snippet."""
     if args.transport == "stdio":
+        import pathlib
         import shutil
 
         exe = shutil.which("uv") or "uv"
+        here = pathlib.Path(__file__).resolve()
+        project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
         config = {
             "mcpServers": {
                 "pyhps": {
                     "command": exe,
-                    "args": ["run", "ansys-hps-mcp"],
+                    "args": ["run", "--directory", str(project_dir), "pyhps-mcp"],
                 }
             }
         }
