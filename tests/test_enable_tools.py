@@ -36,7 +36,17 @@ import ansys.hps.mcp.tools  # noqa: F401 — registers tools
 
 
 # Non-core tools that should be hidden by default
-_NON_CORE_TOOLS = {"get_task_definition_templates", "apply_task_definition_template", "get_projects", "get_evaluators"}
+_NON_CORE_TOOLS = {
+    "get_task_definition_templates",
+    "apply_task_definition_template",
+    "get_projects",
+    "get_evaluators",
+    "describe_object_type",
+    "get_objects",
+    "create_objects",
+    "update_objects",
+    "delete_objects",
+}
 
 # Core tools that should always be visible
 _CORE_TOOLS = {"list_tools", "enable_tools", "get_hps_status", "execute_python_code", "list_docs"}

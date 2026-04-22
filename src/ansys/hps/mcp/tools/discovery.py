@@ -128,7 +128,8 @@ async def list_tools(
     tags : str or list[str], optional
         Filter by tag (single string or list).
         Known tags: ``projects``, ``templates``,
-        ``evaluators``, ``execute``, ``docs``, ``status``.
+        ``evaluators``, ``execute``, ``docs``, ``status``,
+        ``objects``.
 
     Returns
     -------
@@ -180,7 +181,8 @@ async def enable_tools(
     tags : str or list[str], optional
         Tags to enable (single string or list).  Omit to enable everything.
         Known tags: ``projects``, ``templates``,
-        ``evaluators``, ``execute``, ``docs``, ``status``.
+        ``evaluators``, ``execute``, ``docs``, ``status``,
+        ``objects``.
 
     Returns
     -------
@@ -206,7 +208,7 @@ async def enable_tools(
             {
                 "enabled": [],
                 "error": f"No tools found for tags: {tags}. "
-                f"Known tags: projects, templates, evaluators, execute, docs, status.",
+                f"Known tags: projects, templates, evaluators, execute, docs, status, objects.",
             }
         )
 
