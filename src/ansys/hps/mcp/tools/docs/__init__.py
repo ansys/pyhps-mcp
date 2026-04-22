@@ -30,6 +30,7 @@ from ansys.hps.mcp.tools.docs.lifecycle import LIFECYCLE_TEXT
 from ansys.hps.mcp.tools.docs.multi_task import MULTI_TASK_TEXT
 from ansys.hps.mcp.tools.docs.object_types import OBJECT_TYPES_TEXT
 from ansys.hps.mcp.tools.docs.quickstart import QUICKSTART_TEXT
+from ansys.hps.mcp.tools.docs.python_api import PYTHON_API_TEXT
 from ansys.hps.mcp.tools.docs.templates import TEMPLATES_TEXT
 
 DOCS: dict[str, str] = {
@@ -42,6 +43,7 @@ DOCS: dict[str, str] = {
     "Evaluators and Compute Resources": EVALUATORS_TEXT,
     "Job and Task Lifecycle": JOB_LIFECYCLE_TEXT,
     "Working with Files": FILES_TEXT,
+    "Python API Reference": PYTHON_API_TEXT,
 }
 
 __all__ = [
@@ -53,6 +55,7 @@ __all__ = [
     "LIFECYCLE_TEXT",
     "MULTI_TASK_TEXT",
     "OBJECT_TYPES_TEXT",
+    "PYTHON_API_TEXT",
     "QUICKSTART_TEXT",
     "TEMPLATES_TEXT",
 ]

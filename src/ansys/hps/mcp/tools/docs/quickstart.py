@@ -19,186 +19,134 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""PyHPS quickstart guide — project creation workflow and API reference."""
+"""PyHPS quickstart guide — MCP tool workflow."""
 
 QUICKSTART_TEXT = r"""
 # PyHPS Quickstart
 
-`client` is pre-connected. See `get_doc("Object Types")` for type details.
+This guide walks through the MCP tools exposed by PyHPS MCP.
+**Always prefer calling MCP tools directly** over writing Python code.
+For advanced workflows not covered by the tools, see
+`get_doc("Python API Reference")`.
 
 Full Ansys HPS documentation:
 https://ansyshelp.ansys.com/public/account/secured?returnurl=/Views/Secured/prod_page.html?pn=Ansys%20HPC%20Platform%20Services&prodver=1.3.0&lang=en
 
-## Imports
+## 1. Check Server Status
 
-```python
-from ansys.hps.client import JmsApi
-from ansys.hps.client.jms import (
-    File,
-    FloatParameterDefinition,
-    IntParameterDefinition,
-    StringParameterDefinition,
-    Job,
-    JobDefinition,
-    ParameterMapping,
-    Project,
-    ProjectApi,
-    ResourceRequirements,
-    Software,
-    SuccessCriteria,
-    TaskDefinition,
-)
-```
+Verify the HPS backend is reachable:
 
-## Workflow
+    get_hps_status()
 
-### 1. Create Project
+Returns version info and readiness flags for JMS, RMS, Data Transfer,
+and Keycloak services.
 
-```python
-jms_api = JmsApi(client)
-project = jms_api.create_project(Project(name="My Project", priority=1, active=True))
-project_api = ProjectApi(client, project.id)
-```
+## 2. Discover and Enable Tools
 
-Pass `replace=True` to delete any existing project with the same name first.
+Only core tools are visible at startup. Browse all available tools:
 
-### 2. Create Files
+    list_tools()
 
-```python
-files = project_api.create_files(
-    [
-        File(
-            name="script",
-            evaluation_path="run.py",
-            type="text/plain",
-            src="/local/path/run.py",
-        ),
-        File(
-            name="results",
-            evaluation_path="results.json",
-            type="application/json",
-            collect=True,
-            monitor=True,
-        ),
-    ]
-)
-file_ids = {f.name: f.id for f in files}
-```
+Enable the groups you need (or omit `tags` to enable everything):
 
-`src` = local path to upload. `evaluation_path` = filename on evaluator.
-`collect=True` downloads after eval. `monitor=True` streams during eval.
+    enable_tools()                        # enable ALL tool groups
+    enable_tools(tags="templates")        # enable only templates
+    enable_tools(tags=["projects", "evaluators"])
 
-### 3. Define Parameters
+Available tags: `projects`, `templates`, `evaluators`, `execute`, `docs`,
+`status`.
 
-```python
-params = project_api.create_parameter_definitions(
-    [
-        FloatParameterDefinition(
-            name="height",
-            lower_limit=10,
-            upper_limit=100,
-            default=30,
-            units="in",
-            mode="input",
-        ),
-        FloatParameterDefinition(name="weight", units="lbs", mode="output"),
-    ]
-)
-```
+## 3. Create a Project from a Template (Recommended)
 
-`mode`: `"input"` or `"output"`. Inputs can have `lower_limit`, `upper_limit`, `default`.
+Templates are the fastest way to create a fully configured project.
 
-### 4. Parameter Mappings (optional)
+### 3a. Browse Templates
 
-Bind parameters to file content via key-value tokenization:
+    get_task_definition_templates()
+    get_task_definition_templates(name="Fluent")
+    get_task_definition_templates(include_params=True)  # see all parameters
 
-```python
-mappings = project_api.create_parameter_mappings(
-    [
-        ParameterMapping(
-            key_string='"height"',
-            tokenizer=":",
-            parameter_definition_id=params[0].id,
-            file_id=file_ids["script"],
-        ),
-    ]
-)
-```
+### 3b. Review Template Parameters (Required First Step)
 
-### 5. Task Definitions
+Call **without** `confirmed=True` to preview what the template will create:
 
-**`execution_level` is mandatory.** Mandatory fields: `name`, `execution_level`.
+    apply_task_definition_template(
+        template_id="<id-from-step-3a>",
+        project_name="My CFD Project",
+    )
 
-```python
-task_def = project_api.create_task_definitions(
-    [
-        TaskDefinition(
-            name="python_eval",
-            software_requirements=[Software(name="Python", version="3.10")],
-            execution_command="%executable% %file:script%",
-            execution_level=0,
-            max_execution_time=120.0,
-            resource_requirements=ResourceRequirements(
-                num_cores=1, memory=250 * 1024 * 1024, disk_space=50 * 1024 * 1024
-            ),
-            input_file_ids=[file_ids["script"]],
-            output_file_ids=[file_ids["results"]],
-            success_criteria=SuccessCriteria(
-                return_code=0, require_all_output_files=True
-            ),
-        ),
-    ]
-)[0]
-```
+The response lists `input_files`, `execution_context_params`, and
+`environment_params` with their defaults, types, and descriptions.
+Review these before confirming.
 
-### 6. Job Definition
+### 3c. Confirm and Create
 
-Ties parameters, task definitions, and mappings together:
+Call **with** `confirmed=True` and any overrides:
 
-```python
-job_def = project_api.create_job_definitions(
-    [
-        JobDefinition(
-            name="JobDef.1",
-            active=True,
-            parameter_definition_ids=[p.id for p in params],
-            parameter_mapping_ids=[m.id for m in mappings],
-            task_definition_ids=[task_def.id],
-        ),
-    ]
-)[0]
-```
+    apply_task_definition_template(
+        template_id="<id>",
+        project_name="My CFD Project",
+        software_version="2024 R2",
+        num_cores=4,
+        max_execution_time=7200.0,
+        input_files=[
+            {"name": "mesh", "evaluation_path": "model.cas", "src": "/local/model.cas"}
+        ],
+        num_jobs=2,
+        execution_context={"distributed": "True"},
+        confirmed=True,
+    )
 
-### 7. Create Jobs
+This creates the project, task definition, files, job definition, and
+(optionally) jobs in a single call.
 
-Each job is one evaluation. `eval_status="pending"` submits immediately;
-default `"inactive"` waits until updated.
+## 4. Manage Projects
 
-```python
-jobs = project_api.create_jobs(
-    [
-        Job(
-            name="Job.0",
-            values={"height": 50.0},
-            eval_status="pending",
-            job_definition_id=job_def.id,
-        ),
-        Job(
-            name="Job.1",
-            values={"height": 75.0},
-            eval_status="pending",
-            job_definition_id=job_def.id,
-        ),
-    ]
-)
-```
+List projects:
 
-### 8. Query Results
+    get_projects()
+    get_projects(name="My CFD Project")
+    get_projects(active=True, eval_status="running")
 
-```python
-done = project_api.get_jobs(eval_status="evaluated", fields="id,name,values")
-tasks = project_api.get_tasks(job_id=done[0].id)
-```
+Delete projects (cascading — removes all children):
+
+    delete_projects(project_ids=["<project-id>"])
+
+## 5. Check Compute Resources
+
+List registered evaluators (compute nodes):
+
+    get_evaluators()
+    get_evaluators(platform="linux")
+
+Verify requirements can be satisfied before creating jobs:
+
+    analyze_resources(
+        software_name="Fluent",
+        software_version="2024 R2",
+        num_cores=4,
+        platform="linux",
+    )
+
+## 6. Read Documentation
+
+Browse available guides:
+
+    list_docs()
+
+Retrieve a specific guide:
+
+    get_doc("Object Types")
+    get_doc("Job and Task Lifecycle")
+
+## Fallback: execute_python_code()
+
+For advanced workflows not covered by the tools above (custom parameter
+sweeps, multi-task pipelines, optimization loops), use
+`execute_python_code(code=...)` to run arbitrary Python against the HPS
+client. The variable `client` is pre-connected.
+
+See `get_doc("Python API Reference")` for the full Python API workflow.
 
 ## eval_status Values
 
