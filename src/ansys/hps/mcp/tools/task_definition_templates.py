@@ -22,6 +22,7 @@
 """HPS task definition template tools."""
 
 import json
+from pathlib import PurePath
 from typing import Optional
 
 from ansys.common.mcp.logging_config import get_logger
@@ -223,8 +224,9 @@ def apply_task_definition_template(
         Maximum execution time in seconds. Default is ``3600``.
     input_files : list[dict], optional
         Input files to upload.  Each dict must have ``name`` (reference
-        name), ``evaluation_path`` (filename on evaluator), and ``src``
-        (local path to upload).  Optional: ``type`` (MIME, default
+        name) and ``src`` (local path to upload).  Optional:
+        ``evaluation_path`` (filename on the evaluator — if omitted,
+        deduced from the basename of ``src``), ``type`` (MIME, default
         ``text/plain``).  If not provided, only the template's
         predefined files are created.
     num_jobs : int, optional
@@ -277,8 +279,8 @@ def apply_task_definition_template(
                         "values they want to override. "
                         "3. Call apply_task_definition_template again with confirmed=True, any chosen "
                         "overrides, and — only if the user explicitly provided paths — "
-                        'input_files=[{"name":"<name>","evaluation_path":"<filename>",'
-                        '"src":"<local_path>"},...]. '
+                        'input_files=[{"name":"<name>","src":"<local_path>"},...]. '
+                        "The evaluation_path is deduced from the filename of src if not provided. "
                         "If the user chose to upload later, omit input_files entirely."
                     ),
                 },
@@ -342,10 +344,13 @@ def apply_task_definition_template(
 
         # User-provided input files
         for uf in input_files or []:
+            ep = uf.get("evaluation_path") or (
+                PurePath(uf["src"]).name if uf.get("src") else uf["name"]
+            )
             files_to_create.append(
                 File(
                     name=uf["name"],
-                    evaluation_path=uf["evaluation_path"],
+                    evaluation_path=ep,
                     type=uf.get("type", "text/plain"),
                     src=uf.get("src"),
                 )
