@@ -105,4 +105,12 @@ class PyHPSMCP(PyAnsysBaseMCP):
 # Create the MCP server instance used by tools.py and __main__.py
 app = PyHPSMCP(
     name="pyhps-mcp",
+    instructions=(
+        "This server provides tools for managing Ansys HPC Platform Services (HPS). "
+        "Use `list_docs` to discover available documentation guides, "
+        "then `get_doc` to retrieve a specific guide (e.g. 'Quickstart Guide'). "
+        "Prefer dedicated tools like `get_projects` or `get_hps_status` for "
+        "common operations, and fall back to `execute_python_code` only when "
+        "no other tool can fulfil the request."
+    ),
 )

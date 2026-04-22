@@ -19,9 +19,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""HPS object lifecycle context tool — updating, deleting, and chaining."""
-
-from ansys.hps.mcp import app
+"""HPS object lifecycle guide — updating, deleting, and chaining."""
 
 LIFECYCLE_TEXT = r"""
 # PyHPS Object Lifecycle — Updating, Deleting, and Chaining Tasks
@@ -176,19 +174,3 @@ new_ids = project_api.copy_job_definitions(
 ```
 """.strip()
 
-
-@app.tool()
-def get_context_object_lifecycle() -> str:
-    """Return a guide on updating, deleting, and chaining HPS objects.
-
-    Covers the full lifecycle of HPS resources after creation: modifying
-    attributes, re-submitting jobs, deleting resources, and chaining
-    task definitions with shared files.
-
-    Returns
-    -------
-    str
-        Markdown-formatted lifecycle guide.
-
-    """
-    return LIFECYCLE_TEXT

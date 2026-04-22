@@ -19,11 +19,9 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""HPS multi-step workflow context tool."""
+"""HPS multi-task workflow guide — passing data between sequential tasks."""
 
-from ansys.hps.mcp import app
-
-MULTI_STEP_TEXT = r"""
+MULTI_TASK_TEXT = r"""
 # PyHPS Multi-Step Workflows — Passing Data Between Tasks
 
 ## Overview
@@ -283,19 +281,3 @@ td_c = TaskDefinition(name="c", execution_level=1, ...)
 ```
 """.strip()
 
-
-@app.tool()
-def get_context_multi_task() -> str:
-    """Return a guide on multi-step HPS workflows and passing data between tasks.
-
-    Covers execution_level ordering, file sharing between sequential tasks,
-    execution_command placeholders, parameter mappings per step, and
-    updating task files at runtime.
-
-    Returns
-    -------
-    str
-        Markdown-formatted multi-step workflow guide.
-
-    """
-    return MULTI_STEP_TEXT

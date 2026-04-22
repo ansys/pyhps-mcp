@@ -19,9 +19,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""HPS quickstart context tool."""
-
-from ansys.hps.mcp import app
+"""PyHPS quickstart guide — project creation workflow and API reference."""
 
 QUICKSTART_TEXT = r"""
 # PyHPS Quickstart — Writing Scripts for Ansys HPS
@@ -294,21 +292,6 @@ tasks = project_api.get_tasks(job_id=jobs[0].id)
 - Jobs are auto-assigned tasks based on their `job_definition_id`.
 - Use `replace=True` on `create_project()` to overwrite existing projects by name.
 - Use `fields="id,name,eval_status"` on get queries for efficiency.
-- For updating, deleting, and chaining tasks, call `get_context_object_lifecycle`.
+- For updating, deleting, and chaining tasks, call ``get_doc`` with ``"Object Lifecycle"``.
 """.strip()
 
-
-@app.tool()
-def get_context_quickstart() -> str:
-    """Return a quickstart guide for writing Python scripts with the PyHPS client.
-
-    The guide explains the full workflow: creating projects, uploading files,
-    defining parameters, task definitions, job definitions, and submitting jobs.
-
-    Returns
-    -------
-    str
-        Markdown-formatted quickstart guide.
-
-    """
-    return QUICKSTART_TEXT
