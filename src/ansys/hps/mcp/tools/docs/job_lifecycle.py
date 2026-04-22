@@ -104,6 +104,10 @@ project_api.update_jobs(failed)
 
 ## Aborting Jobs
 
+Abort by setting the job's `eval_status` to `"aborted"`. The evaluator
+detects this and stops the running tasks — there is no direct task-level
+abort command.
+
 ```python
 running = project_api.get_jobs(eval_status=["pending", "prolog", "running"])
 for j in running:
@@ -111,16 +115,13 @@ for j in running:
 project_api.update_jobs(running)
 ```
 
-## Task Commands
+## Evaluator Ownership
 
-For finer control over running tasks:
-
-```python
-from ansys.hps.client.jms import TaskCommand
-
-# Abort a specific task
-project_api.queue_task_command(task.id, TaskCommand(command="abort"))
-```
+Once a task enters `prolog` or `running`, it is fully under the control
+of the evaluator. Do **not** attempt to modify tasks or their files
+while in these states — changes will be ignored or cause conflicts.
+To stop execution, abort the **job** (see above); the evaluator will
+handle task cleanup.
 
 ## Success Criteria
 
