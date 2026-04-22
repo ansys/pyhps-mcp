@@ -91,6 +91,33 @@ def _dump_config(args):
     print(json.dumps(config, indent=2))
 
 
+def _run_with_reload():
+    """Run the server in a subprocess and restart it on any .py source change.
+
+    Uses ``watchfiles`` (already a transitive dependency) to watch the
+    package source tree.  On any change the subprocess is terminated and
+    a fresh one is started.
+    """
+    import pathlib
+    import subprocess
+    import watchfiles
+
+    src_dir = pathlib.Path(__file__).resolve().parent
+    argv = [sys.executable, "-u"] + [a for a in sys.argv if a != "--reload"]
+    logger.info("Auto-reload enabled — watching %s", src_dir)
+
+    proc = subprocess.Popen(argv, stdout=sys.stdout, stderr=sys.stderr)
+    try:
+        for _ in watchfiles.watch(src_dir, watch_filter=watchfiles.PythonFilter()):
+            logger.info("Source changed — reloading…")
+            proc.terminate()
+            proc.wait()
+            proc = subprocess.Popen(argv)
+    finally:
+        proc.terminate()
+        proc.wait()
+
+
 def main():
     """Run the PyHPS MCP MCP server."""
     # Shared args inherited by all subcommands
@@ -119,6 +146,11 @@ def main():
         "run", parents=[global_parser], help="Start the MCP server (default)"
     )
     run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+    run_parser.add_argument(
+        "--reload",
+        action="store_true",
+        help="Auto-reload on source file changes (dev mode).",
+    )
 
     # --- 'config' subcommand ---
     config_parser = subparsers.add_parser(
@@ -142,6 +174,7 @@ def main():
     # options like --url correctly when subparsers are involved.
     import sys
 
+
     argv = sys.argv[1:]
     if not any(a in {"run", "config"} for a in argv):
         argv = ["run"] + argv
@@ -154,6 +187,10 @@ def main():
 
     # 'run' subcommand
     setup_logging(level="DEBUG" if args.debug else "INFO")
+
+    if args.reload:
+        _run_with_reload()
+        return 0
 
     app.hps_url = args.url
     app.hps_username = args.username
