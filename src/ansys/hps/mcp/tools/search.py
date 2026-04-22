@@ -91,6 +91,13 @@ async def search_tools(
     When called with no arguments, returns all available tools grouped
     by tag.
 
+    Examples::
+
+        search_tools()                          # list all tools
+        search_tools(tags=["templates"])         # enable template tools
+        search_tools(tags=["projects"])          # enable project tools
+        search_tools(query="evaluator")          # search by keyword
+
     Parameters
     ----------
     ctx : Context
@@ -100,8 +107,8 @@ async def search_tools(
         whitespace-separated tokens must appear (case-insensitive).
     tags : list[str], optional
         Filter by tag.  Returns tools that have **at least one** of the
-        given tags.  Known tags: ``core``, ``status``, ``projects``,
-        ``docs``, ``execute``, ``templates``.
+        given tags.  Known tags: ``projects``, ``templates``,
+        ``evaluators``, ``execute``, ``docs``, ``status``.
     enable : bool, optional
         If ``True`` (default), matching tools are automatically enabled
         for this session so the LLM can call them immediately.  Set to
