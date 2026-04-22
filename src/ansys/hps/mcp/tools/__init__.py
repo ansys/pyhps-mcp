@@ -22,19 +22,17 @@
 """PyHPS MCP tools — importing this package registers all tools with the server."""
 
 from ansys.hps.mcp.tools import (
-    context_lifecycle,
-    context_multi_task,
-    context_quickstart,
+    context,
     execute,
     projects,
     status,
+    templates,
 )
 
 __all__ = [
-    "status",
-    "projects",
-    "context_quickstart",
-    "context_lifecycle",
-    "context_multi_task",
+    "context",
     "execute",
+    "projects",
+    "status",
+    "templates",
 ]

@@ -76,7 +76,7 @@ async def execute_python_code(ctx: Context, code: str) -> str:
 
     The ``client`` variable is pre-injected and already authenticated.
     All ``ansys.hps.client`` imports are available.  Use
-    ``get_context_quickstart`` first to learn the API.
+    ``list_docs`` / ``get_doc`` first to learn the API.
 
     Parameters
     ----------
