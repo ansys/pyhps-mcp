@@ -162,17 +162,21 @@ def apply_task_definition_template(
     num_jobs: int = 0,
     execution_context: Optional[dict] = None,
     environment: Optional[dict] = None,
+    confirmed: bool = False,
 ) -> str:
     """Create a complete HPS project from a task definition template.
 
     Creates a project with a job definition, task definition (from the
     template), files, and optionally jobs ready to submit.
 
-    Before calling this tool, call
-    ``get_task_definition_templates(include_params=True)`` for the chosen
-    template and present the available ``execution_context_params`` and
-    ``environment_params`` to the user.  Ask whether they want to override
-    any of the defaults before proceeding.
+    **Two-step workflow (required):**
+
+    1. Call without ``confirmed=True``.  The tool returns the template's
+       available ``execution_context_params`` and ``environment_params``
+       with defaults and choices.  Present these to the user and ask which
+       values they want to override.
+    2. Call again with ``confirmed=True`` and any ``execution_context`` /
+       ``environment`` overrides the user requested.
 
     Parameters
     ----------
@@ -201,19 +205,19 @@ def apply_task_definition_template(
     execution_context : dict, optional
         Override template execution context parameters (e.g.
         ``{"mode": "meshing", "double_precision": True}``).
-        Use ``get_task_definition_templates(include_params=True)`` to
-        see available keys, types, and choices for a given template.
     environment : dict, optional
         Override template environment variables (e.g.
         ``{"ANSWAIT": "0"}``).
-        Use ``get_task_definition_templates(include_params=True)`` to
-        see available keys and defaults for a given template.
+    confirmed : bool, optional
+        Must be ``True`` to actually create the project.  On the first
+        call (``False``), the tool returns available parameters for user
+        review instead of creating anything.
 
     Returns
     -------
     str
-        Summary of created resources (project ID, task def, job def,
-        files, jobs).
+        Parameter review (first call) or summary of created resources
+        (second call with ``confirmed=True``).
 
     """
     try:
@@ -229,6 +233,24 @@ def apply_task_definition_template(
         if not templates:
             return f"Template not found: {template_id}"
         template = templates[0]
+
+        # Gate: on first call return available params for user review
+        if not confirmed:
+            review = _fmt_template(template, include_params=True)
+            return json.dumps(
+                {
+                    "status": "review_required",
+                    "template": review,
+                    "instruction": (
+                        "Present the execution_context_params and environment_params "
+                        "to the user and ask which values they want to override. "
+                        "Then call apply_task_definition_template again with "
+                        "confirmed=True and the chosen overrides."
+                    ),
+                },
+                indent=2,
+                default=str,
+            )
 
         # Resolve software version
         sw_name = None
