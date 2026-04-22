@@ -112,10 +112,12 @@ app = PyHPSMCP(
         "programmatically — no web UI needed.\n\n"
         "IMPORTANT — Most tools are hidden until you enable them.\n\n"
         "WORKFLOW:\n"
-        "1. Call enable_tools() to unlock all HPS tools.\n"
-        "2. Call call_tool(name, arguments) to invoke any enabled tool immediately.\n"
-        "   Example: call_tool(name='get_templates', arguments={})\n"
+        "1. Call enable_tools() to unlock HPS tools.\n"
+        "2. Call call_tool(name, arguments) to invoke any enabled tool.\n"
         "3. Call list_docs / get_doc if you need API guidance.\n\n"
-        "TIP: Use list_tools() to browse available tools and their tags."
+        "TIP: Use list_tools() to browse available tools and their tags.\n\n"
+        "IMPORTANT — Always prefer using the dedicated MCP tools over writing and "
+        "executing Python code with execute_python_code. The execute_python_code tool "
+        "is a fallback for operations not covered by existing tools."
     ),
 )
