@@ -45,11 +45,29 @@ from ansys.hps.mcp.tools._utils import fmt, fmt_list, get_client
 logger = get_logger(__name__)
 
 
-def _fmt_template(t) -> dict:
+def _fmt_param(v) -> dict:
+    """Extract param metadata from either an attribute-bearing object or a plain dict."""
+    if isinstance(v, dict):
+        return {k: val for k, val in v.items() if val not in (None, "")}
+    fields = ("default", "description", "type", "value_list")
+    aliases = {"value_list": "choices"}
+    return {
+        aliases.get(f, f): getattr(v, f)
+        for f in fields
+        if getattr(v, f, None) not in (None, "")
+    }
+
+
+def _fmt_param_group(raw) -> Optional[dict]:
+    """Format a template's execution_context or environment into a params dict."""
+    if not raw or str(raw) == "<marshmallow.missing>":
+        return None
+    return {k: _fmt_param(v) for k, v in raw.items()}
+
+
+def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
     """Format a TaskDefinitionTemplate into a concise dict."""
-    sw = []
-    for s in t.software_requirements or []:
-        sw.append({"name": s.name, "versions": s.versions})
+    sw = [{"name": s.name, "versions": s.versions} for s in (t.software_requirements or [])]
 
     d = {"id": t.id, "name": t.name, "version": t.version}
     if sw:
@@ -59,6 +77,30 @@ def _fmt_template(t) -> dict:
     d["use_execution_script"] = bool(
         t.use_execution_script and str(t.use_execution_script) != "<marshmallow.missing>"
     )
+
+    input_files = [
+        {
+            k: v
+            for k, v in {
+                "name": f.name,
+                "evaluation_path": getattr(f, "evaluation_path", None) or None,
+                "type": getattr(f, "type", None),
+                "description": getattr(f, "description", None) or None,
+                "required": getattr(f, "required", True),
+            }.items()
+            if v is not None
+        }
+        for f in (t.input_files or [])
+    ]
+    if input_files:
+        d["input_files"] = input_files
+
+    if include_params:
+        for attr, key in (("execution_context", "execution_context_params"), ("environment", "environment_params")):
+            params = _fmt_param_group(getattr(t, attr, None))
+            if params:
+                d[key] = params
+
     return d
 
 
@@ -67,6 +109,7 @@ def get_task_definition_templates(
     ctx: Context,
     name: Optional[str] = None,
     limit: int = 50,
+    include_params: bool = False,
 ) -> str:
     """List available task definition templates on the HPS server.
 
@@ -82,12 +125,16 @@ def get_task_definition_templates(
         Filter by template name (exact match).
     limit : int, optional
         Maximum number of templates to return. Default is ``50``.
+    include_params : bool, optional
+        If ``True``, include ``execution_context_params`` and
+        ``environment_params`` showing available overrides (with defaults,
+        types, choices, and descriptions). Default is ``False``.
 
     Returns
     -------
     str
-        JSON array of templates with id, name, version, and
-        software requirements.
+        JSON array of templates with id, name, version, software
+        requirements, and optionally parameter details.
 
     """
     try:
@@ -101,13 +148,16 @@ def get_task_definition_templates(
             params["name"] = name
 
         templates = JmsApi(client).get_task_definition_templates(**params)
-        result = [_fmt_template(t) for t in templates]
+        result = [_fmt_task_definition_template(t, include_params=include_params) for t in templates]
         return json.dumps(
             {
                 "templates": result,
                 "next_step": (
-                    "To create a project from a template, use: "
-                    "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N)"
+                    "To create a project from a template call: "
+                    "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
+                    "NOTE: apply_task_definition_template does NOT accept include_params — "
+                    "call get_task_definition_templates(include_params=True) first if you need "
+                    "to inspect available execution_context / environment overrides."
                 ),
             },
             indent=2,
@@ -128,11 +178,30 @@ def apply_task_definition_template(
     max_execution_time: float = 3600.0,
     input_files: Optional[list[dict]] = None,
     num_jobs: int = 0,
+    execution_context: Optional[dict] = None,
+    environment: Optional[dict] = None,
+    confirmed: bool = False,
 ) -> str:
     """Create a complete HPS project from a task definition template.
 
     Creates a project with a job definition, task definition (from the
     template), files, and optionally jobs ready to submit.
+
+    **Two-step workflow (required):**
+
+    1. Call without ``confirmed=True`` (and without ``include_params`` — that
+       belongs to ``get_task_definition_templates``).  The tool returns the
+       template's ``input_files``, ``execution_context_params``, and
+       ``environment_params``.  For each required input file ask the user to
+       supply a local path, or let them confirm they will upload files later.
+       Present execution/environment params and ask which values to override.
+    2. Call again with ``confirmed=True``, any ``execution_context`` /
+       ``environment`` overrides the user requested, and ``input_files`` for
+       any files the user provided now (omit or leave empty to skip upload).
+
+    **Do NOT pass** ``include_params`` to this tool — it is not a valid
+    argument.  Use ``get_task_definition_templates(include_params=True)`` to
+    inspect parameters before calling this tool.
 
     Parameters
     ----------
@@ -158,12 +227,22 @@ def apply_task_definition_template(
     num_jobs : int, optional
         Number of jobs to create with ``eval_status="pending"``.
         Default is ``0`` (no jobs).
+    execution_context : dict, optional
+        Override template execution context parameters (e.g.
+        ``{"mode": "meshing", "double_precision": True}``).
+    environment : dict, optional
+        Override template environment variables (e.g.
+        ``{"ANSWAIT": "0"}``).
+    confirmed : bool, optional
+        Must be ``True`` to actually create the project.  On the first
+        call (``False``), the tool returns available parameters for user
+        review instead of creating anything.
 
     Returns
     -------
     str
-        Summary of created resources (project ID, task def, job def,
-        files, jobs).
+        Parameter review (first call) or summary of created resources
+        (second call with ``confirmed=True``).
 
     """
     try:
@@ -179,6 +258,30 @@ def apply_task_definition_template(
         if not templates:
             return f"Template not found: {template_id}"
         template = templates[0]
+
+        # Gate: on first call return available params for user review
+        if not confirmed:
+            review = _fmt_task_definition_template(template, include_params=True)
+            return json.dumps(
+                {
+                    "status": "review_required",
+                    "template": review,
+                    "instruction": (
+                        "1. If the template has 'input_files', tell the user which files are needed "
+                        "and ask: do you want to provide local file paths now, or upload them later via the HPS UI? "
+                        "WAIT for the user's answer. Do NOT invent or assume any file paths. "
+                        "2. Present execution_context_params and environment_params and ask which "
+                        "values they want to override. "
+                        "3. Call apply_task_definition_template again with confirmed=True, any chosen "
+                        "overrides, and — only if the user explicitly provided paths — "
+                        "input_files=[{\"name\":\"<name>\",\"evaluation_path\":\"<filename>\","
+                        "\"src\":\"<local_path>\"},...]. "
+                        "If the user chose to upload later, omit input_files entirely."
+                    ),
+                },
+                indent=2,
+                default=str,
+            )
 
         # Resolve software version
         sw_name = None
@@ -212,20 +315,22 @@ def apply_task_definition_template(
 
         # Template input files
         for tf in template.input_files or []:
+            ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
                     name=tf.name,
-                    evaluation_path=getattr(tf, "evaluation_path", tf.name),
+                    evaluation_path=ep,
                     type=getattr(tf, "type", "application/octet-stream"),
                 )
             )
 
         # Template output files
         for tf in template.output_files or []:
+            ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
                     name=tf.name,
-                    evaluation_path=getattr(tf, "evaluation_path", tf.name),
+                    evaluation_path=ep,
                     type=getattr(tf, "type", "application/octet-stream"),
                     collect=getattr(tf, "collect", True),
                     monitor=getattr(tf, "monitor", False),
@@ -258,25 +363,18 @@ def apply_task_definition_template(
         ]
         output_file_ids = [file_ids[n] for n in file_ids if n in template_output_names]
 
-        # 5. Merge template environment & execution_context defaults
-        environment = {}
-        if template.environment and str(template.environment) != "<marshmallow.missing>":
-            for k, v in template.environment.items():
-                if hasattr(v, "default"):
-                    environment[k] = v.default
-                elif isinstance(v, dict):
-                    environment[k] = v.get("default")
+        # 5. Merge template defaults with caller overrides for environment and execution_context
+        def _merge(template_raw, overrides: Optional[dict]) -> dict:
+            merged = {}
+            if template_raw and str(template_raw) != "<marshmallow.missing>":
+                for k, v in template_raw.items():
+                    merged[k] = v.default if hasattr(v, "default") else (v.get("default") if isinstance(v, dict) else v)
+            if overrides:
+                merged.update(overrides)
+            return merged
 
-        execution_context = {}
-        if (
-            template.execution_context
-            and str(template.execution_context) != "<marshmallow.missing>"
-        ):
-            for k, v in template.execution_context.items():
-                if hasattr(v, "default"):
-                    execution_context[k] = v.default
-                elif isinstance(v, dict):
-                    execution_context[k] = v.get("default")
+        merged_environment = _merge(template.environment, environment)
+        merged_execution_context = _merge(template.execution_context, execution_context)
 
         # 6. Create task definition
         td_kwargs = {
@@ -301,10 +399,10 @@ def apply_task_definition_template(
         ):
             td_kwargs["execution_command"] = template.execution_command
 
-        if environment:
-            td_kwargs["environment"] = environment
-        if execution_context:
-            td_kwargs["execution_context"] = execution_context
+        if merged_environment:
+            td_kwargs["environment"] = merged_environment
+        if merged_execution_context:
+            td_kwargs["execution_context"] = merged_execution_context
 
         task_def = project_api.create_task_definitions([TaskDefinition(**td_kwargs)])[0]
 

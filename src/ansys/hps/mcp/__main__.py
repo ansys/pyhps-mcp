@@ -91,6 +91,41 @@ def _dump_config(args):
     print(json.dumps(config, indent=2))
 
 
+def _run_with_reload(debounce_ms: int):
+    """Run the server in a subprocess and restart it on any .py source change.
+
+    Uses ``watchfiles`` (already a transitive dependency) to watch the
+    package source tree.  On any change the subprocess is terminated and
+    a fresh one is started.
+    """
+    import pathlib
+    import subprocess
+    import watchfiles
+
+    src_dir = pathlib.Path(__file__).resolve().parent
+    argv = [sys.executable, "-u"] + [
+        a for a in sys.argv if a not in ("--reload", f"--reload-debounce={debounce_ms}")
+        and not a.startswith("--reload-debounce")
+    ]
+    logger.info("Auto-reload enabled — watching %s (debounce %dms)", src_dir, debounce_ms)
+
+    proc = subprocess.Popen(argv, stdout=sys.stdout, stderr=sys.stderr)
+    try:
+        for changes in watchfiles.watch(
+            src_dir,
+            watch_filter=watchfiles.PythonFilter(),
+            debounce=debounce_ms,
+        ):
+            changed_files = sorted(path for _, path in changes)
+            logger.info("Reloading after changes in: %s", ", ".join(changed_files))
+            proc.terminate()
+            proc.wait()
+            proc = subprocess.Popen(argv, stdout=sys.stdout, stderr=sys.stderr)
+    finally:
+        proc.terminate()
+        proc.wait()
+
+
 def main():
     """Run the PyHPS MCP MCP server."""
     # Shared args inherited by all subcommands
@@ -119,6 +154,18 @@ def main():
         "run", parents=[global_parser], help="Start the MCP server (default)"
     )
     run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+    run_parser.add_argument(
+        "--reload",
+        action="store_true",
+        help="Auto-reload on source file changes (dev mode).",
+    )
+    run_parser.add_argument(
+        "--reload-debounce",
+        type=int,
+        default=10_000,
+        metavar="MS",
+        help="Debounce window in milliseconds before reloading (default: 10000).",
+    )
 
     # --- 'config' subcommand ---
     config_parser = subparsers.add_parser(
@@ -142,6 +189,7 @@ def main():
     # options like --url correctly when subparsers are involved.
     import sys
 
+
     argv = sys.argv[1:]
     if not any(a in {"run", "config"} for a in argv):
         argv = ["run"] + argv
@@ -154,6 +202,10 @@ def main():
 
     # 'run' subcommand
     setup_logging(level="DEBUG" if args.debug else "INFO")
+
+    if args.reload:
+        _run_with_reload(args.reload_debounce)
+        return 0
 
     app.hps_url = args.url
     app.hps_username = args.username
