@@ -267,15 +267,16 @@ def apply_task_definition_template(
                     "status": "review_required",
                     "template": review,
                     "instruction": (
-                        "1. If the template has 'input_files', tell the user which files are needed. "
-                        "For each required file (required=true) ask the user to provide a local path, "
-                        "OR let them confirm they will upload the files later (in which case proceed "
-                        "without input_files and they can upload via the HPS UI or other tools). "
+                        "1. If the template has 'input_files', tell the user which files are needed "
+                        "and ask: do you want to provide local file paths now, or upload them later via the HPS UI? "
+                        "WAIT for the user's answer. Do NOT invent or assume any file paths. "
                         "2. Present execution_context_params and environment_params and ask which "
                         "values they want to override. "
                         "3. Call apply_task_definition_template again with confirmed=True, any chosen "
-                        "overrides, and input_files=[{\"name\":\"<name>\",\"evaluation_path\":\"<filename>\","
-                        "\"src\":\"<local_path>\"},...] for files the user provided now."
+                        "overrides, and — only if the user explicitly provided paths — "
+                        "input_files=[{\"name\":\"<name>\",\"evaluation_path\":\"<filename>\","
+                        "\"src\":\"<local_path>\"},...]. "
+                        "If the user chose to upload later, omit input_files entirely."
                     ),
                 },
                 indent=2,
@@ -314,20 +315,22 @@ def apply_task_definition_template(
 
         # Template input files
         for tf in template.input_files or []:
+            ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
                     name=tf.name,
-                    evaluation_path=getattr(tf, "evaluation_path", tf.name),
+                    evaluation_path=ep,
                     type=getattr(tf, "type", "application/octet-stream"),
                 )
             )
 
         # Template output files
         for tf in template.output_files or []:
+            ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
                     name=tf.name,
-                    evaluation_path=getattr(tf, "evaluation_path", tf.name),
+                    evaluation_path=ep,
                     type=getattr(tf, "type", "application/octet-stream"),
                     collect=getattr(tf, "collect", True),
                     monitor=getattr(tf, "monitor", False),
