@@ -312,19 +312,6 @@ if j.eval_status in ("eval_failed", "aborted"):
     fitness = 1e6  # large penalty
 ```
 
-### Discrete Variables
-
-For discrete/categorical parameters (e.g., material type stored as
-string), convert between optimizer representation and HPS values:
-
-```python
-# HPS stores as string
-values["material_id"] = str(int(discrete_value))
-
-# Read back
-material_id = int(j.values["material_id"])
-```
-
 ## Step 6: Retrieving Output Files
 
 Jobs may produce output files (images, reports). To download them:
@@ -351,10 +338,8 @@ for f in output_files:
   when restarting. HPS stores all results persistently.
 - **Use penalties for constraints:** Convert constrained optimization to
   unconstrained by adding penalty terms for constraint violations.
-- **Name jobs systematically:** Use names like `"EA_g{gen}_i{ind}"` to
+- **Name jobs systematically:** For example use names like `"EA_g{gen}_i{ind}"` to
   track which generation and individual each job belongs to.
-- **Monitor evaluator load:** Evaluators are shared resources. Check
-  evaluator status if jobs stay pending for a long time.
 - **Batch wisely:** Submit full generations at once rather than one job
   at a time to maximize evaluator utilization.
 """.strip()
