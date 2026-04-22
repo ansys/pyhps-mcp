@@ -106,14 +106,21 @@ class PyHPSMCP(PyAnsysBaseMCP):
 app = PyHPSMCP(
     name="pyhps-mcp",
     instructions=(
-        "This server provides tools for managing Ansys HPC Platform Services (HPS). "
-        "Only core tools are visible initially — use `search_tools` to discover "
-        "and enable additional tools by keyword or tag. "
-        "Available tags: core, status, projects, docs, execute, templates, evaluators. "
-        "Use `list_docs` to discover available documentation guides, "
-        "then `get_doc` to retrieve a specific guide (e.g. 'Quickstart Guide'). "
-        "Prefer dedicated tools like `get_projects` or `get_hps_status` for "
-        "common operations, and fall back to `execute_python_code` only when "
-        "no other tool can fulfil the request."
+        "You are connected to Ansys HPC Platform Services (HPS) via this MCP server. "
+        "You can manage projects, jobs, evaluators, files, and templates "
+        "programmatically through the tools provided here — no web UI needed.\n\n"
+        "GETTING STARTED:\n"
+        "1. Call `search_tools` (no arguments) to see ALL available tools and their tags.\n"
+        "2. Call `list_docs` then `get_doc` to read API guides before writing code.\n"
+        "3. Use dedicated tools (e.g. `get_projects`, `get_hps_status`, `apply_template`) "
+        "for common operations.\n"
+        "4. Fall back to `execute_python_code` only when no dedicated tool exists.\n\n"
+        "TOOL DISCOVERY:\n"
+        "Only a few core tools are visible initially. "
+        "Call `search_tools` to discover and enable more by keyword or tag. "
+        "Tags: projects, templates, evaluators, execute, docs, status.\n\n"
+        "IMPORTANT: Always use these MCP tools to interact with HPS. "
+        "Do not direct the user to a web UI or REST API — "
+        "you have direct programmatic access through this server."
     ),
 )
