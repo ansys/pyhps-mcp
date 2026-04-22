@@ -108,36 +108,41 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
 
 
 @app.tool(tags={"templates"})
-def get_task_definition_templates(
+def task_definition_templates(
     ctx: Context,
+    operation: str,
     name: Optional[str] = None,
     limit: int = 50,
     include_params: bool = False,
+    templates: Optional[list[dict]] = None,
+    template_ids: Optional[list[str]] = None,
 ) -> str:
-    """List available task definition templates on the HPS server.
+    """Manage task definition templates on the HPS server.
 
-    Templates are server-side blueprints for common software (MAPDL,
-    Fluent, CFX, LS-DYNA, Python, etc.).  Use ``apply_task_definition_template`` to
-    create a full project from a template.
+    Use ``apply_task_definition_template`` to create a full project from a template.
 
     Parameters
     ----------
     ctx : Context
         MCP request context (injected automatically).
+    operation : str
+        One of ``get``, ``create``, ``update``, ``delete``.
     name : str, optional
-        Filter by template name (exact match).
+        ``get`` only — filter by name (exact match).
     limit : int, optional
-        Maximum number of templates to return. Default is ``50``.
+        ``get`` only — max results. Default ``50``.
     include_params : bool, optional
-        If ``True``, include ``execution_context_params`` and
-        ``environment_params`` showing available overrides (with defaults,
-        types, choices, and descriptions). Default is ``False``.
+        ``get`` only — include execution_context / environment param details.
+    templates : list[dict], optional
+        ``create`` — list of template dicts (name, version, software_requirements, …).
+        ``update`` — list of partial dicts, each with an ``id`` field.
+    template_ids : list[str], optional
+        ``delete`` — IDs of templates to delete.
 
     Returns
     -------
     str
-        JSON array of templates with id, name, version, software
-        requirements, and optionally parameter details.
+        JSON result appropriate to the operation.
 
     """
     try:
@@ -146,33 +151,111 @@ def get_task_definition_templates(
         return str(e)
 
     try:
-        params: dict = {"limit": limit}
-        if name is not None:
-            params["name"] = name
+        jms_api = JmsApi(client)
 
-        templates = JmsApi(client).get_task_definition_templates(**params)
-        result = [
-            _fmt_task_definition_template(t, include_params=include_params) for t in templates
-        ]
-        return json.dumps(
-            {
-                "templates": result,
-                "next_step": (
-                    "To create a project from a template call: "
-                    "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
-                    "NOTE: apply_task_definition_template does NOT accept include_params — "
-                    "call get_task_definition_templates(include_params=True) first if you need "
-                    "to inspect available execution_context / environment overrides."
-                ),
-            },
-            indent=2,
-            default=str,
-        )
+        if operation == "get":
+            params: dict = {"limit": limit}
+            if name is not None:
+                params["name"] = name
+            result_templates = jms_api.get_task_definition_templates(**params)
+            result = [
+                _fmt_task_definition_template(t, include_params=include_params)
+                for t in result_templates
+            ]
+            return json.dumps(
+                {
+                    "templates": result,
+                    "next_step": (
+                        "To create a project from a template call: "
+                        "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
+                        "NOTE: apply_task_definition_template does NOT accept include_params — "
+                        "call task_definition_templates(operation='get', include_params=True) first if you need "
+                        "to inspect available execution_context / environment overrides."
+                    ),
+                },
+                indent=2,
+                default=str,
+            )
+
+        elif operation == "create":
+            if not templates:
+                return "Error: 'templates' is required for the 'create' operation."
+            objs = [TaskDefinitionTemplate(**t) for t in templates]
+            created = jms_api.create_task_definition_templates(objs)
+            return json.dumps(
+                [_fmt_task_definition_template(t) for t in created], indent=2, default=str
+            )
+
+        elif operation == "update":
+            if not templates:
+                return "Error: 'templates' is required for the 'update' operation."
+            objs = [TaskDefinitionTemplate(**t) for t in templates]
+            updated = jms_api.update_task_definition_templates(objs)
+            return json.dumps(
+                [_fmt_task_definition_template(t) for t in updated], indent=2, default=str
+            )
+
+        elif operation == "delete":
+            if not template_ids:
+                return "Error: 'template_ids' is required for the 'delete' operation."
+            objs = jms_api.get_task_definition_templates(id=template_ids)
+            if not objs:
+                return f"No templates found for IDs: {template_ids}"
+            jms_api.delete_task_definition_templates(objs)
+            return f"Deleted {len(objs)} template(s): {', '.join(t.id for t in objs)}"
+
+        else:
+            return (
+                f"Unknown operation '{operation}'. "
+                "Valid operations: get, create, update, delete."
+            )
+
     except Exception as e:
-        logger.error("get_task_definition_templates failed: %s", e)
+        logger.error("task_definition_templates(%s) failed: %s", operation, e)
         return f"Error: {e}"
 
 
+@app.tool(tags={"templates"})
+def copy_task_definition_template(
+    ctx: Context,
+    template_id: str,
+    wait: bool = True,
+) -> str:
+    """Copy a task definition template on the HPS server.
+
+    Triggers an async copy operation and optionally waits for it to finish.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    template_id : str
+        ID of the template to copy.
+    wait : bool, optional
+        Wait for the copy to complete before returning. Default ``True``.
+
+    Returns
+    -------
+    str
+        JSON object with the ID(s) of the newly created template copy.
+
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
+
+    try:
+        jms_api = JmsApi(client)
+        objs = jms_api.get_task_definition_templates(id=template_id)
+        if not objs:
+            return f"No template found for ID: {template_id}"
+        copied = jms_api.copy_task_definition_templates(objs, wait=wait)
+        new_ids = copied if isinstance(copied, list) else [copied]
+        return json.dumps({"copied_template_ids": new_ids}, indent=2)
+    except Exception as e:
+        logger.error("copy_task_definition_template failed: %s", e)
+        return f"Error: {e}"
 @app.tool(tags={"templates"})
 def apply_task_definition_template(
     ctx: Context,
