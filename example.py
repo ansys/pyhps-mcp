@@ -1,4 +1,4 @@
-"""Example: connect to the PyHPS MCP server and call get_templates.
+"""Example: connect to the PyHPS MCP server and call get_task_definition_templates.
 
 Demonstrates the hybrid visibility pattern:
   1. Only core tools visible on startup

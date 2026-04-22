@@ -39,64 +39,55 @@ app.enable(tags={"core"}, only=True, components={"tool"})
 logger = get_logger(__name__)
 
 
-def _dump_lmstudio_config(args):
-    """Print an example MCP client config snippet (LM Studio, Claude, etc.).
+def _build_stdio_server(args) -> dict:
+    """Build the stdio server entry (command + args) for the given mode."""
+    cred_args = [
+        "--url", args.url,
+        "--username", args.username,
+        "--password", args.password,
+    ]
 
-    With ``--mode dev`` (default): uses ``uv run --directory <project>``
-    for local development.  With ``--mode production``: uses ``uvx pyhps-mcp``
-    to run the published package without a local checkout.
-    """
-    if args.transport == "stdio":
-        import shutil
-
-        cred_args = [
-            "--url",
-            args.url,
-            "--username",
-            args.username,
-            "--password",
-            args.password,
-        ]
-
-        if args.mode == "production":
-            exe = shutil.which("uvx") or "uvx"
-            config = {
-                "mcpServers": {
-                    "pyhps": {
-                        "command": exe,
-                        "args": ["pyhps-mcp", *cred_args],
-                    }
-                }
-            }
-        else:
-            import pathlib
-
-            exe = shutil.which("uv") or "uv"
-            here = pathlib.Path(__file__).resolve()
-            project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
-            config = {
-                "mcpServers": {
-                    "pyhps": {
-                        "command": exe,
-                        "args": [
-                            "run",
-                            "--directory",
-                            str(project_dir),
-                            "pyhps-mcp",
-                            *cred_args,
-                        ],
-                    }
-                }
-            }
+    if args.mode == "production":
+        return {"command": "uvx", "args": ["pyhps-mcp", *cred_args]}
     else:
-        path = "/sse" if args.transport == "sse" else "/mcp"
-        config = {
-            "mcpServers": {
-                "pyhps": {
-                    "url": f"http://{args.host}:{args.port}{path}",
-                }
-            }
+        import pathlib
+
+        here = pathlib.Path(__file__).resolve()
+        project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
+        return {
+            "command": "uv",
+            "args": ["run", "--directory", str(project_dir), "pyhps-mcp", *cred_args],
         }
+
+
+def _build_http_server(args) -> dict:
+    """Build the HTTP/SSE server entry for the given transport."""
+    path = "/sse" if args.transport == "sse" else "/mcp"
+    return {"url": f"http://{args.host}:{args.port}{path}"}
+
+
+def _dump_config(args):
+    """Print an example MCP client config snippet.
+
+    Supports lmstudio, vscode, and opencode config formats.
+    With ``--mode dev`` (default): uses ``uv run --directory <project>``.
+    With ``--mode production``: uses ``uvx pyhps-mcp``.
+    """
+    client = args.client
+    is_stdio = args.transport == "stdio"
+    server = _build_stdio_server(args) if is_stdio else _build_http_server(args)
+
+    if client == "opencode":
+        if is_stdio:
+            command = [server["command"], *server["args"]]
+            entry = {"type": "local", "command": command}
+        else:
+            entry = {"type": "remote", "url": server["url"]}
+        config = {"mcp": {"pyhps": entry}}
+    else:
+        # lmstudio and vscode both use the mcpServers schema
+        config = {"mcpServers": {"pyhps": server}}
+
     print(json.dumps(config, indent=2))
 
 
@@ -139,15 +130,26 @@ def main():
         default="dev",
         help="dev: uv run from local checkout (default). production: uvx from published package.",
     )
+    config_parser.add_argument(
+        "--client",
+        choices=["lmstudio", "vscode", "opencode"],
+        default="lmstudio",
+        help="Target MCP client format (default: lmstudio).",
+    )
 
-    # Default to 'run' when no subcommand given
-    args, remaining = parser.parse_known_args()
-    if args.command is None:
-        args = run_parser.parse_args(remaining)
-        args.command = "run"
+    # Default to 'run' when no subcommand is given.
+    # Must be done before parsing — parse_known_args can't handle unknown
+    # options like --url correctly when subparsers are involved.
+    import sys
+
+    argv = sys.argv[1:]
+    if not any(a in {"run", "config"} for a in argv):
+        argv = ["run"] + argv
+
+    args = parser.parse_args(argv)
 
     if args.command == "config":
-        _dump_lmstudio_config(args)
+        _dump_config(args)
         return 0
 
     # 'run' subcommand
