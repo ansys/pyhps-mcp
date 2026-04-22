@@ -26,12 +26,13 @@ retrieve PyHPS API guides on demand.
 """
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools.docs import LIFECYCLE_TEXT, MULTI_TASK_TEXT, QUICKSTART_TEXT
+from ansys.hps.mcp.tools.docs import FILTERING_TEXT, LIFECYCLE_TEXT, MULTI_TASK_TEXT, QUICKSTART_TEXT
 
 _DOCS: dict[str, str] = {
     "Quickstart Guide": QUICKSTART_TEXT,
     "Object Lifecycle": LIFECYCLE_TEXT,
     "Multi-Task Workflows": MULTI_TASK_TEXT,
+    "Filtering and Sorting": FILTERING_TEXT,
 }
 
 
