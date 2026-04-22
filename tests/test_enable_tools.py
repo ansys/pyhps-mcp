@@ -36,7 +36,7 @@ import ansys.hps.mcp.tools  # noqa: F401 — registers tools
 
 
 # Non-core tools that should be hidden by default
-_NON_CORE_TOOLS = {"get_templates", "apply_template", "get_projects", "get_evaluators"}
+_NON_CORE_TOOLS = {"get_task_definition_templates", "apply_task_definition_template", "get_projects", "get_evaluators"}
 
 # Core tools that should always be visible
 _CORE_TOOLS = {"list_tools", "enable_tools", "get_hps_status", "execute_python_code", "list_docs"}
@@ -79,22 +79,22 @@ class TestEnableToolsIntegration:
             # Before: templates should not be visible
             tools_before = await client.list_tools()
             names_before = {t.name for t in tools_before}
-            assert "get_templates" not in names_before
+            assert "get_task_definition_templates" not in names_before
 
             # Enable templates
             result = await client.call_tool("enable_tools", {"tags": "templates"})
             result_data = json.loads(result.content[0].text)
-            assert "get_templates" in result_data["enabled_tools"]
-            assert "apply_template" in result_data["enabled_tools"]
+            assert "get_task_definition_templates" in result_data["enabled_tools"]
+            assert "apply_task_definition_template" in result_data["enabled_tools"]
 
             # After: templates should now be visible
             tools_after = await client.list_tools()
             names_after = {t.name for t in tools_after}
-            assert "get_templates" in names_after, (
-                "get_templates should be visible after enable_tools(tags='templates')"
+            assert "get_task_definition_templates" in names_after, (
+                "get_task_definition_templates should be visible after enable_tools(tags='templates')"
             )
-            assert "apply_template" in names_after, (
-                "apply_template should be visible after enable_tools(tags='templates')"
+            assert "apply_task_definition_template" in names_after, (
+                "apply_task_definition_template should be visible after enable_tools(tags='templates')"
             )
 
     async def test_enable_tools_no_tags_enables_everything(self):

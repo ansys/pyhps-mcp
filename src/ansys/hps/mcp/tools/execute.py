@@ -63,7 +63,7 @@ def _run_code(code: str, client) -> str:
                     break
             stderr_buf.write(
                 "\nHint: Check get_doc('Quickstart') for correct API usage. "
-                "For templates, use call_tool(name='apply_template') instead.\n"
+                "For templates, use apply_task_definition_template() instead.\n"
             )
 
     stdout = stdout_buf.getvalue()

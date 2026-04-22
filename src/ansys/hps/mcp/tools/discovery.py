@@ -78,14 +78,18 @@ def _tool_info(tool: Tool) -> dict:
     }
 
 
-def _group_by_tag(tools: list[Tool]) -> dict[str, list[str]]:
-    """Group tools by tag, returning {tag: ["name — description", ...]}."""
-    groups: dict[str, list[str]] = {}
+def _group_by_tag(tools: list[Tool], enabled_names: set[str]) -> dict[str, list[dict]]:
+    """Group tools by tag, returning {tag: [{name, description, enabled}, ...]}."""
+    groups: dict[str, list[dict]] = {}
     for t in tools:
         non_core_tags = sorted(t.tags - {"core"})
         for tag in non_core_tags:
             desc = (t.description or "").split(chr(10))[0]
-            entry = f"{t.name} — {desc}"
+            entry = {
+                "name": t.name,
+                "description": desc,
+                "enabled": t.name in enabled_names,
+            }
             groups.setdefault(tag, []).append(entry)
     return dict(sorted(groups.items()))
 
@@ -146,9 +150,15 @@ async def list_tools(
         tag_set = set(tags)
         matched = [t for t in matched if _matches_tags(t, tag_set)]
 
+    resolved = list(await apply_session_transforms(matched))
+    enabled_names = {t.name for t in resolved if is_enabled(t)}
+
     result = {
-        "tools_by_tag": _group_by_tag(matched),
-        "hint": "Use enable_tools() to unlock, then call_tool() to invoke.",
+        "tools_by_tag": _group_by_tag(matched, enabled_names),
+        "hint": (
+            "Disabled tools must be enabled with enable_tools(tags=...) before calling them. "
+            "Call enable_tools() with no arguments to enable everything."
+        ),
     }
     return json.dumps(result, indent=2)
 
@@ -218,62 +228,62 @@ async def enable_tools(
     )
 
 
-# @app.tool(tags={"core"})
-# async def call_tool(
-#     ctx: Context,
-#     name: str,
-#     arguments: Optional[dict[str, Any]] = None,
-# ) -> str:
-#     """Invoke any HPS tool by name.
+@app.tool(tags={"core"})
+async def call_tool(
+    ctx: Context,
+    name: str,
+    arguments: Optional[dict[str, Any]] = None,
+) -> str:
+    """Invoke any HPS tool by name.
 
-#     Use this to call tools discovered via ``list_tools`` or
-#     unlocked via ``enable_tools``.
+    Fallback for cases where a tool cannot be called directly.
+    Prefer calling tools directly by name whenever possible.
 
-#     Parameters
-#     ----------
-#     ctx : Context
-#         MCP request context (injected automatically).
-#     name : str
-#         Exact tool name (e.g. ``get_templates``, ``apply_template``).
-#     arguments : dict, optional
-#         Arguments to pass to the tool.  Omit for tools with no args.
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    name : str
+        Exact tool name (e.g. ``get_task_definition_templates``, ``apply_task_definition_template``).
+    arguments : dict, optional
+        Arguments to pass to the tool.  Omit for tools with no args.
 
-#     Returns
-#     -------
-#     str
-#         The tool's result.
+    Returns
+    -------
+    str
+        The tool's result.
 
-#     """
-#     all_tools = await _get_all_tools(ctx)
-#     tool_map = {t.name: t for t in all_tools}
+    """
+    all_tools = await _get_all_tools(ctx)
+    tool_map = {t.name: t for t in all_tools}
 
-#     if name not in tool_map:
-#         available = sorted(t.name for t in all_tools if t.name not in _DISCOVERY_TOOLS)
-#         return json.dumps(
-#             {
-#                 "error": f"Unknown tool: {name}",
-#                 "available_tools": available,
-#             }
-#         )
+    if name not in tool_map:
+        available = sorted(t.name for t in all_tools if t.name not in _DISCOVERY_TOOLS)
+        return json.dumps(
+            {
+                "error": f"Unknown tool: {name}",
+                "available_tools": available,
+            }
+        )
 
-#     if name in _DISCOVERY_TOOLS:
-#         return json.dumps(
-#             {
-#                 "error": f"Cannot proxy discovery tools. Call {name} directly.",
-#             }
-#         )
+    if name in _DISCOVERY_TOOLS:
+        return json.dumps(
+            {
+                "error": f"Cannot proxy discovery tools. Call {name} directly.",
+            }
+        )
 
-#     tool = tool_map[name]
-#     logger.info("call_tool: invoking %s(%s)", name, arguments or {})
+    tool = tool_map[name]
+    logger.info("call_tool: invoking %s(%s)", name, arguments or {})
 
-#     # Auto-enable so the tool becomes directly callable on later turns.
-#     await ctx.enable_components(names={name}, components={"tool"})
+    # Auto-enable so the tool becomes directly callable on later turns.
+    await ctx.enable_components(names={name}, components={"tool"})
 
-#     result = await tool.run(arguments or {})
+    result = await tool.run(arguments or {})
 
-#     # tool.run() returns a ToolResult — extract text content
-#     if hasattr(result, "content"):
-#         texts = [block.text for block in result.content if hasattr(block, "text")]
-#         return "\n".join(texts) if texts else str(result)
+    # tool.run() returns a ToolResult — extract text content
+    if hasattr(result, "content"):
+        texts = [block.text for block in result.content if hasattr(block, "text")]
+        return "\n".join(texts) if texts else str(result)
 
-#     return str(result)
+    return str(result)
