@@ -177,7 +177,10 @@ async def enable_tools(
     await ctx.enable_components(names=tool_names, components={"tool"})
     logger.info("Enabled %d tools: %s", len(tool_names), tool_names)
 
+    enabled_names = sorted(tool_names)
     return json.dumps({
         "enabled": [_tool_info(t) for t in matched],
         "count": len(matched),
+        "status": "Tools are now active. You can call them in your NEXT turn.",
+        "available_tool_names": enabled_names,
     }, indent=2)
