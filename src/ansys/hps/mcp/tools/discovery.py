@@ -177,7 +177,6 @@ async def enable_tools(
     tool_names = {t.name for t in matched}
     await ctx.enable_components(names=tool_names, components={"tool"})
     logger.info("Enabled %d tools: %s", len(tool_names), tool_names)
-    logger.debug("All enabled tools: %s", await ctx.list_enabled("tool"))
 
     examples = [f"call_tool(name='{n}')" for n in sorted(tool_names)]
     return json.dumps(
