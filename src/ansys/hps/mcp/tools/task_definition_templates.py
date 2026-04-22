@@ -37,6 +37,7 @@ from ansys.hps.client.jms import (
     Software,
     SuccessCriteria,
     TaskDefinition,
+    TaskDefinitionTemplate,
 )
 from fastmcp.server import Context
 
@@ -460,4 +461,158 @@ def apply_task_definition_template(
 
     except Exception as e:
         logger.error("apply_task_definition_template failed: %s", e)
+        return f"Error: {e}"
+
+
+@app.tool(tags={"templates"})
+def create_task_definition_templates(
+    ctx: Context,
+    templates: list[dict],
+) -> str:
+    """Create one or more task definition templates on the HPS server.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    templates : list[dict]
+        List of template objects to create.  Each dict may include
+        ``name``, ``version``, ``description``, ``software_requirements``,
+        ``execution_command``, ``use_execution_script``, ``input_files``,
+        ``output_files``, ``execution_context``, and ``environment``.
+
+    Returns
+    -------
+    str
+        JSON array of created templates with their assigned IDs.
+
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
+
+    try:
+        jms_api = JmsApi(client)
+        objs = [TaskDefinitionTemplate(**t) for t in templates]
+        created = jms_api.create_task_definition_templates(objs)
+        result = [_fmt_task_definition_template(t) for t in created]
+        return json.dumps(result, indent=2, default=str)
+    except Exception as e:
+        logger.error("create_task_definition_templates failed: %s", e)
+        return f"Error: {e}"
+
+
+@app.tool(tags={"templates"})
+def update_task_definition_templates(
+    ctx: Context,
+    templates: list[dict],
+) -> str:
+    """Update one or more existing task definition templates on the HPS server.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    templates : list[dict]
+        List of partial template objects to update.  Each dict must
+        include an ``id`` field plus any fields to modify.
+
+    Returns
+    -------
+    str
+        JSON array of updated templates.
+
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
+
+    try:
+        jms_api = JmsApi(client)
+        objs = [TaskDefinitionTemplate(**t) for t in templates]
+        updated = jms_api.update_task_definition_templates(objs)
+        result = [_fmt_task_definition_template(t) for t in updated]
+        return json.dumps(result, indent=2, default=str)
+    except Exception as e:
+        logger.error("update_task_definition_templates failed: %s", e)
+        return f"Error: {e}"
+
+
+@app.tool(tags={"templates"})
+def delete_task_definition_templates(
+    ctx: Context,
+    template_ids: list[str],
+) -> str:
+    """Delete one or more task definition templates from the HPS server.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    template_ids : list[str]
+        IDs of the templates to delete.
+
+    Returns
+    -------
+    str
+        Confirmation message.
+
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
+
+    try:
+        jms_api = JmsApi(client)
+        templates = jms_api.get_task_definition_templates(id=template_ids)
+        if not templates:
+            return f"No templates found for IDs: {template_ids}"
+        jms_api.delete_task_definition_templates(templates)
+        return f"Deleted {len(templates)} template(s): {', '.join(t.id for t in templates)}"
+    except Exception as e:
+        logger.error("delete_task_definition_templates failed: %s", e)
+        return f"Error: {e}"
+
+
+@app.tool(tags={"templates"})
+def copy_task_definition_templates(
+    ctx: Context,
+    template_ids: list[str],
+    wait: bool = True,
+) -> str:
+    """Copy one or more task definition templates on the HPS server.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    template_ids : list[str]
+        IDs of the templates to copy.
+    wait : bool, optional
+        Wait for the copy operation to complete. Default is ``True``.
+
+    Returns
+    -------
+    str
+        IDs of the newly created template copies.
+
+    """
+    try:
+        client = get_client(ctx)
+    except RuntimeError as e:
+        return str(e)
+
+    try:
+        jms_api = JmsApi(client)
+        templates = jms_api.get_task_definition_templates(id=template_ids)
+        if not templates:
+            return f"No templates found for IDs: {template_ids}"
+        result = jms_api.copy_task_definition_templates(templates, wait=wait)
+        new_ids = result if isinstance(result, list) else [result]
+        return json.dumps({"copied_template_ids": new_ids}, indent=2)
+    except Exception as e:
+        logger.error("copy_task_definition_templates failed: %s", e)
         return f"Error: {e}"
