@@ -23,6 +23,7 @@
 
 from ansys.hps.mcp.tools import (
     context,
+    evaluators,
     execute,
     projects,
     search,
@@ -32,6 +33,7 @@ from ansys.hps.mcp.tools import (
 
 __all__ = [
     "context",
+    "evaluators",
     "execute",
     "projects",
     "search",
