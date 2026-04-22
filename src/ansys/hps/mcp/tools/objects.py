@@ -55,10 +55,8 @@ def describe_object_type(object_type: str) -> str:
     Parameters
     ----------
     object_type : str
-        Resource type name. Valid values: ``jobs``, ``job_definitions``,
-        ``task_definitions``, ``files``, ``tasks``, ``algorithms``,
-        ``parameter_definitions``, ``parameter_mappings``,
-        ``job_selections``.
+        Resource type name (e.g. ``"jobs"``, ``"task_definitions"``,
+        ``"files"``).  Pass an invalid name to see all valid types.
 
     Returns
     -------

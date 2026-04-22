@@ -49,8 +49,8 @@ class TestObjectTypeRegistry:
     """Tests for the OBJECT_TYPE_REGISTRY and get_type_info."""
 
     def test_all_expected_types_registered(self):
-        """All nine object types should be in the registry."""
-        expected = {
+        """Core object types should be in the registry."""
+        expected_subset = {
             "jobs",
             "job_definitions",
             "task_definitions",
@@ -61,7 +61,13 @@ class TestObjectTypeRegistry:
             "parameter_mappings",
             "job_selections",
         }
-        assert set(OBJECT_TYPE_REGISTRY.keys()) == expected
+        assert expected_subset.issubset(set(OBJECT_TYPE_REGISTRY.keys()))
+
+    def test_excluded_types_not_registered(self):
+        """Projects, templates, and operations should NOT be in the registry."""
+        assert "projects" not in OBJECT_TYPE_REGISTRY
+        assert "task_definition_templates" not in OBJECT_TYPE_REGISTRY
+        assert "operations" not in OBJECT_TYPE_REGISTRY
 
     def test_get_type_info_valid(self):
         """get_type_info returns correct info for a known type."""
@@ -99,8 +105,18 @@ class TestObjectTypeRegistry:
                 f"{type_name} should map to {expected_cls.__name__}"
             )
 
-    def test_parameter_definitions_has_subtypes(self):
-        """parameter_definitions should have subtypes for float/int/bool/string."""
+    def test_auto_discovered_types_have_ops(self):
+        """Every auto-discovered type should have at least one CRUD op."""
+        for type_name, info in OBJECT_TYPE_REGISTRY.items():
+            assert len(info.ops) > 0, f"{type_name} has no CRUD ops"
+
+    def test_auto_discovered_license_contexts(self):
+        """license_contexts should be auto-discovered from the client."""
+        assert "license_contexts" in OBJECT_TYPE_REGISTRY
+
+    def test_auto_discovered_task_commands(self):
+        """task_commands should be auto-discovered from the client."""
+        assert "task_commands" in OBJECT_TYPE_REGISTRY
         info = get_type_info("parameter_definitions")
         assert info.subtypes is not None
         assert set(info.subtypes.keys()) == {"float", "int", "bool", "string"}
@@ -143,7 +159,7 @@ class TestResolveModelClass:
     def test_parameter_definition_invalid_type(self):
         """Invalid type field for parameter_definitions raises ValueError."""
         info = get_type_info("parameter_definitions")
-        with pytest.raises(ValueError, match="Unknown parameter type 'complex'"):
+        with pytest.raises(ValueError, match="Unknown subtype 'complex'"):
             resolve_model_class(info, {"type": "complex"})
 
 

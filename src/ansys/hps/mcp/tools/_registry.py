@@ -21,9 +21,10 @@
 
 """Object type registry for generic CRUD tools.
 
-Maps ``object_type`` string names to PyHPS model classes and available
-CRUD operations, enabling a single set of tools to manage all
-project-scoped resource types.
+Auto-discovers project-scoped resource types from the PyHPS client's
+``Object`` base class and cross-references with ``ProjectApi`` to
+determine available CRUD operations.  This means new resource types
+added to the PyHPS client are picked up automatically.
 """
 
 from __future__ import annotations
@@ -32,23 +33,15 @@ from dataclasses import dataclass, field
 import inspect
 from typing import Any
 
-from ansys.hps.client.jms import (
-    Algorithm,
-    BoolParameterDefinition,
-    File,
-    FloatParameterDefinition,
-    IntParameterDefinition,
-    Job,
-    JobDefinition,
-    JobSelection,
-    ParameterMapping,
-    StringParameterDefinition,
-    Task,
-    TaskDefinition,
-)
+import ansys.hps.client.jms as _jms
+from ansys.hps.client.jms import ProjectApi
 
-# ParameterDefinition base is needed for get/delete (polymorphic)
-from ansys.hps.client.jms.resource.parameter_definition import ParameterDefinition
+# Resource types managed outside the generic tools — skip them.
+_EXCLUDED_REST_NAMES = frozenset({
+    "projects",                  # dedicated tools in projects.py
+    "task_definition_templates", # dedicated tools in task_definition_templates.py
+    "operations",                # JmsApi-only, not project-scoped
+})
 
 
 @dataclass
@@ -56,31 +49,89 @@ class ObjectTypeInfo:
     """Metadata for a single object type."""
 
     model_class: type
-    ops: set[str] = field(default_factory=lambda: {"get", "create", "update", "delete"})
+    ops: set[str] = field(default_factory=set)
     subtypes: dict[str, type] | None = None
 
 
-_PARAM_DEF_SUBTYPES: dict[str, type] = {
-    "float": FloatParameterDefinition,
-    "int": IntParameterDefinition,
-    "bool": BoolParameterDefinition,
-    "string": StringParameterDefinition,
-}
+def _all_subclasses(cls: type) -> set[type]:
+    """Recursively collect all subclasses of *cls*."""
+    result = set()
+    for sub in cls.__subclasses__():
+        result.add(sub)
+        result.update(_all_subclasses(sub))
+    return result
 
-OBJECT_TYPE_REGISTRY: dict[str, ObjectTypeInfo] = {
-    "jobs": ObjectTypeInfo(model_class=Job),
-    "job_definitions": ObjectTypeInfo(model_class=JobDefinition),
-    "task_definitions": ObjectTypeInfo(model_class=TaskDefinition),
-    "files": ObjectTypeInfo(model_class=File),
-    "tasks": ObjectTypeInfo(model_class=Task, ops={"get", "update"}),
-    "algorithms": ObjectTypeInfo(model_class=Algorithm),
-    "parameter_definitions": ObjectTypeInfo(
-        model_class=ParameterDefinition,
-        subtypes=_PARAM_DEF_SUBTYPES,
-    ),
-    "parameter_mappings": ObjectTypeInfo(model_class=ParameterMapping),
-    "job_selections": ObjectTypeInfo(model_class=JobSelection),
-}
+
+def _build_registry() -> dict[str, ObjectTypeInfo]:
+    """Auto-discover Object subclasses and build the registry.
+
+    Walks all subclasses of the PyHPS ``Object`` base, filters to those
+    with a ``Meta.rest_name`` and at least one CRUD method on
+    ``ProjectApi``, and detects polymorphic subtypes (e.g.
+    parameter definitions) automatically.
+    """
+    # Get the Object base from any concrete model's MRO
+    Object = _jms.Job.__mro__[1]  # ansys.hps.client.common.base_resource.Object
+
+    # Collect all concrete subclasses grouped by rest_name
+    rest_name_to_classes: dict[str, list[type]] = {}
+    for cls in _all_subclasses(Object):
+        meta = getattr(cls, "Meta", None)
+        rest_name = getattr(meta, "rest_name", None) if meta else None
+        if rest_name and rest_name not in _EXCLUDED_REST_NAMES:
+            rest_name_to_classes.setdefault(rest_name, []).append(cls)
+
+    registry: dict[str, ObjectTypeInfo] = {}
+
+    for rest_name, classes in sorted(rest_name_to_classes.items()):
+        # Determine available CRUD ops from ProjectApi
+        ops = set()
+        for op in ("get", "create", "update", "delete"):
+            if hasattr(ProjectApi, f"{op}_{rest_name}"):
+                ops.add(op)
+
+        if not ops:
+            continue
+
+        # Detect polymorphic subtypes: if multiple classes share a
+        # rest_name, the one that is a parent of the others is the base
+        # and the rest are subtypes discriminated by their schema's
+        # ``type`` field.
+        subtypes: dict[str, type] | None = None
+        if len(classes) > 1:
+            # Find the base class (the one that is an ancestor of others)
+            base = None
+            children = []
+            for cls in classes:
+                if any(issubclass(other, cls) and other is not cls for other in classes):
+                    base = cls
+                else:
+                    children.append(cls)
+
+            if base and children:
+                subtypes = {}
+                for child in children:
+                    schema = child.Meta.schema()
+                    type_key = schema.dump(child()).get("type")
+                    if type_key:
+                        subtypes[type_key] = child
+                model_class = base
+            else:
+                # No clear hierarchy — use the first class
+                model_class = classes[0]
+        else:
+            model_class = classes[0]
+
+        registry[rest_name] = ObjectTypeInfo(
+            model_class=model_class,
+            ops=ops,
+            subtypes=subtypes or None,
+        )
+
+    return registry
+
+
+OBJECT_TYPE_REGISTRY: dict[str, ObjectTypeInfo] = _build_registry()
 
 
 def get_type_info(object_type: str) -> ObjectTypeInfo:
@@ -145,14 +196,14 @@ def resolve_model_class(info: ObjectTypeInfo, data: dict) -> type:
         if type_key is None:
             valid = ", ".join(sorted(info.subtypes))
             raise ValueError(
-                f"'type' field is required for parameter_definitions. "
+                f"'type' field is required for this object type. "
                 f"Valid values: {valid}"
             )
         cls = info.subtypes.get(type_key)
         if cls is None:
             valid = ", ".join(sorted(info.subtypes))
             raise ValueError(
-                f"Unknown parameter type '{type_key}'. Valid values: {valid}"
+                f"Unknown subtype '{type_key}'. Valid values: {valid}"
             )
         return cls
     return info.model_class
