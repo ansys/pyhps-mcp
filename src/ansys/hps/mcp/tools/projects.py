@@ -33,7 +33,7 @@ from ansys.hps.mcp.tools._utils import EVAL_STATUS_VALUES, fmt_list, get_client
 logger = get_logger(__name__)
 
 
-@app.tool()
+@app.tool(tags={"projects"})
 def get_projects(
     ctx: Context,
     name: Optional[str] = None,
@@ -101,7 +101,7 @@ def get_projects(
         return f"Error: {e}"
 
 
-@app.tool()
+@app.tool(tags={"projects"})
 def delete_projects(
     ctx: Context,
     project_ids: list[str],

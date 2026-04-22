@@ -64,7 +64,7 @@ def _run_code(code: str, client) -> str:
     return "\n".join(parts) if parts else "(no output)"
 
 
-@app.tool()
+@app.tool(tags={"execute"})
 async def execute_python_code(ctx: Context, code: str) -> str:
     """Execute a Python script with the HPS client available as ``client``.
 

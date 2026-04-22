@@ -25,6 +25,7 @@ from ansys.hps.mcp.tools import (
     context,
     execute,
     projects,
+    search,
     status,
     templates,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "context",
     "execute",
     "projects",
+    "search",
     "status",
     "templates",
 ]

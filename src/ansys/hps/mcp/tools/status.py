@@ -34,7 +34,7 @@ from ansys.hps.mcp.tools._utils import get_client
 logger = get_logger(__name__)
 
 
-@app.tool()
+@app.tool(tags={"core", "status"})
 def get_hps_status(ctx: Context) -> str:
     """Return the current status of the HPS server and its services.
 
