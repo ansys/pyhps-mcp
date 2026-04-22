@@ -40,33 +40,54 @@ logger = get_logger(__name__)
 
 
 def _dump_lmstudio_config(args):
-    """Print an example LM Studio mcp.json snippet."""
+    """Print an example MCP client config snippet (LM Studio, Claude, etc.).
+
+    With ``--mode dev`` (default): uses ``uv run --directory <project>``
+    for local development.  With ``--mode production``: uses ``uvx pyhps-mcp``
+    to run the published package without a local checkout.
+    """
     if args.transport == "stdio":
-        import pathlib
         import shutil
 
-        exe = shutil.which("uv") or "uv"
-        here = pathlib.Path(__file__).resolve()
-        project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
-        config = {
-            "mcpServers": {
-                "pyhps": {
-                    "command": exe,
-                    "args": [
-                        "run",
-                        "--directory",
-                        str(project_dir),
-                        "pyhps-mcp",
-                        "--url",
-                        args.url,
-                        "--username",
-                        args.username,
-                        "--password",
-                        args.password,
-                    ],
+        cred_args = [
+            "--url",
+            args.url,
+            "--username",
+            args.username,
+            "--password",
+            args.password,
+        ]
+
+        if args.mode == "production":
+            exe = shutil.which("uvx") or "uvx"
+            config = {
+                "mcpServers": {
+                    "pyhps": {
+                        "command": exe,
+                        "args": ["pyhps-mcp", *cred_args],
+                    }
                 }
             }
-        }
+        else:
+            import pathlib
+
+            exe = shutil.which("uv") or "uv"
+            here = pathlib.Path(__file__).resolve()
+            project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
+            config = {
+                "mcpServers": {
+                    "pyhps": {
+                        "command": exe,
+                        "args": [
+                            "run",
+                            "--directory",
+                            str(project_dir),
+                            "pyhps-mcp",
+                            *cred_args,
+                        ],
+                    }
+                }
+            }
     else:
         path = "/sse" if args.transport == "sse" else "/mcp"
         config = {
@@ -109,8 +130,14 @@ def main():
     run_parser.add_argument("--debug", action="store_true", help="Enable debug logging")
 
     # --- 'config' subcommand ---
-    subparsers.add_parser(
-        "config", parents=[global_parser], help="Print an example LM Studio mcp.json config"
+    config_parser = subparsers.add_parser(
+        "config", parents=[global_parser], help="Print an example MCP client config"
+    )
+    config_parser.add_argument(
+        "--mode",
+        choices=["dev", "production"],
+        default="dev",
+        help="dev: uv run from local checkout (default). production: uvx from published package.",
     )
 
     # Default to 'run' when no subcommand given
