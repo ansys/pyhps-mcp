@@ -21,8 +21,8 @@
 
 """Tool search and discovery for the PyHPS MCP server.
 
-Provides ``search_tools`` so that LLMs can discover and enable tools
-on demand, keeping the initial tool list small and focused.
+Provides ``list_tools`` (read-only discovery) and ``enable_tools``
+(activation) so that LLMs can find and unlock tools on demand.
 """
 
 import json
@@ -36,13 +36,12 @@ from ansys.hps.mcp import app
 
 logger = get_logger(__name__)
 
+# Tools that are part of the discovery system itself — excluded from results.
+_DISCOVERY_TOOLS = {"list_tools", "enable_tools"}
+
 
 async def _get_all_tools(ctx: Context) -> list[Tool]:
-    """Return all registered tools (including disabled ones) from the provider.
-
-    Calls the aggregate provider's ``list_tools`` which applies transforms
-    but does **not** filter by enabled/visibility state.
-    """
+    """Return all registered tools (including disabled ones) from the provider."""
     from fastmcp.server.providers.aggregate import AggregateProvider
 
     server = ctx.fastmcp
@@ -52,9 +51,8 @@ async def _get_all_tools(ctx: Context) -> list[Tool]:
 def _matches_query(tool: Tool, query: str) -> bool:
     """Check if a tool's name or description matches a search query.
 
-    Uses case-insensitive substring matching. The query is treated as a
-    simple keyword search — each whitespace-separated token must appear
-    in either the tool name or description.
+    Uses case-insensitive substring matching. Each whitespace-separated
+    token must appear in either the tool name or description.
     """
     searchable = f"{tool.name} {tool.description or ''}".lower()
     tokens = query.lower().split()
@@ -76,55 +74,33 @@ def _tool_info(tool: Tool) -> dict:
 
 
 @app.tool(tags={"core"})
-async def search_tools(
+async def list_tools(
     ctx: Context,
     query: Optional[str] = None,
     tags: Optional[list[str]] = None,
-    enable: bool = True,
 ) -> str:
-    """Search for available tools by keyword or tag and optionally enable them.
+    """List available tools that can be enabled.
 
-    This server uses **hybrid visibility**: only core tools are visible
-    initially.  Use this tool to discover and activate additional tools
-    for the current session.
-
-    When called with no arguments, returns all available tools grouped
-    by tag.
-
-    Examples::
-
-        search_tools()                          # list all tools
-        search_tools(tags=["templates"])         # enable template tools
-        search_tools(tags=["projects"])          # enable project tools
-        search_tools(query="evaluator")          # search by keyword
+    This is read-only — it does NOT enable anything.
+    Use ``enable_tools`` to activate the tools you need.
 
     Parameters
     ----------
     ctx : Context
         MCP request context (injected automatically).
     query : str, optional
-        Keyword search over tool names and descriptions.  All
-        whitespace-separated tokens must appear (case-insensitive).
+        Keyword search over tool names and descriptions.
     tags : list[str], optional
-        Filter by tag.  Returns tools that have **at least one** of the
-        given tags.  Known tags: ``projects``, ``templates``,
+        Filter by tag.  Known tags: ``projects``, ``templates``,
         ``evaluators``, ``execute``, ``docs``, ``status``.
-    enable : bool, optional
-        If ``True`` (default), matching tools are automatically enabled
-        for this session so the LLM can call them immediately.  Set to
-        ``False`` to list tools without enabling them.
 
     Returns
     -------
     str
-        JSON object with ``matched_tools`` (list) and ``enabled``
-        (bool) keys.
-
+        JSON list of tools with name, description, and tags.
     """
     all_tools = await _get_all_tools(ctx)
-
-    # Exclude the search_tools tool itself from results
-    candidates = [t for t in all_tools if t.name != "search_tools"]
+    candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
 
     matched = candidates
     if query:
@@ -133,14 +109,55 @@ async def search_tools(
         tag_set = set(tags)
         matched = [t for t in matched if _matches_tags(t, tag_set)]
 
-    if enable and matched:
-        tool_names = {t.name for t in matched}
-        await ctx.enable_components(names=tool_names, components={"tool"})
-        logger.info("Enabled %d tools for session: %s", len(tool_names), tool_names)
-
     result = {
-        "matched_tools": [_tool_info(t) for t in matched],
-        "enabled": enable and bool(matched),
+        "tools": [_tool_info(t) for t in matched],
         "total_available": len(candidates),
+        "hint": "Call enable_tools(tags=[...]) to activate tools before using them.",
     }
     return json.dumps(result, indent=2)
+
+
+@app.tool(tags={"core"})
+async def enable_tools(
+    ctx: Context,
+    tags: list[str],
+) -> str:
+    """Enable tools by tag so you can call them.
+
+    You MUST call this before using any non-core tool.
+    After calling this, the enabled tools become available immediately.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    tags : list[str]
+        Tags to enable.  Known tags: ``projects``, ``templates``,
+        ``evaluators``, ``execute``, ``docs``, ``status``.
+
+    Returns
+    -------
+    str
+        JSON object listing the tools that were enabled.
+    """
+    all_tools = await _get_all_tools(ctx)
+    candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
+
+    tag_set = set(tags)
+    matched = [t for t in candidates if _matches_tags(t, tag_set)]
+
+    if not matched:
+        return json.dumps({
+            "enabled": [],
+            "error": f"No tools found for tags: {tags}. "
+            f"Known tags: projects, templates, evaluators, execute, docs, status.",
+        })
+
+    tool_names = {t.name for t in matched}
+    await ctx.enable_components(names=tool_names, components={"tool"})
+    logger.info("Enabled %d tools: %s", len(tool_names), tool_names)
+
+    return json.dumps({
+        "enabled": [_tool_info(t) for t in matched],
+        "count": len(matched),
+    }, indent=2)

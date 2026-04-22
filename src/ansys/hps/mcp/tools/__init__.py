@@ -23,20 +23,20 @@
 
 from ansys.hps.mcp.tools import (
     context,
+    discovery,
     evaluators,
     execute,
     projects,
-    search,
     status,
     templates,
 )
 
 __all__ = [
     "context",
+    "discovery",
     "evaluators",
     "execute",
     "projects",
-    "search",
     "status",
     "templates",
 ]
