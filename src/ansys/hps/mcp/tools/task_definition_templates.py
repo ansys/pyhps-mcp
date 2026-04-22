@@ -136,10 +136,11 @@ def get_task_definition_templates(
             {
                 "templates": result,
                 "next_step": (
-                    "To create a project from a template, use: "
+                    "To create a project from a template call: "
                     "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
-                    "Pass execution_context={{...}} and environment={{...}} to override defaults. "
-                    "Use include_params=True to see available parameters."
+                    "NOTE: apply_task_definition_template does NOT accept include_params — "
+                    "call get_task_definition_templates(include_params=True) first if you need "
+                    "to inspect available execution_context / environment overrides."
                 ),
             },
             indent=2,
@@ -171,12 +172,17 @@ def apply_task_definition_template(
 
     **Two-step workflow (required):**
 
-    1. Call without ``confirmed=True``.  The tool returns the template's
-       available ``execution_context_params`` and ``environment_params``
-       with defaults and choices.  Present these to the user and ask which
-       values they want to override.
+    1. Call without ``confirmed=True`` (and without ``include_params`` — that
+       belongs to ``get_task_definition_templates``).  The tool returns the
+       template's ``execution_context_params`` and ``environment_params`` with
+       defaults and choices.  Present these to the user and ask which values
+       they want to override.
     2. Call again with ``confirmed=True`` and any ``execution_context`` /
        ``environment`` overrides the user requested.
+
+    **Do NOT pass** ``include_params`` to this tool — it is not a valid
+    argument.  Use ``get_task_definition_templates(include_params=True)`` to
+    inspect parameters before calling this tool.
 
     Parameters
     ----------
