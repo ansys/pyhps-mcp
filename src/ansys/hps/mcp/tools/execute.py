@@ -41,6 +41,7 @@ def _run_code(code: str, client) -> str:
     """Execute *code* in an isolated namespace with ``client`` pre-injected.
 
     Captures stdout/stderr and returns the combined output.
+    On error, returns a simplified error message with a fix suggestion.
     """
     stdout_buf = io.StringIO()
     stderr_buf = io.StringIO()
@@ -50,8 +51,20 @@ def _run_code(code: str, client) -> str:
     with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
         try:
             exec(code, namespace)  # noqa: S102
-        except Exception:
-            traceback.print_exc(file=stderr_buf)
+        except Exception as exc:
+            tb = traceback.format_exc()
+            # Extract the actual error (last line)
+            error_line = tb.strip().rsplit("\n", 1)[-1]
+            stderr_buf.write(f"ERROR: {error_line}\n")
+            # Extract line number from the user's code
+            for line in reversed(tb.strip().split("\n")):
+                if 'File "<string>"' in line:
+                    stderr_buf.write(f"  {line.strip()}\n")
+                    break
+            stderr_buf.write(
+                "\nHint: Check get_doc('Quickstart') for correct API usage. "
+                "For templates, use call_tool(name='apply_template') instead.\n"
+            )
 
     stdout = stdout_buf.getvalue()
     stderr = stderr_buf.getvalue()
@@ -60,7 +73,7 @@ def _run_code(code: str, client) -> str:
     if stdout:
         parts.append(stdout)
     if stderr:
-        parts.append(f"--- stderr ---\n{stderr}")
+        parts.append(f"--- error ---\n{stderr}")
     return "\n".join(parts) if parts else "(no output)"
 
 
