@@ -44,7 +44,7 @@ def list_docs() -> str:
     return "\n".join(f"- {name}" for name in DOCS)
 
 
-@app.tool(tags={"docs"})
+@app.tool(tags={"core", "docs"})
 def get_doc(name: str) -> str:
     """Retrieve an HPS documentation guide by name.
 
