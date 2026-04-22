@@ -118,7 +118,6 @@ def apply_template(
     max_execution_time: float = 3600.0,
     input_files: Optional[list[dict]] = None,
     num_jobs: int = 0,
-    replace: bool = False,
 ) -> str:
     """Create a complete HPS project from a task definition template.
 
@@ -149,9 +148,6 @@ def apply_template(
     num_jobs : int, optional
         Number of jobs to create with ``eval_status="pending"``.
         Default is ``0`` (no jobs).
-    replace : bool, optional
-        If ``True``, delete any existing project with the same name
-        before creating. Default is ``False``.
 
     Returns
     -------
@@ -185,7 +181,6 @@ def apply_template(
         # 2. Create project
         project = jms_api.create_project(
             Project(name=project_name, priority=1, active=True),
-            replace=replace,
         )
         project_api = ProjectApi(client, project.id)
 
