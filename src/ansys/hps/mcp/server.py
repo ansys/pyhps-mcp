@@ -107,6 +107,9 @@ app = PyHPSMCP(
     name="pyhps-mcp",
     instructions=(
         "This server provides tools for managing Ansys HPC Platform Services (HPS). "
+        "Only core tools are visible initially — use `search_tools` to discover "
+        "and enable additional tools by keyword or tag. "
+        "Available tags: core, status, projects, docs, execute, templates. "
         "Use `list_docs` to discover available documentation guides, "
         "then `get_doc` to retrieve a specific guide (e.g. 'Quickstart Guide'). "
         "Prefer dedicated tools like `get_projects` or `get_hps_status` for "

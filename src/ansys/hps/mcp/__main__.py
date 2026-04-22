@@ -32,6 +32,10 @@ from ansys.hps.mcp import app
 # Import tools package to register all @app.tool() decorators with the server.
 import ansys.hps.mcp.tools  # noqa: F401
 
+# Hybrid visibility: only core-tagged tools are visible by default.
+# LLMs must call search_tools to discover and enable additional tools.
+app.enable(tags={"core"}, only=True, components={"tool"})
+
 logger = get_logger(__name__)
 
 

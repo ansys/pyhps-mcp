@@ -63,7 +63,7 @@ def _fmt_template(t) -> dict:
     return d
 
 
-@app.tool()
+@app.tool(tags={"templates"})
 def get_templates(
     ctx: Context,
     name: Optional[str] = None,
@@ -108,7 +108,7 @@ def get_templates(
         return f"Error: {e}"
 
 
-@app.tool()
+@app.tool(tags={"templates"})
 def apply_template(
     ctx: Context,
     template_id: str,
