@@ -14,6 +14,8 @@ jobs:
   tests:
     name: Tests / Python ${{ matrix.python }}
     runs-on: ubuntu-latest
+    env:
+      UV_EXTRA_INDEX_URL: 'https://PAT:${{ secrets.PYANSYS_CI_BOT_TOKEN }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
     strategy:
       fail-fast: false
       matrix:
@@ -25,22 +27,16 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      - name: Configure private package index
+      - name: Configure private repo access
         run: |
-          cat > ~/.netrc << EOF
-          machine github.com
-          login PAT
-          password ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
-          machine pkgs.dev.azure.com
-          login PAT
-          password ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
-          EOF
+          echo "machine github.com login PAT password ${TOKEN}" > ~/.netrc
+          echo "machine pkgs.dev.azure.com login PAT password ${TOKEN}" >> ~/.netrc
           chmod 600 ~/.netrc
+        env:
+          TOKEN: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
 
       - name: Install dependencies
         run: uv sync --extra tests
-        env:
-          UV_EXTRA_INDEX_URL: 'https://PAT:${{ secrets.PYANSYS_CI_BOT_TOKEN }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
 
       - name: Run tests
         run: uv run pytest
