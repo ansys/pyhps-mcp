@@ -32,6 +32,7 @@ from ansys.hps.mcp.tools.docs import (
     MULTI_TASK_TEXT,
     OBJECT_TYPES_TEXT,
     QUICKSTART_TEXT,
+    TEMPLATES_TEXT,
 )
 
 _DOCS: dict[str, str] = {
@@ -40,6 +41,7 @@ _DOCS: dict[str, str] = {
     "Object Lifecycle": LIFECYCLE_TEXT,
     "Multi-Task Workflows": MULTI_TASK_TEXT,
     "Filtering and Sorting": FILTERING_TEXT,
+    "Templates and Execution Scripts": TEMPLATES_TEXT,
 }
 
 
