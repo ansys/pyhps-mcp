@@ -22,44 +22,28 @@
 """PyHPS quickstart guide — project creation workflow and API reference."""
 
 QUICKSTART_TEXT = r"""
-# PyHPS Quickstart — Writing Scripts for Ansys HPS
+# PyHPS Quickstart
 
-## Overview
+`client` is pre-connected. See `get_doc("Object Types")` for type details.
 
-Ansys HPC Platform Services (HPS) manages simulation workloads.  The hierarchy is:
+Full Ansys HPS documentation:
+https://ansyshelp.ansys.com/public/account/secured?returnurl=/Views/Secured/prod_page.html?pn=Ansys%20HPC%20Platform%20Services&prodver=1.3.0&lang=en
 
-    Project → JobDefinition → Jobs (with parameter values)
-                ↕                    ↕
-          TaskDefinition(s)      Task(s)  (auto-created per job)
-                ↕
-            File(s)  (input/output, attached to task definitions)
-
-A **Client** object is already connected and available as `client`.
-
-## Key Imports
+## Imports
 
 ```python
 from ansys.hps.client import JmsApi
 from ansys.hps.client.jms import (
-    File,
-    FloatParameterDefinition,
-    IntParameterDefinition,
-    StringParameterDefinition,
-    Job,
-    JobDefinition,
-    ParameterMapping,
-    Project,
-    ProjectApi,
-    ResourceRequirements,
-    Software,
-    SuccessCriteria,
-    TaskDefinition,
+    File, FloatParameterDefinition, IntParameterDefinition,
+    StringParameterDefinition, Job, JobDefinition, ParameterMapping,
+    Project, ProjectApi, ResourceRequirements, Software,
+    SuccessCriteria, TaskDefinition,
 )
 ```
 
-## Step-by-Step Workflow
+## Workflow
 
-### 1. Create a Project
+### 1. Create Project
 
 ```python
 jms_api = JmsApi(client)
@@ -67,231 +51,104 @@ project = jms_api.create_project(Project(name="My Project", priority=1, active=T
 project_api = ProjectApi(client, project.id)
 ```
 
-`replace=True` can be passed to `create_project()` to delete any existing project
-with the same name before creating the new one.
+Pass `replace=True` to delete any existing project with the same name first.
 
-### 2. Upload Files
-
-Files are registered in the project, with optional `src` for upload.
-`evaluation_path` is the filename as seen by the evaluator (worker).
+### 2. Create Files
 
 ```python
-files = project_api.create_files(
-    [
-        File(
-            name="input_script",
-            evaluation_path="run.py",
-            type="text/plain",
-            src="/local/path/to/run.py",  # local file to upload
-        ),
-        File(
-            name="results",
-            evaluation_path="results.json",
-            type="application/json",
-            collect=True,  # download after evaluation
-            monitor=True,  # stream updates during evaluation
-        ),
-    ]
-)
+files = project_api.create_files([
+    File(name="script", evaluation_path="run.py", type="text/plain",
+         src="/local/path/run.py"),
+    File(name="results", evaluation_path="results.json", type="application/json",
+         collect=True, monitor=True),
+])
 file_ids = {f.name: f.id for f in files}
 ```
 
-`type` is a MIME type.  Common values: `text/plain`, `application/json`,
-`application/x-python-code`, `image/jpeg`.
-
-Set `collect=True` on output files you want downloaded after evaluation.
-Set `monitor=True` on files you want to stream during evaluation.
+`src` = local path to upload. `evaluation_path` = filename on evaluator.
+`collect=True` downloads after eval. `monitor=True` streams during eval.
 
 ### 3. Define Parameters
 
-Parameters define the inputs and outputs of each job.
-
 ```python
-params = project_api.create_parameter_definitions(
-    [
-        FloatParameterDefinition(
-            name="height",
-            lower_limit=10,
-            upper_limit=100,
-            default=30,
-            units="in",
-            mode="input",
-        ),
-        FloatParameterDefinition(
-            name="weight",
-            units="lbs",
-            mode="output",
-        ),
-        IntParameterDefinition(
-            name="steps",
-            lower_limit=1,
-            upper_limit=1000,
-            default=100,
-            mode="input",
-        ),
-        StringParameterDefinition(
-            name="solver",
-            value_list=["fast", "accurate"],
-            default='"fast"',
-            mode="input",
-        ),
-    ]
-)
+params = project_api.create_parameter_definitions([
+    FloatParameterDefinition(name="height", lower_limit=10, upper_limit=100,
+                             default=30, units="in", mode="input"),
+    FloatParameterDefinition(name="weight", units="lbs", mode="output"),
+])
 ```
 
-`mode` is `"input"` or `"output"`.  Input parameters can have
-`lower_limit`, `upper_limit`, and `default`.
+`mode`: `"input"` or `"output"`. Inputs can have `lower_limit`, `upper_limit`, `default`.
 
-### 4. Define Parameter Mappings (optional)
+### 4. Parameter Mappings (optional)
 
-Parameter mappings bind parameters to file content using key-value tokenization:
+Bind parameters to file content via key-value tokenization:
 
 ```python
-mappings = project_api.create_parameter_mappings(
-    [
-        ParameterMapping(
-            key_string='"height"',
-            tokenizer=":",
-            parameter_definition_id=params[0].id,
-            file_id=file_ids["input_script"],
-        ),
-    ]
-)
+mappings = project_api.create_parameter_mappings([
+    ParameterMapping(key_string='"height"', tokenizer=":",
+                     parameter_definition_id=params[0].id,
+                     file_id=file_ids["script"]),
+])
 ```
 
-### 5. Create Task Definitions
+### 5. Task Definitions
 
-A task definition describes one execution step (e.g. one solver run).
-**``execution_level`` is mandatory** (the server rejects task definitions without it).
+**`execution_level` is mandatory.** Mandatory fields: `name`, `execution_level`.
 
 ```python
-task_def = project_api.create_task_definitions(
-    [
-        TaskDefinition(
-            name="python_eval",
-            software_requirements=[Software(name="Python", version="3.10")],
-            execution_command="%executable% %file:input_script%",
-            execution_level=0,  # 0 = all at same level run in parallel
-            max_execution_time=120.0,  # seconds
-            resource_requirements=ResourceRequirements(
-                num_cores=1,
-                memory=250 * 1024 * 1024,  # bytes
-                disk_space=50 * 1024 * 1024,  # bytes
-            ),
-            input_file_ids=[file_ids["input_script"]],
-            output_file_ids=[file_ids["results"]],
-            success_criteria=SuccessCriteria(
-                return_code=0,
-                require_all_output_files=True,
-            ),
-        ),
-    ]
-)[0]
-```
-
-For an **execution script** workflow (script reads/writes params directly):
-```python
-task_def = TaskDefinition(
-    name="python_eval",
-    software_requirements=[Software(name="Python", version="3.10")],
-    use_execution_script=True,
-    execution_script_id=file_ids["exec_script"],
-    execution_level=0,
-    max_execution_time=60.0,
-    input_file_ids=[file_ids["input_script"]],
-    success_criteria=SuccessCriteria(
-        return_code=0,
-        require_all_output_parameters=True,
+task_def = project_api.create_task_definitions([
+    TaskDefinition(
+        name="python_eval",
+        software_requirements=[Software(name="Python", version="3.10")],
+        execution_command="%executable% %file:script%",
+        execution_level=0,
+        max_execution_time=120.0,
+        resource_requirements=ResourceRequirements(
+            num_cores=1, memory=250*1024*1024, disk_space=50*1024*1024),
+        input_file_ids=[file_ids["script"]],
+        output_file_ids=[file_ids["results"]],
+        success_criteria=SuccessCriteria(return_code=0, require_all_output_files=True),
     ),
-)
+])[0]
 ```
 
-Multiple task definitions with different `execution_level` values run sequentially
-(lower levels first).  Same level = parallel.
+### 6. Job Definition
 
-**Mandatory fields:** `name`, `execution_level`.
-Other fields (`software_requirements`, `execution_command`, `max_execution_time`,
-`resource_requirements`, `input_file_ids`, `output_file_ids`, `success_criteria`)
-are optional but strongly recommended for a working evaluation.
-
-### 6. Create a Job Definition
-
-A job definition ties together parameters, task definitions, and mappings.
+Ties parameters, task definitions, and mappings together:
 
 ```python
-job_def = project_api.create_job_definitions(
-    [
-        JobDefinition(
-            name="JobDefinition.1",
-            active=True,
-            parameter_definition_ids=[p.id for p in params],
-            parameter_mapping_ids=[m.id for m in mappings],  # optional
-            task_definition_ids=[task_def.id],
-        ),
-    ]
-)[0]
+job_def = project_api.create_job_definitions([
+    JobDefinition(name="JobDef.1", active=True,
+                  parameter_definition_ids=[p.id for p in params],
+                  parameter_mapping_ids=[m.id for m in mappings],
+                  task_definition_ids=[task_def.id]),
+])[0]
 ```
 
-### 7. Create Jobs (Design Points)
+### 7. Create Jobs
 
-Each job is one evaluation with specific input values.
-Set `eval_status="pending"` to submit immediately, or omit it (defaults to
-`"inactive"` — the job won't be evaluated until you update it to `"pending"`).
+Each job is one evaluation. `eval_status="pending"` submits immediately;
+default `"inactive"` waits until updated.
 
 ```python
-jobs = project_api.create_jobs(
-    [
-        Job(
-            name="Job.0",
-            values={"height": 50.0, "steps": 200},
-            eval_status="pending",
-            job_definition_id=job_def.id,
-        ),
-        Job(
-            name="Job.1",
-            values={"height": 75.0, "steps": 500},
-            eval_status="pending",
-            job_definition_id=job_def.id,
-        ),
-    ]
-)
+jobs = project_api.create_jobs([
+    Job(name="Job.0", values={"height": 50.0}, eval_status="pending",
+        job_definition_id=job_def.id),
+    Job(name="Job.1", values={"height": 75.0}, eval_status="pending",
+        job_definition_id=job_def.id),
+])
 ```
 
 ### 8. Query Results
 
 ```python
-# Get jobs with their current status
-jobs = project_api.get_jobs(fields="id,name,eval_status,values")
-
-# Filter by eval_status
-done = project_api.get_jobs(eval_status="evaluated")
-failed = project_api.get_jobs(eval_status="failed")
-
-# Get tasks for a specific job
-tasks = project_api.get_tasks(job_id=jobs[0].id)
+done = project_api.get_jobs(eval_status="evaluated", fields="id,name,values")
+tasks = project_api.get_tasks(job_id=done[0].id)
 ```
 
 ## eval_status Values
 
-| Status     | Meaning                              |
-|------------|--------------------------------------|
-| inactive   | Not submitted for evaluation         |
-| pending    | Queued, waiting for resources        |
-| prolog     | Preparing for execution              |
-| running    | Currently executing                  |
-| evaluated  | Completed successfully               |
-| failed     | Evaluation failed                    |
-| aborted    | Cancelled by user                    |
-| timeout    | Exceeded max_execution_time          |
-
-## Important Notes
-
-- The `client` variable is pre-connected and ready to use.
-- File `src` paths must be accessible from where the MCP server runs.
-- `evaluation_path` is relative to the evaluator's working directory.
-- Jobs are auto-assigned tasks based on their `job_definition_id`.
-- Use `replace=True` on `create_project()` to overwrite existing projects by name.
-- Use `fields="id,name,eval_status"` on get queries for efficiency.
-- For updating, deleting, and chaining tasks, call ``get_doc`` with ``"Object Lifecycle"``.
+inactive, pending, prolog, running, evaluated, failed, aborted, timeout
 """.strip()
 
