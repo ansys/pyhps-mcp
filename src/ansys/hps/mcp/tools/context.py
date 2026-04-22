@@ -27,7 +27,10 @@ retrieve PyHPS API guides on demand.
 
 from ansys.hps.mcp import app
 from ansys.hps.mcp.tools.docs import (
+    EVALUATORS_TEXT,
+    FILES_TEXT,
     FILTERING_TEXT,
+    JOB_LIFECYCLE_TEXT,
     LIFECYCLE_TEXT,
     MULTI_TASK_TEXT,
     OBJECT_TYPES_TEXT,
@@ -42,6 +45,9 @@ _DOCS: dict[str, str] = {
     "Multi-Task Workflows": MULTI_TASK_TEXT,
     "Filtering and Sorting": FILTERING_TEXT,
     "Templates and Execution Scripts": TEMPLATES_TEXT,
+    "Evaluators and Compute Resources": EVALUATORS_TEXT,
+    "Job and Task Lifecycle": JOB_LIFECYCLE_TEXT,
+    "Working with Files": FILES_TEXT,
 }
 
 
