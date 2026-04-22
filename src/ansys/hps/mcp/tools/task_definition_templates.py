@@ -65,7 +65,7 @@ def _fmt_param_group(raw) -> Optional[dict]:
     return {k: _fmt_param(v) for k, v in raw.items()}
 
 
-def _fmt_template(t, include_params: bool = False) -> dict:
+def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
     """Format a TaskDefinitionTemplate into a concise dict."""
     sw = [{"name": s.name, "versions": s.versions} for s in (t.software_requirements or [])]
 
@@ -77,6 +77,23 @@ def _fmt_template(t, include_params: bool = False) -> dict:
     d["use_execution_script"] = bool(
         t.use_execution_script and str(t.use_execution_script) != "<marshmallow.missing>"
     )
+
+    input_files = [
+        {
+            k: v
+            for k, v in {
+                "name": f.name,
+                "evaluation_path": getattr(f, "evaluation_path", None) or None,
+                "type": getattr(f, "type", None),
+                "description": getattr(f, "description", None) or None,
+                "required": getattr(f, "required", True),
+            }.items()
+            if v is not None
+        }
+        for f in (t.input_files or [])
+    ]
+    if input_files:
+        d["input_files"] = input_files
 
     if include_params:
         for attr, key in (("execution_context", "execution_context_params"), ("environment", "environment_params")):
@@ -131,7 +148,7 @@ def get_task_definition_templates(
             params["name"] = name
 
         templates = JmsApi(client).get_task_definition_templates(**params)
-        result = [_fmt_template(t, include_params=include_params) for t in templates]
+        result = [_fmt_task_definition_template(t, include_params=include_params) for t in templates]
         return json.dumps(
             {
                 "templates": result,
@@ -174,11 +191,13 @@ def apply_task_definition_template(
 
     1. Call without ``confirmed=True`` (and without ``include_params`` — that
        belongs to ``get_task_definition_templates``).  The tool returns the
-       template's ``execution_context_params`` and ``environment_params`` with
-       defaults and choices.  Present these to the user and ask which values
-       they want to override.
-    2. Call again with ``confirmed=True`` and any ``execution_context`` /
-       ``environment`` overrides the user requested.
+       template's ``input_files``, ``execution_context_params``, and
+       ``environment_params``.  For each required input file ask the user to
+       supply a local path, or let them confirm they will upload files later.
+       Present execution/environment params and ask which values to override.
+    2. Call again with ``confirmed=True``, any ``execution_context`` /
+       ``environment`` overrides the user requested, and ``input_files`` for
+       any files the user provided now (omit or leave empty to skip upload).
 
     **Do NOT pass** ``include_params`` to this tool — it is not a valid
     argument.  Use ``get_task_definition_templates(include_params=True)`` to
@@ -242,16 +261,21 @@ def apply_task_definition_template(
 
         # Gate: on first call return available params for user review
         if not confirmed:
-            review = _fmt_template(template, include_params=True)
+            review = _fmt_task_definition_template(template, include_params=True)
             return json.dumps(
                 {
                     "status": "review_required",
                     "template": review,
                     "instruction": (
-                        "Present the execution_context_params and environment_params "
-                        "to the user and ask which values they want to override. "
-                        "Then call apply_task_definition_template again with "
-                        "confirmed=True and the chosen overrides."
+                        "1. If the template has 'input_files', tell the user which files are needed. "
+                        "For each required file (required=true) ask the user to provide a local path, "
+                        "OR let them confirm they will upload the files later (in which case proceed "
+                        "without input_files and they can upload via the HPS UI or other tools). "
+                        "2. Present execution_context_params and environment_params and ask which "
+                        "values they want to override. "
+                        "3. Call apply_task_definition_template again with confirmed=True, any chosen "
+                        "overrides, and input_files=[{\"name\":\"<name>\",\"evaluation_path\":\"<filename>\","
+                        "\"src\":\"<local_path>\"},...] for files the user provided now."
                     ),
                 },
                 indent=2,
