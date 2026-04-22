@@ -134,7 +134,7 @@ class TestToolTagAssignment:
             assert tool.tags, f"Tool '{tool.name}' has no tags assigned"
 
     async def test_core_tools_exist(self):
-        """Core tools should include list_tools, enable_tools, get_hps_status, and list_docs."""
+        """Core tools should include list_tools, enable_tools, call_tool, get_hps_status, and list_docs."""
         from fastmcp.server.providers.aggregate import AggregateProvider
 
         from ansys.hps.mcp import app
@@ -144,5 +144,6 @@ class TestToolTagAssignment:
         core_tools = {t.name for t in tools if "core" in t.tags}
         assert "list_tools" in core_tools
         assert "enable_tools" in core_tools
+        assert "call_tool" in core_tools
         assert "get_hps_status" in core_tools
         assert "list_docs" in core_tools

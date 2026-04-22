@@ -21,12 +21,13 @@
 
 """Tool search and discovery for the PyHPS MCP server.
 
-Provides ``list_tools`` (read-only discovery) and ``enable_tools``
-(activation) so that LLMs can find and unlock tools on demand.
+Provides ``list_tools`` (read-only discovery), ``enable_tools``
+(activation), and ``call_tool`` (proxy execution) so that LLMs can
+find, unlock, and use tools on demand — even in the same turn.
 """
 
 import json
-from typing import Optional
+from typing import Any, Optional
 
 from ansys.common.mcp.logging_config import get_logger
 from fastmcp.server import Context
@@ -37,7 +38,7 @@ from ansys.hps.mcp import app
 logger = get_logger(__name__)
 
 # Tools that are part of the discovery system itself — excluded from results.
-_DISCOVERY_TOOLS = {"list_tools", "enable_tools"}
+_DISCOVERY_TOOLS = {"list_tools", "enable_tools", "call_tool"}
 
 
 async def _get_all_tools(ctx: Context) -> list[Tool]:
@@ -181,6 +182,62 @@ async def enable_tools(
     return json.dumps({
         "enabled": [_tool_info(t) for t in matched],
         "count": len(matched),
-        "status": "Tools are now active. You can call them in your NEXT turn.",
+        "status": "Tools enabled. Use call_tool(name, arguments) to invoke them now.",
         "available_tool_names": enabled_names,
     }, indent=2)
+
+
+@app.tool(tags={"core"})
+async def call_tool(
+    ctx: Context,
+    name: str,
+    arguments: Optional[dict[str, Any]] = None,
+) -> str:
+    """Call any HPS tool by name.
+
+    Use this after ``enable_tools`` to invoke newly enabled tools
+    in the same turn, without waiting for the tool list to refresh.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    name : str
+        Exact tool name (e.g. ``get_templates``, ``get_projects``).
+    arguments : dict, optional
+        Arguments to pass to the tool.  Omit for tools that take no args.
+
+    Returns
+    -------
+    str
+        The tool's result.
+    """
+    all_tools = await _get_all_tools(ctx)
+    tool_map = {t.name: t for t in all_tools}
+
+    if name not in tool_map:
+        available = sorted(t.name for t in all_tools if t.name not in _DISCOVERY_TOOLS)
+        return json.dumps({
+            "error": f"Unknown tool: {name}",
+            "available_tools": available,
+        })
+
+    if name in _DISCOVERY_TOOLS:
+        return json.dumps({
+            "error": f"Cannot proxy discovery tools. Call {name} directly.",
+        })
+
+    tool = tool_map[name]
+    logger.info("call_tool proxy: invoking %s(%s)", name, arguments or {})
+
+    result = await tool.run(arguments or {})
+
+    # tool.run() returns a ToolResult — extract text content
+    if hasattr(result, "content"):
+        texts = [
+            block.text for block in result.content
+            if hasattr(block, "text")
+        ]
+        return "\n".join(texts) if texts else str(result)
+
+    return str(result)

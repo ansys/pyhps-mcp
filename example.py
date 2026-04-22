@@ -1,5 +1,10 @@
 """Example: connect to the PyHPS MCP server and call get_templates.
 
+Demonstrates the hybrid visibility pattern:
+  1. Only core tools visible on startup
+  2. enable_tools() unlocks hidden tools
+  3. call_tool() invokes them immediately (no turn-boundary wait)
+
 Usage:
     uv run python example.py
 """
@@ -17,15 +22,8 @@ import ansys.hps.mcp.tools  # noqa: F401
 app.enable(tags={"core"}, only=True, components={"tool"})
 
 
-async def message_handler(message):
-    """Handle server notifications (e.g. tool list changes)."""
-    if hasattr(message, "root") and message.root.method == "notifications/tools/list_changed":
-        print("  [notification] Tool list changed — new tools available")
-
-
 async def main():
-    # Connect in-process (no subprocess needed)
-    client = Client(app, message_handler=message_handler)
+    client = Client(app)
 
     async with client:
         # 1. See what tools are visible on startup
@@ -36,22 +34,16 @@ async def main():
 
         # 2. Enable all hidden tools
         print("\nCalling enable_tools()...")
-        result = await client.call_tool("enable_tools", {})
-        print(f"  Enabled tools successfully")
+        await client.call_tool("enable_tools", {})
+        print("  Done — tools enabled")
 
-        # 3. Refresh tool list after the notification
-        tools = await client.list_tools()
-        print(f"\nTools after enable ({len(tools)}):")
-        for t in tools:
-            print(f"  - {t.name}")
-
-        # 4. Call get_templates (will fail without a real HPS connection)
-        print("\nCalling get_templates()...")
-        try:
-            result = await client.call_tool("get_templates", {})
-            print(result)
-        except Exception as e:
-            print(f"  Expected error (no HPS server): {e}")
+        # 3. Use call_tool proxy to invoke get_templates immediately
+        #    (no need to wait for tool list refresh)
+        print("\nCalling call_tool('get_templates')...")
+        result = await client.call_tool("call_tool", {
+            "name": "get_templates",
+        })
+        print(result)
 
 
 if __name__ == "__main__":
