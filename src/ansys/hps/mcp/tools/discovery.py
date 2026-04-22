@@ -1,0 +1,245 @@
+# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: MIT
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+"""Tool search and discovery for the PyHPS MCP server.
+
+Provides ``list_tools`` (read-only discovery), ``enable_tools``
+(activation), and ``call_tool`` (proxy execution) so that LLMs can
+find, unlock, and use tools on demand — even in the same turn.
+"""
+
+import json
+from typing import Any, Optional
+
+from ansys.common.mcp.logging_config import get_logger
+from fastmcp.server import Context
+from fastmcp.tools.base import Tool
+
+from ansys.hps.mcp import app
+
+logger = get_logger(__name__)
+
+# Tools that are part of the discovery system itself — excluded from results.
+_DISCOVERY_TOOLS = {"list_tools", "enable_tools", "call_tool"}
+
+
+async def _get_all_tools(ctx: Context) -> list[Tool]:
+    """Return all registered tools (including disabled ones) from the provider."""
+    from fastmcp.server.providers.aggregate import AggregateProvider
+
+    server = ctx.fastmcp
+    return list(await AggregateProvider.list_tools(server))
+
+
+def _matches_query(tool: Tool, query: str) -> bool:
+    """Check if a tool's name or description matches a search query.
+
+    Uses case-insensitive substring matching. Each whitespace-separated
+    token must appear in either the tool name or description.
+    """
+    searchable = f"{tool.name} {tool.description or ''}".lower()
+    tokens = query.lower().split()
+    return all(token in searchable for token in tokens)
+
+
+def _matches_tags(tool: Tool, tags: set[str]) -> bool:
+    """Check if a tool has at least one of the requested tags."""
+    return bool(tool.tags & tags)
+
+
+def _tool_info(tool: Tool) -> dict:
+    """Format a tool's metadata for the search result."""
+    return {
+        "name": tool.name,
+        "description": tool.description or "",
+        "tags": sorted(tool.tags),
+    }
+
+
+def _group_by_tag(tools: list[Tool]) -> dict[str, list[str]]:
+    """Group tools by tag, returning {tag: ["call_tool(name='x') — desc", ...]}."""
+    groups: dict[str, list[str]] = {}
+    for t in tools:
+        non_core_tags = sorted(t.tags - {"core"})
+        for tag in non_core_tags:
+            desc = (t.description or "").split(chr(10))[0]
+            entry = f"call_tool(name='{t.name}') — {desc}"
+            groups.setdefault(tag, []).append(entry)
+    return dict(sorted(groups.items()))
+
+
+@app.tool(tags={"core"})
+async def list_tools(
+    ctx: Context,
+    query: Optional[str] = None,
+    tags: Optional[list[str]] = None,
+) -> str:
+    """Browse available HPS tools grouped by tag.
+
+    This is read-only — it does NOT enable anything.
+    Call ``enable_tools`` to activate tools before using them.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    query : str, optional
+        Keyword search over tool names and descriptions.
+    tags : list[str], optional
+        Filter by tag.  Known tags: ``projects``, ``templates``,
+        ``evaluators``, ``execute``, ``docs``, ``status``.
+
+    Returns
+    -------
+    str
+        JSON object with tools grouped by tag.
+    """
+    all_tools = await _get_all_tools(ctx)
+    candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
+
+    matched = candidates
+    if query:
+        matched = [t for t in matched if _matches_query(t, query)]
+    if tags:
+        tag_set = set(tags)
+        matched = [t for t in matched if _matches_tags(t, tag_set)]
+
+    result = {
+        "tools_by_tag": _group_by_tag(matched),
+        "hint": (
+            "Step 1: enable_tools()  "
+            "Step 2: call_tool(name='...', arguments={...})"
+        ),
+    }
+    return json.dumps(result, indent=2)
+
+
+@app.tool(tags={"core"})
+async def enable_tools(
+    ctx: Context,
+    tags: Optional[list[str]] = None,
+) -> str:
+    """Enable tools so you can call them.
+
+    Call with no arguments to enable ALL tools.
+    Call with specific tags to enable only those groups.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    tags : list[str], optional
+        Tags to enable.  Omit to enable everything.
+        Known tags: ``projects``, ``templates``,
+        ``evaluators``, ``execute``, ``docs``, ``status``.
+
+    Returns
+    -------
+    str
+        JSON object listing the tools that were enabled.
+    """
+    all_tools = await _get_all_tools(ctx)
+    candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
+
+    if tags:
+        tag_set = set(tags)
+        matched = [t for t in candidates if _matches_tags(t, tag_set)]
+    else:
+        # No tags specified — enable everything.
+        matched = candidates
+
+    if not matched:
+        return json.dumps({
+            "enabled": [],
+            "error": f"No tools found for tags: {tags}. "
+            f"Known tags: projects, templates, evaluators, execute, docs, status.",
+        })
+
+    tool_names = {t.name for t in matched}
+    await ctx.enable_components(names=tool_names, components={"tool"})
+    logger.info("Enabled %d tools: %s", len(tool_names), tool_names)
+
+    examples = [f"call_tool(name='{n}')" for n in sorted(tool_names)]
+    return json.dumps({
+        "count": len(matched),
+        "status": "Tools enabled. Invoke them via call_tool.",
+        "usage_examples": examples,
+    }, indent=2)
+
+
+@app.tool(tags={"core"})
+async def call_tool(
+    ctx: Context,
+    name: str,
+    arguments: Optional[dict[str, Any]] = None,
+) -> str:
+    """Call any HPS tool by name.
+
+    Use this after ``enable_tools`` to invoke newly enabled tools
+    in the same turn, without waiting for the tool list to refresh.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context (injected automatically).
+    name : str
+        Exact tool name (e.g. ``get_templates``, ``get_projects``).
+    arguments : dict, optional
+        Arguments to pass to the tool.  Omit for tools that take no args.
+
+    Returns
+    -------
+    str
+        The tool's result.
+    """
+    all_tools = await _get_all_tools(ctx)
+    tool_map = {t.name: t for t in all_tools}
+
+    if name not in tool_map:
+        available = sorted(t.name for t in all_tools if t.name not in _DISCOVERY_TOOLS)
+        return json.dumps({
+            "error": f"Unknown tool: {name}",
+            "available_tools": available,
+        })
+
+    if name in _DISCOVERY_TOOLS:
+        return json.dumps({
+            "error": f"Cannot proxy discovery tools. Call {name} directly.",
+        })
+
+    tool = tool_map[name]
+    logger.info("call_tool proxy: invoking %s(%s)", name, arguments or {})
+
+    # Auto-enable the tool (and its tag siblings) so the model can call it
+    # directly on subsequent turns after the client refreshes.
+    await ctx.enable_components(names={name}, components={"tool"})
+
+    result = await tool.run(arguments or {})
+
+    # tool.run() returns a ToolResult — extract text content
+    if hasattr(result, "content"):
+        texts = [
+            block.text for block in result.content
+            if hasattr(block, "text")
+        ]
+        return "\n".join(texts) if texts else str(result)
+
+    return str(result)

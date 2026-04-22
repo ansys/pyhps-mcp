@@ -102,7 +102,14 @@ def get_templates(
 
         templates = JmsApi(client).get_task_definition_templates(**params)
         result = [_fmt_template(t) for t in templates]
-        return json.dumps(result, indent=2, default=str)
+        return json.dumps({
+            "templates": result,
+            "next_step": (
+                "To create a project from a template, use: "
+                "call_tool(name='apply_template', arguments={"
+                "'template_id': '<id>', 'project_name': '<name>', 'num_jobs': N})"
+            ),
+        }, indent=2, default=str)
     except Exception as e:
         logger.error("get_templates failed: %s", e)
         return f"Error: {e}"

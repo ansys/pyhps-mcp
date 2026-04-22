@@ -21,7 +21,7 @@
 
 """Tests for tool search and discovery."""
 
-from ansys.hps.mcp.tools.search import _matches_query, _matches_tags, _tool_info
+from ansys.hps.mcp.tools.discovery import _matches_query, _matches_tags, _tool_info
 
 
 class _FakeTool:
@@ -134,7 +134,7 @@ class TestToolTagAssignment:
             assert tool.tags, f"Tool '{tool.name}' has no tags assigned"
 
     async def test_core_tools_exist(self):
-        """Core tools should include search_tools, get_hps_status, and list_docs."""
+        """Core tools should include list_tools, enable_tools, call_tool, get_hps_status, and list_docs."""
         from fastmcp.server.providers.aggregate import AggregateProvider
 
         from ansys.hps.mcp import app
@@ -142,6 +142,8 @@ class TestToolTagAssignment:
 
         tools = list(await AggregateProvider.list_tools(app))
         core_tools = {t.name for t in tools if "core" in t.tags}
-        assert "search_tools" in core_tools
+        assert "list_tools" in core_tools
+        assert "enable_tools" in core_tools
+        assert "call_tool" in core_tools
         assert "get_hps_status" in core_tools
         assert "list_docs" in core_tools

@@ -106,14 +106,15 @@ class PyHPSMCP(PyAnsysBaseMCP):
 app = PyHPSMCP(
     name="pyhps-mcp",
     instructions=(
-        "This server provides tools for managing Ansys HPC Platform Services (HPS). "
-        "Only core tools are visible initially — use `search_tools` to discover "
-        "and enable additional tools by keyword or tag. "
-        "Available tags: core, status, projects, docs, execute, templates, evaluators. "
-        "Use `list_docs` to discover available documentation guides, "
-        "then `get_doc` to retrieve a specific guide (e.g. 'Quickstart Guide'). "
-        "Prefer dedicated tools like `get_projects` or `get_hps_status` for "
-        "common operations, and fall back to `execute_python_code` only when "
-        "no other tool can fulfil the request."
+        "You are connected to Ansys HPC Platform Services (HPS) via this MCP server. "
+        "You can manage projects, jobs, evaluators, files, and templates "
+        "programmatically — no web UI needed.\n\n"
+        "IMPORTANT — Most tools are hidden until you enable them.\n\n"
+        "WORKFLOW:\n"
+        "1. Call enable_tools() to unlock all HPS tools.\n"
+        "2. Call call_tool(name, arguments) to invoke any enabled tool immediately.\n"
+        "   Example: call_tool(name='get_templates', arguments={})\n"
+        "3. Call list_docs / get_doc if you need API guidance.\n\n"
+        "TIP: Use list_tools() to browse available tools and their tags."
     ),
 )
