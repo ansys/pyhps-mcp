@@ -228,6 +228,10 @@ async def call_tool(
     tool = tool_map[name]
     logger.info("call_tool proxy: invoking %s(%s)", name, arguments or {})
 
+    # Auto-enable the tool (and its tag siblings) so the model can call it
+    # directly on subsequent turns after the client refreshes.
+    await ctx.enable_components(names={name}, components={"tool"})
+
     result = await tool.run(arguments or {})
 
     # tool.run() returns a ToolResult — extract text content
