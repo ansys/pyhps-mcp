@@ -28,13 +28,14 @@ jobs:
       - name: Configure private package index
         run: |
           cat > ~/.netrc << EOF
+          machine github.com
+          login PAT
+          password ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           machine pkgs.dev.azure.com
           login PAT
           password ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           EOF
           chmod 600 ~/.netrc
-        env:
-          UV_EXTRA_INDEX_URL: 'https://PAT:${{ secrets.PYANSYS_CI_BOT_TOKEN }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
 
       - name: Install dependencies
         run: uv sync --extra tests
