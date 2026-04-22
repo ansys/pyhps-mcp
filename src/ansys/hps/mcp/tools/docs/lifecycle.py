@@ -30,7 +30,8 @@ Modify attributes, then call `update_*`. All accept lists, return updated object
 
 ```python
 # Project (singular)
-project.name = "Renamed"; project = jms_api.update_project(project)
+project.name = "Renamed"
+project = jms_api.update_project(project)
 
 # Job definitions, task definitions, files, params, mappings (list)
 job_def.active = False
@@ -41,12 +42,14 @@ task_def = project_api.update_task_definitions([task_def])[0]
 
 # Re-submit failed jobs
 failed = project_api.get_jobs(eval_status="failed")
-for j in failed: j.eval_status = "pending"
+for j in failed:
+    j.eval_status = "pending"
 project_api.update_jobs(failed)
 
 # Abort running jobs
 running = project_api.get_jobs(eval_status="running")
-for j in running: j.eval_status = "aborted"
+for j in running:
+    j.eval_status = "aborted"
 project_api.update_jobs(running)
 
 # Re-upload file content
@@ -59,13 +62,13 @@ project_api.update_files([file_obj])
 Deleting a project removes **all children** (jobs, tasks, files, definitions).
 
 ```python
-jms_api.delete_project(project)                    # project + all children
-project_api.delete_jobs(jobs_list)                  # specific jobs
-project_api.delete_files([file_obj])                # files
-project_api.delete_task_definitions([task_def])      # task defs
-project_api.delete_job_definitions([job_def])        # job defs
-project_api.delete_parameter_definitions([param])    # param defs
-project_api.delete_parameter_mappings([mapping])     # mappings
+jms_api.delete_project(project)  # project + all children
+project_api.delete_jobs(jobs_list)  # specific jobs
+project_api.delete_files([file_obj])  # files
+project_api.delete_task_definitions([task_def])  # task defs
+project_api.delete_job_definitions([job_def])  # job defs
+project_api.delete_parameter_definitions([param])  # param defs
+project_api.delete_parameter_mappings([mapping])  # mappings
 ```
 
 ## Useful Patterns
@@ -81,4 +84,3 @@ new_project_id = project_api.copy_project()
 project_api.copy_job_definitions([job_def], target_project_id=other.id)
 ```
 """.strip()
-

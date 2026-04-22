@@ -27,8 +27,8 @@ from typing import Optional
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import RmsApi
 from ansys.hps.client.rms.models import (
-    AnalyzeRequirements,
     AnalyzeRequiredSoftware,
+    AnalyzeRequirements,
     AnalyzeResourceRequirements,
 )
 from fastmcp.server import Context
@@ -72,6 +72,7 @@ def get_evaluators(
     -------
     str
         JSON array of evaluators with id, name, host_name, and platform.
+
     """
     try:
         client = get_client(ctx)
@@ -125,6 +126,7 @@ def analyze_resources(
     str
         Summary of matching evaluators and scalers, plus analytics
         counts if available.
+
     """
     try:
         client = get_client(ctx)

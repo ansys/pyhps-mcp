@@ -44,14 +44,29 @@ They are scoped to a project via `ProjectApi`.
 ```python
 from ansys.hps.client.jms import File
 
-files = project_api.create_files([
-    File(name="input_deck", evaluation_path="model.dat",
-         type="application/octet-stream", src="/local/model.dat"),
-    File(name="script", evaluation_path="run.py",
-         type="text/plain", src="/local/run.py"),
-    File(name="results", evaluation_path="output.csv",
-         type="text/csv", collect=True, monitor=False),
-])
+files = project_api.create_files(
+    [
+        File(
+            name="input_deck",
+            evaluation_path="model.dat",
+            type="application/octet-stream",
+            src="/local/model.dat",
+        ),
+        File(
+            name="script",
+            evaluation_path="run.py",
+            type="text/plain",
+            src="/local/run.py",
+        ),
+        File(
+            name="results",
+            evaluation_path="output.csv",
+            type="text/csv",
+            collect=True,
+            monitor=False,
+        ),
+    ]
+)
 file_ids = {f.name: f.id for f in files}
 ```
 
@@ -98,7 +113,7 @@ TaskDefinition(
     execution_level=0,
     use_execution_script=True,
     execution_script_id=exec_file.id,
-    ...
+    ...,
 )
 ```
 
@@ -121,7 +136,7 @@ task_def = TaskDefinition(
     execution_command="%executable% -i %file:input_deck%",
     input_file_ids=[file_ids["input_deck"], file_ids["script"]],
     output_file_ids=[file_ids["results"]],
-    ...
+    ...,
 )
 ```
 

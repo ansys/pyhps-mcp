@@ -55,7 +55,10 @@ Not directly exposed in PyHPS; use `execute_python_code` with a raw POST to
 
 ```python
 from ansys.hps.client.jms import (
-    ProjectApi, Software, TaskDefinition, ResourceRequirements,
+    ProjectApi,
+    Software,
+    TaskDefinition,
+    ResourceRequirements,
 )
 
 project_api = ProjectApi(client, project.id)
@@ -63,7 +66,8 @@ project_api = ProjectApi(client, project.id)
 # 1. Find matching template
 templates = jms_api.get_task_definition_templates()
 template = next(
-    t for t in templates
+    t
+    for t in templates
     if t.software_requirements[0].name == "Ansys Mechanical APDL"
     and "2024 R2" in t.software_requirements[0].versions
 )
@@ -73,24 +77,30 @@ exec_script = project_api.copy_execution_script(template)
 
 # 3. Merge environment and execution_context defaults
 environment = {k: v.default for k, v in (template.environment or {}).items()}
-execution_context = {k: v.default for k, v in (template.execution_context or {}).items()}
+execution_context = {
+    k: v.default for k, v in (template.execution_context or {}).items()
+}
 
 # 4. Create task definition
-task_def = project_api.create_task_definitions([
-    TaskDefinition(
-        name=template.name,
-        software_requirements=[Software(
-            name=template.software_requirements[0].name,
-            version="2024 R2",
-        )],
-        use_execution_script=True,
-        execution_script_id=exec_script.id,
-        execution_level=0,
-        environment=environment,
-        execution_context=execution_context,
-        resource_requirements=ResourceRequirements(num_cores=4),
-    ),
-])[0]
+task_def = project_api.create_task_definitions(
+    [
+        TaskDefinition(
+            name=template.name,
+            software_requirements=[
+                Software(
+                    name=template.software_requirements[0].name,
+                    version="2024 R2",
+                )
+            ],
+            use_execution_script=True,
+            execution_script_id=exec_script.id,
+            execution_level=0,
+            environment=environment,
+            execution_context=execution_context,
+            resource_requirements=ResourceRequirements(num_cores=4),
+        ),
+    ]
+)[0]
 ```
 
 ### Template CRUD
@@ -107,9 +117,7 @@ jms_api.copy_task_definition_templates([template])  # clone
 Copy a named default script (not from a template) into a project:
 
 ```python
-exec_file = project_api.copy_default_execution_script(
-    "fluent-v2024-exec_fluent.py"
-)
+exec_file = project_api.copy_default_execution_script("fluent-v2024-exec_fluent.py")
 ```
 
 ## Execution Scripts vs Commands
@@ -122,9 +130,7 @@ Inline command string with placeholders. Good for straightforward runs.
 
 ```python
 TaskDefinition(
-    execution_command="%executable% %file:input_script%",
-    execution_level=0,
-    ...
+    execution_command="%executable% %file:input_script%", execution_level=0, ...
 )
 ```
 
@@ -135,10 +141,7 @@ parameter I/O, environment, and multi-step logic.
 
 ```python
 TaskDefinition(
-    use_execution_script=True,
-    execution_script_id=exec_file.id,
-    execution_level=0,
-    ...
+    use_execution_script=True, execution_script_id=exec_file.id, execution_level=0, ...
 )
 ```
 
@@ -147,14 +150,16 @@ The execution script reads/writes parameters via `self.context`:
 ```python
 from ansys.rep.evaluator.task_manager import ApplicationExecution
 
+
 class MyExecution(ApplicationExecution):
     def execute(self):
         # Read input params
         params = self.context.parameter_values
 
         # Get software executable
-        exe = next(s for s in self.context.software
-                   if s["name"] == "Python")["executable"]
+        exe = next(s for s in self.context.software if s["name"] == "Python")[
+            "executable"
+        ]
 
         # Run command
         self.run_and_capture_output(f"{exe} script.py", shell=True)

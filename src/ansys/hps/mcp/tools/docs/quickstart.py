@@ -34,10 +34,19 @@ https://ansyshelp.ansys.com/public/account/secured?returnurl=/Views/Secured/prod
 ```python
 from ansys.hps.client import JmsApi
 from ansys.hps.client.jms import (
-    File, FloatParameterDefinition, IntParameterDefinition,
-    StringParameterDefinition, Job, JobDefinition, ParameterMapping,
-    Project, ProjectApi, ResourceRequirements, Software,
-    SuccessCriteria, TaskDefinition,
+    File,
+    FloatParameterDefinition,
+    IntParameterDefinition,
+    StringParameterDefinition,
+    Job,
+    JobDefinition,
+    ParameterMapping,
+    Project,
+    ProjectApi,
+    ResourceRequirements,
+    Software,
+    SuccessCriteria,
+    TaskDefinition,
 )
 ```
 
@@ -56,12 +65,23 @@ Pass `replace=True` to delete any existing project with the same name first.
 ### 2. Create Files
 
 ```python
-files = project_api.create_files([
-    File(name="script", evaluation_path="run.py", type="text/plain",
-         src="/local/path/run.py"),
-    File(name="results", evaluation_path="results.json", type="application/json",
-         collect=True, monitor=True),
-])
+files = project_api.create_files(
+    [
+        File(
+            name="script",
+            evaluation_path="run.py",
+            type="text/plain",
+            src="/local/path/run.py",
+        ),
+        File(
+            name="results",
+            evaluation_path="results.json",
+            type="application/json",
+            collect=True,
+            monitor=True,
+        ),
+    ]
+)
 file_ids = {f.name: f.id for f in files}
 ```
 
@@ -71,11 +91,19 @@ file_ids = {f.name: f.id for f in files}
 ### 3. Define Parameters
 
 ```python
-params = project_api.create_parameter_definitions([
-    FloatParameterDefinition(name="height", lower_limit=10, upper_limit=100,
-                             default=30, units="in", mode="input"),
-    FloatParameterDefinition(name="weight", units="lbs", mode="output"),
-])
+params = project_api.create_parameter_definitions(
+    [
+        FloatParameterDefinition(
+            name="height",
+            lower_limit=10,
+            upper_limit=100,
+            default=30,
+            units="in",
+            mode="input",
+        ),
+        FloatParameterDefinition(name="weight", units="lbs", mode="output"),
+    ]
+)
 ```
 
 `mode`: `"input"` or `"output"`. Inputs can have `lower_limit`, `upper_limit`, `default`.
@@ -85,11 +113,16 @@ params = project_api.create_parameter_definitions([
 Bind parameters to file content via key-value tokenization:
 
 ```python
-mappings = project_api.create_parameter_mappings([
-    ParameterMapping(key_string='"height"', tokenizer=":",
-                     parameter_definition_id=params[0].id,
-                     file_id=file_ids["script"]),
-])
+mappings = project_api.create_parameter_mappings(
+    [
+        ParameterMapping(
+            key_string='"height"',
+            tokenizer=":",
+            parameter_definition_id=params[0].id,
+            file_id=file_ids["script"],
+        ),
+    ]
+)
 ```
 
 ### 5. Task Definitions
@@ -97,20 +130,25 @@ mappings = project_api.create_parameter_mappings([
 **`execution_level` is mandatory.** Mandatory fields: `name`, `execution_level`.
 
 ```python
-task_def = project_api.create_task_definitions([
-    TaskDefinition(
-        name="python_eval",
-        software_requirements=[Software(name="Python", version="3.10")],
-        execution_command="%executable% %file:script%",
-        execution_level=0,
-        max_execution_time=120.0,
-        resource_requirements=ResourceRequirements(
-            num_cores=1, memory=250*1024*1024, disk_space=50*1024*1024),
-        input_file_ids=[file_ids["script"]],
-        output_file_ids=[file_ids["results"]],
-        success_criteria=SuccessCriteria(return_code=0, require_all_output_files=True),
-    ),
-])[0]
+task_def = project_api.create_task_definitions(
+    [
+        TaskDefinition(
+            name="python_eval",
+            software_requirements=[Software(name="Python", version="3.10")],
+            execution_command="%executable% %file:script%",
+            execution_level=0,
+            max_execution_time=120.0,
+            resource_requirements=ResourceRequirements(
+                num_cores=1, memory=250 * 1024 * 1024, disk_space=50 * 1024 * 1024
+            ),
+            input_file_ids=[file_ids["script"]],
+            output_file_ids=[file_ids["results"]],
+            success_criteria=SuccessCriteria(
+                return_code=0, require_all_output_files=True
+            ),
+        ),
+    ]
+)[0]
 ```
 
 ### 6. Job Definition
@@ -118,12 +156,17 @@ task_def = project_api.create_task_definitions([
 Ties parameters, task definitions, and mappings together:
 
 ```python
-job_def = project_api.create_job_definitions([
-    JobDefinition(name="JobDef.1", active=True,
-                  parameter_definition_ids=[p.id for p in params],
-                  parameter_mapping_ids=[m.id for m in mappings],
-                  task_definition_ids=[task_def.id]),
-])[0]
+job_def = project_api.create_job_definitions(
+    [
+        JobDefinition(
+            name="JobDef.1",
+            active=True,
+            parameter_definition_ids=[p.id for p in params],
+            parameter_mapping_ids=[m.id for m in mappings],
+            task_definition_ids=[task_def.id],
+        ),
+    ]
+)[0]
 ```
 
 ### 7. Create Jobs
@@ -132,12 +175,22 @@ Each job is one evaluation. `eval_status="pending"` submits immediately;
 default `"inactive"` waits until updated.
 
 ```python
-jobs = project_api.create_jobs([
-    Job(name="Job.0", values={"height": 50.0}, eval_status="pending",
-        job_definition_id=job_def.id),
-    Job(name="Job.1", values={"height": 75.0}, eval_status="pending",
-        job_definition_id=job_def.id),
-])
+jobs = project_api.create_jobs(
+    [
+        Job(
+            name="Job.0",
+            values={"height": 50.0},
+            eval_status="pending",
+            job_definition_id=job_def.id,
+        ),
+        Job(
+            name="Job.1",
+            values={"height": 75.0},
+            eval_status="pending",
+            job_definition_id=job_def.id,
+        ),
+    ]
+)
 ```
 
 ### 8. Query Results
@@ -151,4 +204,3 @@ tasks = project_api.get_tasks(job_id=done[0].id)
 
 inactive, pending, prolog, running, evaluated, failed, aborted, timeout
 """.strip()
-

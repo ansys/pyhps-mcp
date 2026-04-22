@@ -111,6 +111,7 @@ async def list_tools(
     -------
     str
         JSON object with tools grouped by tag.
+
     """
     all_tools = await _get_all_tools(ctx)
     candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
@@ -124,10 +125,7 @@ async def list_tools(
 
     result = {
         "tools_by_tag": _group_by_tag(matched),
-        "hint": (
-            "Step 1: enable_tools()  "
-            "Step 2: call_tool(name='...', arguments={...})"
-        ),
+        "hint": ("Step 1: enable_tools()  Step 2: call_tool(name='...', arguments={...})"),
     }
     return json.dumps(result, indent=2)
 
@@ -155,6 +153,7 @@ async def enable_tools(
     -------
     str
         JSON object listing the tools that were enabled.
+
     """
     all_tools = await _get_all_tools(ctx)
     candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
@@ -167,22 +166,27 @@ async def enable_tools(
         matched = candidates
 
     if not matched:
-        return json.dumps({
-            "enabled": [],
-            "error": f"No tools found for tags: {tags}. "
-            f"Known tags: projects, templates, evaluators, execute, docs, status.",
-        })
+        return json.dumps(
+            {
+                "enabled": [],
+                "error": f"No tools found for tags: {tags}. "
+                f"Known tags: projects, templates, evaluators, execute, docs, status.",
+            }
+        )
 
     tool_names = {t.name for t in matched}
     await ctx.enable_components(names=tool_names, components={"tool"})
     logger.info("Enabled %d tools: %s", len(tool_names), tool_names)
 
     examples = [f"call_tool(name='{n}')" for n in sorted(tool_names)]
-    return json.dumps({
-        "count": len(matched),
-        "status": "Tools enabled. Invoke them via call_tool.",
-        "usage_examples": examples,
-    }, indent=2)
+    return json.dumps(
+        {
+            "count": len(matched),
+            "status": "Tools enabled. Invoke them via call_tool.",
+            "usage_examples": examples,
+        },
+        indent=2,
+    )
 
 
 @app.tool(tags={"core"})

@@ -23,6 +23,7 @@ app.enable(tags={"core"}, only=True, components={"tool"})
 
 
 async def main():
+    """Demonstrate the hybrid visibility pattern."""
     client = Client(app)
 
     async with client:
@@ -40,9 +41,12 @@ async def main():
         # 3. Use call_tool proxy to invoke get_templates immediately
         #    (no need to wait for tool list refresh)
         print("\nCalling call_tool('get_templates')...")
-        result = await client.call_tool("call_tool", {
-            "name": "get_templates",
-        })
+        result = await client.call_tool(
+            "call_tool",
+            {
+                "name": "get_templates",
+            },
+        )
         print(result)
 
 

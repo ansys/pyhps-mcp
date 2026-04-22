@@ -36,6 +36,7 @@ class PyHPSContext(PyAnsysBaseAppContext):
     ----------
     client : Optional[Client]
         The connected HPS client instance, or ``None`` if not yet connected.
+
     """
 
     client: Optional[Client] = None
@@ -48,6 +49,7 @@ class PyHPSContext(PyAnsysBaseAppContext):
         -------
         Optional[Client]
             The HPS client, or None if not connected.
+
         """
         return self.client
 

@@ -53,6 +53,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
         -------
         PyHPSContext
             Context instance with Python session and command history.
+
         """
         return PyHPSContext(
             python_session=PersistentPythonSession(
