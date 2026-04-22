@@ -36,27 +36,27 @@ logger = get_logger(__name__)
 @app.tool(tags={"projects"})
 def get_projects(
     ctx: Context,
-    name: Optional[str] = None,
-    active: Optional[bool] = None,
     eval_status: Optional[str] = None,
-    limit: int = 50,
+    query_params: Optional[dict] = None,
 ) -> str:
-    """List HPS projects, optionally filtered by name, active state, or job eval status.
+    """List HPS projects with full filtering, sorting, and pagination.
+
+    Pass any PyHPS query parameters via ``query_params``. Common keys:
+    ``name``, ``active``, ``limit``, ``offset``, ``sort``, ``fields``,
+    and filter operators like ``name.icontains``, ``creation_time.gt``, etc.
+    See ``get_doc("Filtering and Sorting")`` for the full syntax.
 
     Parameters
     ----------
     ctx : Context
         MCP request context (injected automatically).
-    name : str, optional
-        Filter by project name (exact match).
-    active : bool, optional
-        If set, return only active (``True``) or inactive (``False``) projects.
     eval_status : str, optional
         Only return projects that have at least one job in this eval status.
         Valid values: inactive, pending, prolog, running, evaluated, failed,
-        aborted, timeout.
-    limit : int, optional
-        Maximum number of projects to return. Default is ``50``.
+        aborted, timeout.  Sets ``fields`` to ``"all"`` automatically.
+    query_params : dict, optional
+        Arbitrary query parameters forwarded to ``JmsApi.get_projects()``.
+        Default ``limit`` is ``50`` if not specified.
 
     Returns
     -------
@@ -71,11 +71,9 @@ def get_projects(
         return str(e)
 
     try:
-        params: dict = {"limit": limit}
-        if name is not None:
-            params["name"] = name
-        if active is not None:
-            params["active"] = active
+        params: dict = {"limit": 50}
+        if query_params:
+            params.update(query_params)
 
         include_stats = eval_status is not None
         if include_stats:
