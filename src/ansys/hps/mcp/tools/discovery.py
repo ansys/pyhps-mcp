@@ -111,6 +111,7 @@ async def list_tools(
     -------
     str
         JSON object with tools grouped by tag.
+
     """
     all_tools = await _get_all_tools(ctx)
     candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
@@ -124,10 +125,7 @@ async def list_tools(
 
     result = {
         "tools_by_tag": _group_by_tag(matched),
-        "hint": (
-            "Step 1: enable_tools()  "
-            "Step 2: call_tool(name='...', arguments={...})"
-        ),
+        "hint": ("Step 1: enable_tools()  Step 2: call_tool(name='...', arguments={...})"),
     }
     return json.dumps(result, indent=2)
 
@@ -155,6 +153,7 @@ async def enable_tools(
     -------
     str
         JSON object listing the tools that were enabled.
+
     """
     all_tools = await _get_all_tools(ctx)
     candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
@@ -167,79 +166,85 @@ async def enable_tools(
         matched = candidates
 
     if not matched:
-        return json.dumps({
-            "enabled": [],
-            "error": f"No tools found for tags: {tags}. "
-            f"Known tags: projects, templates, evaluators, execute, docs, status.",
-        })
+        return json.dumps(
+            {
+                "enabled": [],
+                "error": f"No tools found for tags: {tags}. "
+                f"Known tags: projects, templates, evaluators, execute, docs, status.",
+            }
+        )
 
     tool_names = {t.name for t in matched}
     await ctx.enable_components(names=tool_names, components={"tool"})
     logger.info("Enabled %d tools: %s", len(tool_names), tool_names)
+    logger.debug("All enabled tools: %s", await ctx.list_enabled("tool"))
 
     examples = [f"call_tool(name='{n}')" for n in sorted(tool_names)]
-    return json.dumps({
-        "count": len(matched),
-        "status": "Tools enabled. Invoke them via call_tool.",
-        "usage_examples": examples,
-    }, indent=2)
+    return json.dumps(
+        {
+            "count": len(matched),
+            "status": "Tools enabled. Invoke them via call_tool.",
+            "usage_examples": examples,
+        },
+        indent=2,
+    )
 
 
-@app.tool(tags={"core"})
-async def call_tool(
-    ctx: Context,
-    name: str,
-    arguments: Optional[dict[str, Any]] = None,
-) -> str:
-    """Call any HPS tool by name.
+# @app.tool(tags={"core"})
+# async def call_tool(
+#     ctx: Context,
+#     name: str,
+#     arguments: Optional[dict[str, Any]] = None,
+# ) -> str:
+#     """Call any HPS tool by name.
 
-    Use this after ``enable_tools`` to invoke newly enabled tools
-    in the same turn, without waiting for the tool list to refresh.
+#     Use this after ``enable_tools`` to invoke newly enabled tools
+#     in the same turn, without waiting for the tool list to refresh.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    name : str
-        Exact tool name (e.g. ``get_templates``, ``get_projects``).
-    arguments : dict, optional
-        Arguments to pass to the tool.  Omit for tools that take no args.
+#     Parameters
+#     ----------
+#     ctx : Context
+#         MCP request context (injected automatically).
+#     name : str
+#         Exact tool name (e.g. ``get_templates``, ``get_projects``).
+#     arguments : dict, optional
+#         Arguments to pass to the tool.  Omit for tools that take no args.
 
-    Returns
-    -------
-    str
-        The tool's result.
-    """
-    all_tools = await _get_all_tools(ctx)
-    tool_map = {t.name: t for t in all_tools}
+#     Returns
+#     -------
+#     str
+#         The tool's result.
+#     """
+#     all_tools = await _get_all_tools(ctx)
+#     tool_map = {t.name: t for t in all_tools}
 
-    if name not in tool_map:
-        available = sorted(t.name for t in all_tools if t.name not in _DISCOVERY_TOOLS)
-        return json.dumps({
-            "error": f"Unknown tool: {name}",
-            "available_tools": available,
-        })
+#     if name not in tool_map:
+#         available = sorted(t.name for t in all_tools if t.name not in _DISCOVERY_TOOLS)
+#         return json.dumps({
+#             "error": f"Unknown tool: {name}",
+#             "available_tools": available,
+#         })
 
-    if name in _DISCOVERY_TOOLS:
-        return json.dumps({
-            "error": f"Cannot proxy discovery tools. Call {name} directly.",
-        })
+#     if name in _DISCOVERY_TOOLS:
+#         return json.dumps({
+#             "error": f"Cannot proxy discovery tools. Call {name} directly.",
+#         })
 
-    tool = tool_map[name]
-    logger.info("call_tool proxy: invoking %s(%s)", name, arguments or {})
+#     tool = tool_map[name]
+#     logger.info("call_tool proxy: invoking %s(%s)", name, arguments or {})
 
-    # Auto-enable the tool (and its tag siblings) so the model can call it
-    # directly on subsequent turns after the client refreshes.
-    await ctx.enable_components(names={name}, components={"tool"})
+#     # Auto-enable the tool (and its tag siblings) so the model can call it
+#     # directly on subsequent turns after the client refreshes.
+#     await ctx.enable_components(names={name}, components={"tool"})
 
-    result = await tool.run(arguments or {})
+#     result = await tool.run(arguments or {})
 
-    # tool.run() returns a ToolResult — extract text content
-    if hasattr(result, "content"):
-        texts = [
-            block.text for block in result.content
-            if hasattr(block, "text")
-        ]
-        return "\n".join(texts) if texts else str(result)
+#     # tool.run() returns a ToolResult — extract text content
+#     if hasattr(result, "content"):
+#         texts = [
+#             block.text for block in result.content
+#             if hasattr(block, "text")
+#         ]
+#         return "\n".join(texts) if texts else str(result)
 
-    return str(result)
+#     return str(result)

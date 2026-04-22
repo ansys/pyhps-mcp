@@ -46,32 +46,53 @@ The evaluator handles the handoff automatically.
 ## Example: 2-Step Pipeline
 
 ```python
-files = project_api.create_files([
-    File(name="script1", evaluation_path="step1.py", type="text/plain", src="step1.py"),
-    File(name="script2", evaluation_path="step2.py", type="text/plain", src="step2.py"),
-    File(name="intermediate", evaluation_path="data.json", type="application/json"),
-    File(name="output", evaluation_path="result.json", type="application/json", collect=True),
-])
+files = project_api.create_files(
+    [
+        File(
+            name="script1",
+            evaluation_path="step1.py",
+            type="text/plain",
+            src="step1.py",
+        ),
+        File(
+            name="script2",
+            evaluation_path="step2.py",
+            type="text/plain",
+            src="step2.py",
+        ),
+        File(name="intermediate", evaluation_path="data.json", type="application/json"),
+        File(
+            name="output",
+            evaluation_path="result.json",
+            type="application/json",
+            collect=True,
+        ),
+    ]
+)
 fids = {f.name: f.id for f in files}
 
-td1, td2 = project_api.create_task_definitions([
-    TaskDefinition(
-        name="step_1", execution_level=0,
-        execution_command="%executable% %file:script1%",
-        software_requirements=[Software(name="Python", version="3.10")],
-        input_file_ids=[fids["script1"]],
-        output_file_ids=[fids["intermediate"]],
-        max_execution_time=60.0,
-    ),
-    TaskDefinition(
-        name="step_2", execution_level=1,
-        execution_command="%executable% %file:script2%",
-        software_requirements=[Software(name="Python", version="3.10")],
-        input_file_ids=[fids["script2"], fids["intermediate"]],
-        output_file_ids=[fids["output"]],
-        max_execution_time=60.0,
-    ),
-])
+td1, td2 = project_api.create_task_definitions(
+    [
+        TaskDefinition(
+            name="step_1",
+            execution_level=0,
+            execution_command="%executable% %file:script1%",
+            software_requirements=[Software(name="Python", version="3.10")],
+            input_file_ids=[fids["script1"]],
+            output_file_ids=[fids["intermediate"]],
+            max_execution_time=60.0,
+        ),
+        TaskDefinition(
+            name="step_2",
+            execution_level=1,
+            execution_command="%executable% %file:script2%",
+            software_requirements=[Software(name="Python", version="3.10")],
+            input_file_ids=[fids["script2"], fids["intermediate"]],
+            output_file_ids=[fids["output"]],
+            max_execution_time=60.0,
+        ),
+    ]
+)
 ```
 
 Step 1 writes `data.json`, step 2 reads it. Both go in the same
@@ -95,4 +116,3 @@ TaskDefinition(name="b", execution_level=0, ...)
 TaskDefinition(name="c", execution_level=1, ...)
 ```
 """.strip()
-

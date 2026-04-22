@@ -129,11 +129,11 @@ Set on TaskDefinition to define what "evaluated" means:
 
 ```python
 SuccessCriteria(
-    return_code=0,                    # process exit code must be 0
-    require_all_output_files=True,    # all output files must exist
-    required_output_file_ids=[...],   # specific files required
+    return_code=0,  # process exit code must be 0
+    require_all_output_files=True,  # all output files must exist
+    required_output_file_ids=[...],  # specific files required
     required_output_parameter_ids=[...],  # specific params must have values
-    expressions=["value > 0"],        # custom boolean expressions
+    expressions=["value > 0"],  # custom boolean expressions
 )
 ```
 

@@ -40,6 +40,7 @@ def list_docs() -> str:
     -------
     str
         Newline-separated list of document names.
+
     """
     return "\n".join(f"- {name}" for name in DOCS)
 
@@ -60,6 +61,7 @@ def get_doc(name: str) -> str:
     -------
     str
         The full documentation text, or an error listing valid names.
+
     """
     doc = DOCS.get(name)
     if doc is None:

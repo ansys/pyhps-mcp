@@ -53,7 +53,7 @@ Nested properties are supported: `**{"task_definition.resource_requirements.plat
 # Field selection (id always included)
 get_jobs(fields="id,name,eval_status")
 get_jobs(fields=["id", "values"])
-get_jobs(fields="all")              # default when Client(all_fields=True)
+get_jobs(fields="all")  # default when Client(all_fields=True)
 
 # Sorting: - prefix = descending, default = creation_time
 get_jobs(sort="name")

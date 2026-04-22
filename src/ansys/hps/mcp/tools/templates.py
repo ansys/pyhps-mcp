@@ -57,8 +57,7 @@ def _fmt_template(t) -> dict:
     if t.description and str(t.description) != "<marshmallow.missing>":
         d["description"] = t.description
     d["use_execution_script"] = bool(
-        t.use_execution_script
-        and str(t.use_execution_script) != "<marshmallow.missing>"
+        t.use_execution_script and str(t.use_execution_script) != "<marshmallow.missing>"
     )
     return d
 
@@ -89,6 +88,7 @@ def get_templates(
     str
         JSON array of templates with id, name, version, and
         software requirements.
+
     """
     try:
         client = get_client(ctx)
@@ -102,14 +102,18 @@ def get_templates(
 
         templates = JmsApi(client).get_task_definition_templates(**params)
         result = [_fmt_template(t) for t in templates]
-        return json.dumps({
-            "templates": result,
-            "next_step": (
-                "To create a project from a template, use: "
-                "call_tool(name='apply_template', arguments={"
-                "'template_id': '<id>', 'project_name': '<name>', 'num_jobs': N})"
-            ),
-        }, indent=2, default=str)
+        return json.dumps(
+            {
+                "templates": result,
+                "next_step": (
+                    "To create a project from a template, use: "
+                    "call_tool(name='apply_template', arguments={"
+                    "'template_id': '<id>', 'project_name': '<name>', 'num_jobs': N})"
+                ),
+            },
+            indent=2,
+            default=str,
+        )
     except Exception as e:
         logger.error("get_templates failed: %s", e)
         return f"Error: {e}"
@@ -161,6 +165,7 @@ def apply_template(
     str
         Summary of created resources (project ID, task def, job def,
         files, jobs).
+
     """
     try:
         client = get_client(ctx)
@@ -250,12 +255,9 @@ def apply_template(
         user_input_names = {uf["name"] for uf in (input_files or [])}
 
         input_file_ids = [
-            file_ids[n] for n in file_ids
-            if n in template_input_names or n in user_input_names
+            file_ids[n] for n in file_ids if n in template_input_names or n in user_input_names
         ]
-        output_file_ids = [
-            file_ids[n] for n in file_ids if n in template_output_names
-        ]
+        output_file_ids = [file_ids[n] for n in file_ids if n in template_output_names]
 
         # 5. Merge template environment & execution_context defaults
         environment = {}
@@ -289,9 +291,7 @@ def apply_template(
         }
 
         if sw_name and sw_version:
-            td_kwargs["software_requirements"] = [
-                Software(name=sw_name, version=sw_version)
-            ]
+            td_kwargs["software_requirements"] = [Software(name=sw_name, version=sw_version)]
 
         if use_exec_script and exec_script_file:
             td_kwargs["use_execution_script"] = True
@@ -307,9 +307,7 @@ def apply_template(
         if execution_context:
             td_kwargs["execution_context"] = execution_context
 
-        task_def = project_api.create_task_definitions(
-            [TaskDefinition(**td_kwargs)]
-        )[0]
+        task_def = project_api.create_task_definitions([TaskDefinition(**td_kwargs)])[0]
 
         # 7. Create job definition
         job_def = project_api.create_job_definitions(
@@ -348,9 +346,7 @@ def apply_template(
         if exec_script_file:
             parts.append(f"Execution script: {exec_script_file.name}")
         if created_jobs:
-            parts.append(
-                f"Jobs: {len(created_jobs)} (eval_status=pending)"
-            )
+            parts.append(f"Jobs: {len(created_jobs)} (eval_status=pending)")
         return "\n".join(parts)
 
     except Exception as e:

@@ -100,12 +100,20 @@ cluster = rms_api.get_cluster_info(crs_id)
 Check if a task's requirements can be satisfied by available evaluators:
 
 ```python
-from ansys.hps.client.rms.models import AnalyzeRequirements, AnalyzeRequiredSoftware, AnalyzeResourceRequirements
+from ansys.hps.client.rms.models import (
+    AnalyzeRequirements,
+    AnalyzeRequiredSoftware,
+    AnalyzeResourceRequirements,
+)
 
 result = rms_api.analyze(
     AnalyzeRequirements(
-        software_requirements=[AnalyzeRequiredSoftware(name="Fluent", version="2024 R2")],
-        resource_requirements=AnalyzeResourceRequirements(num_cores=4, platform="linux"),
+        software_requirements=[
+            AnalyzeRequiredSoftware(name="Fluent", version="2024 R2")
+        ],
+        resource_requirements=AnalyzeResourceRequirements(
+            num_cores=4, platform="linux"
+        ),
     ),
     analytics=True,
 )
