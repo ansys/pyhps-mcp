@@ -28,7 +28,7 @@ from ansys.hps.mcp.tools import (
     execute,
     projects,
     status,
-    templates,
+    task_definition_templates,
 )
 
 __all__ = [
@@ -38,5 +38,5 @@ __all__ = [
     "execute",
     "projects",
     "status",
-    "templates",
+    "task_definition_templates",
 ]

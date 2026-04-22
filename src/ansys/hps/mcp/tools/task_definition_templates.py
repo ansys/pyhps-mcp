@@ -63,7 +63,7 @@ def _fmt_template(t) -> dict:
 
 
 @app.tool(tags={"templates"})
-def get_templates(
+def get_task_definition_templates(
     ctx: Context,
     name: Optional[str] = None,
     limit: int = 50,
@@ -71,7 +71,7 @@ def get_templates(
     """List available task definition templates on the HPS server.
 
     Templates are server-side blueprints for common software (MAPDL,
-    Fluent, CFX, LS-DYNA, Python, etc.).  Use ``apply_template`` to
+    Fluent, CFX, LS-DYNA, Python, etc.).  Use ``apply_task_definition_template`` to
     create a full project from a template.
 
     Parameters
@@ -107,20 +107,19 @@ def get_templates(
                 "templates": result,
                 "next_step": (
                     "To create a project from a template, use: "
-                    "call_tool(name='apply_template', arguments={"
-                    "'template_id': '<id>', 'project_name': '<name>', 'num_jobs': N})"
+                    "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N)"
                 ),
             },
             indent=2,
             default=str,
         )
     except Exception as e:
-        logger.error("get_templates failed: %s", e)
+        logger.error("get_task_definition_templates failed: %s", e)
         return f"Error: {e}"
 
 
 @app.tool(tags={"templates"})
-def apply_template(
+def apply_task_definition_template(
     ctx: Context,
     template_id: str,
     project_name: str,
@@ -140,7 +139,7 @@ def apply_template(
     ctx : Context
         MCP request context (injected automatically).
     template_id : str
-        ID of the template (from ``get_templates``).
+        ID of the template (from ``get_task_definition_templates``).
     project_name : str
         Name for the new project.
     software_version : str, optional
@@ -350,5 +349,5 @@ def apply_template(
         return "\n".join(parts)
 
     except Exception as e:
-        logger.error("apply_template failed: %s", e)
+        logger.error("apply_task_definition_template failed: %s", e)
         return f"Error: {e}"
