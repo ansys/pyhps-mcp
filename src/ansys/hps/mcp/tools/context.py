@@ -26,29 +26,7 @@ retrieve PyHPS API guides on demand.
 """
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools.docs import (
-    EVALUATORS_TEXT,
-    FILES_TEXT,
-    FILTERING_TEXT,
-    JOB_LIFECYCLE_TEXT,
-    LIFECYCLE_TEXT,
-    MULTI_TASK_TEXT,
-    OBJECT_TYPES_TEXT,
-    QUICKSTART_TEXT,
-    TEMPLATES_TEXT,
-)
-
-_DOCS: dict[str, str] = {
-    "Quickstart Guide": QUICKSTART_TEXT,
-    "Object Types": OBJECT_TYPES_TEXT,
-    "Object Lifecycle": LIFECYCLE_TEXT,
-    "Multi-Task Workflows": MULTI_TASK_TEXT,
-    "Filtering and Sorting": FILTERING_TEXT,
-    "Templates and Execution Scripts": TEMPLATES_TEXT,
-    "Evaluators and Compute Resources": EVALUATORS_TEXT,
-    "Job and Task Lifecycle": JOB_LIFECYCLE_TEXT,
-    "Working with Files": FILES_TEXT,
-}
+from ansys.hps.mcp.tools.docs import DOCS
 
 
 @app.tool(tags={"core", "docs"})
@@ -63,7 +41,7 @@ def list_docs() -> str:
     str
         Newline-separated list of document names.
     """
-    return "\n".join(f"- {name}" for name in _DOCS)
+    return "\n".join(f"- {name}" for name in DOCS)
 
 
 @app.tool(tags={"docs"})
@@ -83,8 +61,8 @@ def get_doc(name: str) -> str:
     str
         The full documentation text, or an error listing valid names.
     """
-    doc = _DOCS.get(name)
+    doc = DOCS.get(name)
     if doc is None:
-        available = ", ".join(f"'{n}'" for n in _DOCS)
+        available = ", ".join(f"'{n}'" for n in DOCS)
         return f"No document found for '{name}'. Available: {available}"
     return doc

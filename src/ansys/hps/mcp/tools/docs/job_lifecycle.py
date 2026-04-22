@@ -35,7 +35,7 @@ inactive → pending → prolog → running → evaluated
 
 - `inactive`: Created but not submitted. Set `eval_status="pending"` to submit.
 - `pending`: Queued, waiting for an evaluator.
-- `prolog`: Evaluator picked it up, preparing files.
+- `prolog`: Evaluator picked it up, preparing the task's working directory.
 - `running`: Execution in progress.
 - `evaluated`: Completed successfully (success criteria met).
 - `failed`: Execution error or success criteria not met.
