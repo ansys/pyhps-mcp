@@ -52,9 +52,7 @@ def _fmt_param(v) -> dict:
     fields = ("default", "description", "type", "value_list")
     aliases = {"value_list": "choices"}
     return {
-        aliases.get(f, f): getattr(v, f)
-        for f in fields
-        if getattr(v, f, None) not in (None, "")
+        aliases.get(f, f): getattr(v, f) for f in fields if getattr(v, f, None) not in (None, "")
     }
 
 
@@ -96,7 +94,10 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
         d["input_files"] = input_files
 
     if include_params:
-        for attr, key in (("execution_context", "execution_context_params"), ("environment", "environment_params")):
+        for attr, key in (
+            ("execution_context", "execution_context_params"),
+            ("environment", "environment_params"),
+        ):
             params = _fmt_param_group(getattr(t, attr, None))
             if params:
                 d[key] = params
@@ -148,7 +149,9 @@ def get_task_definition_templates(
             params["name"] = name
 
         templates = JmsApi(client).get_task_definition_templates(**params)
-        result = [_fmt_task_definition_template(t, include_params=include_params) for t in templates]
+        result = [
+            _fmt_task_definition_template(t, include_params=include_params) for t in templates
+        ]
         return json.dumps(
             {
                 "templates": result,
@@ -274,8 +277,8 @@ def apply_task_definition_template(
                         "values they want to override. "
                         "3. Call apply_task_definition_template again with confirmed=True, any chosen "
                         "overrides, and — only if the user explicitly provided paths — "
-                        "input_files=[{\"name\":\"<name>\",\"evaluation_path\":\"<filename>\","
-                        "\"src\":\"<local_path>\"},...]. "
+                        'input_files=[{"name":"<name>","evaluation_path":"<filename>",'
+                        '"src":"<local_path>"},...]. '
                         "If the user chose to upload later, omit input_files entirely."
                     ),
                 },
@@ -368,7 +371,11 @@ def apply_task_definition_template(
             merged = {}
             if template_raw and str(template_raw) != "<marshmallow.missing>":
                 for k, v in template_raw.items():
-                    merged[k] = v.default if hasattr(v, "default") else (v.get("default") if isinstance(v, dict) else v)
+                    merged[k] = (
+                        v.default
+                        if hasattr(v, "default")
+                        else (v.get("default") if isinstance(v, dict) else v)
+                    )
             if overrides:
                 merged.update(overrides)
             return merged

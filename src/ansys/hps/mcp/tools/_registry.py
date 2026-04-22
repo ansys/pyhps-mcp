@@ -37,11 +37,13 @@ import ansys.hps.client.jms as _jms
 from ansys.hps.client.jms import ProjectApi
 
 # Resource types managed outside the generic tools — skip them.
-_EXCLUDED_REST_NAMES = frozenset({
-    "projects",                  # dedicated tools in projects.py
-    "task_definition_templates", # dedicated tools in task_definition_templates.py
-    "operations",                # JmsApi-only, not project-scoped
-})
+_EXCLUDED_REST_NAMES = frozenset(
+    {
+        "projects",  # dedicated tools in projects.py
+        "task_definition_templates",  # dedicated tools in task_definition_templates.py
+        "operations",  # JmsApi-only, not project-scoped
+    }
+)
 
 
 @dataclass
@@ -196,14 +198,11 @@ def resolve_model_class(info: ObjectTypeInfo, data: dict) -> type:
         if type_key is None:
             valid = ", ".join(sorted(info.subtypes))
             raise ValueError(
-                f"'type' field is required for this object type. "
-                f"Valid values: {valid}"
+                f"'type' field is required for this object type. Valid values: {valid}"
             )
         cls = info.subtypes.get(type_key)
         if cls is None:
             valid = ", ".join(sorted(info.subtypes))
-            raise ValueError(
-                f"Unknown subtype '{type_key}'. Valid values: {valid}"
-            )
+            raise ValueError(f"Unknown subtype '{type_key}'. Valid values: {valid}")
         return cls
     return info.model_class

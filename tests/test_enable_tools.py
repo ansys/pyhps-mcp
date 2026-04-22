@@ -27,13 +27,12 @@ that ``enable_tools`` actually makes tools visible to the client.
 
 import json
 
-import pytest
 from fastmcp import Client
 from fastmcp.server.transforms.visibility import Visibility
+import pytest
 
 from ansys.hps.mcp import app
 import ansys.hps.mcp.tools  # noqa: F401 — registers tools
-
 
 # Non-core tools that should be hidden by default
 _NON_CORE_TOOLS = {
@@ -79,9 +78,7 @@ class TestEnableToolsIntegration:
                 assert name in tool_names, f"Core tool '{name}' should be visible by default"
 
             for name in _NON_CORE_TOOLS:
-                assert name not in tool_names, (
-                    f"Non-core tool '{name}' should be hidden by default"
-                )
+                assert name not in tool_names, f"Non-core tool '{name}' should be hidden by default"
 
     async def test_enable_tools_by_tag_makes_tools_visible(self):
         """Calling enable_tools with a tag should make those tools visible."""
@@ -123,9 +120,7 @@ class TestEnableToolsIntegration:
             tools_after = await client.list_tools()
             names_after = {t.name for t in tools_after}
             for name in _NON_CORE_TOOLS:
-                assert name in names_after, (
-                    f"'{name}' should be visible after enable_tools()"
-                )
+                assert name in names_after, f"'{name}' should be visible after enable_tools()"
 
     async def test_enable_tools_with_invalid_tag_returns_error(self):
         """Calling enable_tools with an unknown tag should return an error."""

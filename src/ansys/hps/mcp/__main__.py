@@ -42,9 +42,12 @@ logger = get_logger(__name__)
 def _build_stdio_server(args) -> dict:
     """Build the stdio server entry (command + args) for the given mode."""
     cred_args = [
-        "--url", args.url,
-        "--username", args.username,
-        "--password", args.password,
+        "--url",
+        args.url,
+        "--username",
+        args.username,
+        "--password",
+        args.password,
     ]
 
     if args.mode == "production":
@@ -100,11 +103,14 @@ def _run_with_reload(debounce_ms: int):
     """
     import pathlib
     import subprocess
+
     import watchfiles
 
     src_dir = pathlib.Path(__file__).resolve().parent
     argv = [sys.executable, "-u"] + [
-        a for a in sys.argv if a not in ("--reload", f"--reload-debounce={debounce_ms}")
+        a
+        for a in sys.argv
+        if a not in ("--reload", f"--reload-debounce={debounce_ms}")
         and not a.startswith("--reload-debounce")
     ]
     logger.info("Auto-reload enabled — watching %s (debounce %dms)", src_dir, debounce_ms)
@@ -188,7 +194,6 @@ def main():
     # Must be done before parsing — parse_known_args can't handle unknown
     # options like --url correctly when subparsers are involved.
     import sys
-
 
     argv = sys.argv[1:]
     if not any(a in {"run", "config"} for a in argv):
