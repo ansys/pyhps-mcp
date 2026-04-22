@@ -41,8 +41,6 @@ logger = get_logger(__name__)
 
 def _build_stdio_server(args) -> dict:
     """Build the stdio server entry (command + args) for the given mode."""
-    import shutil
-
     cred_args = [
         "--url", args.url,
         "--username", args.username,
@@ -50,16 +48,14 @@ def _build_stdio_server(args) -> dict:
     ]
 
     if args.mode == "production":
-        exe = shutil.which("uvx") or "uvx"
-        return {"command": exe, "args": ["pyhps-mcp", *cred_args]}
+        return {"command": "uvx", "args": ["pyhps-mcp", *cred_args]}
     else:
         import pathlib
 
-        exe = shutil.which("uv") or "uv"
         here = pathlib.Path(__file__).resolve()
         project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
         return {
-            "command": exe,
+            "command": "uv",
             "args": ["run", "--directory", str(project_dir), "pyhps-mcp", *cred_args],
         }
 
@@ -82,7 +78,11 @@ def _dump_config(args):
     server = _build_stdio_server(args) if is_stdio else _build_http_server(args)
 
     if client == "opencode":
-        entry = {"type": "local", **server} if is_stdio else server
+        if is_stdio:
+            command = [server["command"], *server["args"]]
+            entry = {"type": "local", "command": command}
+        else:
+            entry = {"type": "remote", "url": server["url"]}
         config = {"mcp": {"pyhps": entry}}
     else:
         # lmstudio and vscode both use the mcpServers schema
@@ -137,11 +137,16 @@ def main():
         help="Target MCP client format (default: lmstudio).",
     )
 
-    # Default to 'run' when no subcommand given
-    args, remaining = parser.parse_known_args()
-    if args.command is None:
-        args = run_parser.parse_args(remaining)
-        args.command = "run"
+    # Default to 'run' when no subcommand is given.
+    # Must be done before parsing — parse_known_args can't handle unknown
+    # options like --url correctly when subparsers are involved.
+    import sys
+
+    argv = sys.argv[1:]
+    if not any(a in {"run", "config"} for a in argv):
+        argv = ["run"] + argv
+
+    args = parser.parse_args(argv)
 
     if args.command == "config":
         _dump_config(args)
