@@ -32,4 +32,4 @@ jobs:
         run: uv sync --group tests
 
       - name: Run tests
-        run: uv run pytest --tb=short -q
+        run: uv run pytest 
