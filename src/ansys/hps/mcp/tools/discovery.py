@@ -75,15 +75,14 @@ def _tool_info(tool: Tool) -> dict:
 
 
 def _group_by_tag(tools: list[Tool]) -> dict[str, list[str]]:
-    """Group tools by tag, returning {tag: ["name — description", ...]}."""
+    """Group tools by tag, returning {tag: ["call_tool(name='x') — desc", ...]}."""
     groups: dict[str, list[str]] = {}
     for t in tools:
-        # Skip the "core" tag — those are already visible.
         non_core_tags = sorted(t.tags - {"core"})
         for tag in non_core_tags:
-            entry = f"{t.name} — {(t.description or '').split(chr(10))[0]}"
+            desc = (t.description or "").split(chr(10))[0]
+            entry = f"call_tool(name='{t.name}') — {desc}"
             groups.setdefault(tag, []).append(entry)
-    # Sort tags alphabetically
     return dict(sorted(groups.items()))
 
 
@@ -126,8 +125,8 @@ async def list_tools(
     result = {
         "tools_by_tag": _group_by_tag(matched),
         "hint": (
-            "Call enable_tools() to enable ALL tools, "
-            "or enable_tools(tags=['templates']) for specific tags."
+            "Step 1: enable_tools()  "
+            "Step 2: call_tool(name='...', arguments={...})"
         ),
     }
     return json.dumps(result, indent=2)
@@ -178,12 +177,11 @@ async def enable_tools(
     await ctx.enable_components(names=tool_names, components={"tool"})
     logger.info("Enabled %d tools: %s", len(tool_names), tool_names)
 
-    enabled_names = sorted(tool_names)
+    examples = [f"call_tool(name='{n}')" for n in sorted(tool_names)]
     return json.dumps({
-        "enabled": [_tool_info(t) for t in matched],
         "count": len(matched),
-        "status": "Tools enabled. Use call_tool(name, arguments) to invoke them now.",
-        "available_tool_names": enabled_names,
+        "status": "Tools enabled. Invoke them via call_tool.",
+        "usage_examples": examples,
     }, indent=2)
 
 
