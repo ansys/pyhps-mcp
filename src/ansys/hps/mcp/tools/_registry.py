@@ -40,7 +40,6 @@ from ansys.hps.client.jms import ProjectApi
 _EXCLUDED_REST_NAMES = frozenset(
     {
         "projects",  # dedicated tools in projects.py
-        "task_definition_templates",  # dedicated tools in task_definition_templates.py
         "operations",  # JmsApi-only, not project-scoped
     }
 )
