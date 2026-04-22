@@ -73,16 +73,29 @@ def _tool_info(tool: Tool) -> dict:
     }
 
 
+def _group_by_tag(tools: list[Tool]) -> dict[str, list[str]]:
+    """Group tools by tag, returning {tag: ["name — description", ...]}."""
+    groups: dict[str, list[str]] = {}
+    for t in tools:
+        # Skip the "core" tag — those are already visible.
+        non_core_tags = sorted(t.tags - {"core"})
+        for tag in non_core_tags:
+            entry = f"{t.name} — {(t.description or '').split(chr(10))[0]}"
+            groups.setdefault(tag, []).append(entry)
+    # Sort tags alphabetically
+    return dict(sorted(groups.items()))
+
+
 @app.tool(tags={"core"})
 async def list_tools(
     ctx: Context,
     query: Optional[str] = None,
     tags: Optional[list[str]] = None,
 ) -> str:
-    """List available tools that can be enabled.
+    """Browse available HPS tools grouped by tag.
 
     This is read-only — it does NOT enable anything.
-    Use ``enable_tools`` to activate the tools you need.
+    Call ``enable_tools`` to activate tools before using them.
 
     Parameters
     ----------
@@ -97,7 +110,7 @@ async def list_tools(
     Returns
     -------
     str
-        JSON list of tools with name, description, and tags.
+        JSON object with tools grouped by tag.
     """
     all_tools = await _get_all_tools(ctx)
     candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
@@ -110,9 +123,11 @@ async def list_tools(
         matched = [t for t in matched if _matches_tags(t, tag_set)]
 
     result = {
-        "tools": [_tool_info(t) for t in matched],
-        "total_available": len(candidates),
-        "hint": "Call enable_tools(tags=[...]) to activate tools before using them.",
+        "tools_by_tag": _group_by_tag(matched),
+        "hint": (
+            "Call enable_tools() to enable ALL tools, "
+            "or enable_tools(tags=['templates']) for specific tags."
+        ),
     }
     return json.dumps(result, indent=2)
 
@@ -120,19 +135,20 @@ async def list_tools(
 @app.tool(tags={"core"})
 async def enable_tools(
     ctx: Context,
-    tags: list[str],
+    tags: Optional[list[str]] = None,
 ) -> str:
-    """Enable tools by tag so you can call them.
+    """Enable tools so you can call them.
 
-    You MUST call this before using any non-core tool.
-    After calling this, the enabled tools become available immediately.
+    Call with no arguments to enable ALL tools.
+    Call with specific tags to enable only those groups.
 
     Parameters
     ----------
     ctx : Context
         MCP request context (injected automatically).
-    tags : list[str]
-        Tags to enable.  Known tags: ``projects``, ``templates``,
+    tags : list[str], optional
+        Tags to enable.  Omit to enable everything.
+        Known tags: ``projects``, ``templates``,
         ``evaluators``, ``execute``, ``docs``, ``status``.
 
     Returns
@@ -143,8 +159,12 @@ async def enable_tools(
     all_tools = await _get_all_tools(ctx)
     candidates = [t for t in all_tools if t.name not in _DISCOVERY_TOOLS]
 
-    tag_set = set(tags)
-    matched = [t for t in candidates if _matches_tags(t, tag_set)]
+    if tags:
+        tag_set = set(tags)
+        matched = [t for t in candidates if _matches_tags(t, tag_set)]
+    else:
+        # No tags specified — enable everything.
+        matched = candidates
 
     if not matched:
         return json.dumps({
