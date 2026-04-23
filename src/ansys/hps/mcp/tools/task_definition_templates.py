@@ -110,13 +110,8 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
 @app.tool(tags={"templates"})
 def get_task_definition_templates(
     ctx: Context,
-    operation: str,
-    name: Optional[str] = None,
-    limit: Optional[int] = None,
-    offset: Optional[int] = None,
+    query_params: Optional[dict] = None,
     include_params: bool = False,
-    templates: Optional[list[dict]] = None,
-    template_ids: Optional[list[str]] = None,
 ) -> str:
     """Manage task definition templates on the HPS server.
 
@@ -126,21 +121,10 @@ def get_task_definition_templates(
     ----------
     ctx : Context
         MCP request context (injected automatically).
-    operation : str
-        One of ``get``, ``create``, ``update``, ``delete``.
-    name : str, optional
-        ``get`` only — filter by name (exact match).
-    limit : int, optional
-        ``get`` only — max results.
-    offset : int, optional
-        ``get`` only — results offset for pagination.
+    query_params : dict, optional
+        additional query parameters forwarded to ``JmsApi.get_task_definition_templates()``.  Make sure to use offset and limit for pagination.
     include_params : bool, optional
-        ``get`` only — include execution_context / environment param details.
-    templates : list[dict], optional
-        ``create`` — list of template dicts (name, version, software_requirements, …).
-        ``update`` — list of partial dicts, each with an ``id`` field.
-    template_ids : list[str], optional
-        ``delete`` — IDs of templates to delete.
+        include execution_context / environment param details.
 
     Returns
     -------
@@ -156,70 +140,31 @@ def get_task_definition_templates(
     try:
         jms_api = JmsApi(client)
 
-        if operation == "get":
-            params: dict = {}
-            if limit is not None:
-                params["limit"] = limit
-            if offset is not None:
-                params["offset"] = offset
-            if name is not None:
-                params["name"] = name
-            result_templates = jms_api.get_task_definition_templates(**params)
-            result = [
-                _fmt_task_definition_template(t, include_params=include_params)
-                for t in result_templates
-            ]
-            return json.dumps(
-                {
-                    "templates": result,
-                    "next_step": (
-                        "To create a project from a template call: "
-                        "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
-                        "NOTE: apply_task_definition_template does NOT accept include_params — "
-                        "call task_definition_templates(operation='get', include_params=True) first if you need "
-                        "to inspect available execution_context / environment overrides."
-                    ),
-                },
-                indent=2,
-                default=str,
-            )
-
-        elif operation == "create":
-            if not templates:
-                return "Error: 'templates' is required for the 'create' operation."
-            objs = [TaskDefinitionTemplate(**t) for t in templates]
-            created = jms_api.create_task_definition_templates(objs)
-            return json.dumps(
-                [_fmt_task_definition_template(t) for t in created], indent=2, default=str
-            )
-
-        elif operation == "update":
-            if not templates:
-                return "Error: 'templates' is required for the 'update' operation."
-            objs = [TaskDefinitionTemplate(**t) for t in templates]
-            updated = jms_api.update_task_definition_templates(objs)
-            return json.dumps(
-                [_fmt_task_definition_template(t) for t in updated], indent=2, default=str
-            )
-
-        elif operation == "delete":
-            if not template_ids:
-                return "Error: 'template_ids' is required for the 'delete' operation."
-            objs = jms_api.get_task_definition_templates(id=template_ids)
-            if not objs:
-                return f"No templates found for IDs: {template_ids}"
-            jms_api.delete_task_definition_templates(objs)
-            return f"Deleted {len(objs)} template(s): {', '.join(t.id for t in objs)}"
-
-        else:
-            return (
-                f"Unknown operation '{operation}'. Valid operations: get, create, update, delete."
-            )
-
+        params: dict = {}
+        if query_params:
+            params.update(query_params)
+        result_templates = jms_api.get_task_definition_templates(**params)
+        result = [
+            _fmt_task_definition_template(t, include_params=include_params)
+            for t in result_templates
+        ]
+        return json.dumps(
+            {
+                "templates": result,
+                "next_step": (
+                    "To create a project from a template call: "
+                    "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
+                    "NOTE: apply_task_definition_template does NOT accept include_params — "
+                    "call task_definition_templates(operation='get', include_params=True) first if you need "
+                    "to inspect available execution_context / environment overrides."
+                ),
+            },
+            indent=2,
+            default=str,
+        )
     except Exception as e:
-        logger.error("task_definition_templates(%s) failed: %s", operation, e)
+        logger.error("get_task_definition_templates failed: %s", e)
         return f"Error: {e}"
-
 
 @app.tool(tags={"templates"})
 def apply_task_definition_template(
@@ -308,7 +253,7 @@ def apply_task_definition_template(
         jms_api = JmsApi(client)
 
         # 1. Fetch template
-        templates = jms_api.get_task_definition_templates(id=template_id)
+        templates = jms_api.get_task_definition_templates(query_params={"id": template_id})
         if not templates:
             return f"Template not found: {template_id}"
         template = templates[0]

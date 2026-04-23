@@ -63,7 +63,7 @@ Templates are the fastest way to create a fully configured project.
 ### 3a. Browse Templates
 
     get_task_definition_templates()
-    get_task_definition_templates(name="Fluent")
+    get_task_definition_templates(query_params={"name": "Fluent"})
     get_task_definition_templates(include_params=True)  # see all parameters
 
 ### 3b. Review Template Parameters (Required First Step)
