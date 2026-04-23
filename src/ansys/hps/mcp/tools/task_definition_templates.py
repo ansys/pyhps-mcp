@@ -108,7 +108,7 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
 
 
 @app.tool(tags={"templates"})
-def task_definition_templates(
+def get_task_definition_templates(
     ctx: Context,
     operation: str,
     name: Optional[str] = None,
@@ -206,8 +206,7 @@ def task_definition_templates(
 
         else:
             return (
-                f"Unknown operation '{operation}'. "
-                "Valid operations: get, create, update, delete."
+                f"Unknown operation '{operation}'. Valid operations: get, create, update, delete."
             )
 
     except Exception as e:
@@ -215,47 +214,6 @@ def task_definition_templates(
         return f"Error: {e}"
 
 
-@app.tool(tags={"templates"})
-def copy_task_definition_template(
-    ctx: Context,
-    template_id: str,
-    wait: bool = True,
-) -> str:
-    """Copy a task definition template on the HPS server.
-
-    Triggers an async copy operation and optionally waits for it to finish.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    template_id : str
-        ID of the template to copy.
-    wait : bool, optional
-        Wait for the copy to complete before returning. Default ``True``.
-
-    Returns
-    -------
-    str
-        JSON object with the ID(s) of the newly created template copy.
-
-    """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
-
-    try:
-        jms_api = JmsApi(client)
-        objs = jms_api.get_task_definition_templates(id=template_id)
-        if not objs:
-            return f"No template found for ID: {template_id}"
-        copied = jms_api.copy_task_definition_templates(objs, wait=wait)
-        new_ids = copied if isinstance(copied, list) else [copied]
-        return json.dumps({"copied_template_ids": new_ids}, indent=2)
-    except Exception as e:
-        logger.error("copy_task_definition_template failed: %s", e)
-        return f"Error: {e}"
 @app.tool(tags={"templates"})
 def apply_task_definition_template(
     ctx: Context,

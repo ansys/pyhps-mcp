@@ -31,7 +31,7 @@ from ansys.hps.mcp.tools.docs.multi_task import MULTI_TASK_TEXT
 from ansys.hps.mcp.tools.docs.object_types import OBJECT_TYPES_TEXT
 from ansys.hps.mcp.tools.docs.python_api import PYTHON_API_TEXT
 from ansys.hps.mcp.tools.docs.quickstart import QUICKSTART_TEXT
-from ansys.hps.mcp.tools.docs.templates import TEMPLATES_TEXT
+from ansys.hps.mcp.tools.docs.task_definition_templates import TASK_DEF_TEMPLATES_TEXT
 
 DOCS: dict[str, str] = {
     "Quickstart Guide": QUICKSTART_TEXT,
@@ -39,7 +39,7 @@ DOCS: dict[str, str] = {
     "Object Lifecycle": LIFECYCLE_TEXT,
     "Multi-Task Workflows": MULTI_TASK_TEXT,
     "Filtering and Sorting": FILTERING_TEXT,
-    "Templates and Execution Scripts": TEMPLATES_TEXT,
+    "Task Definition Templates and Execution Scripts": TASK_DEF_TEMPLATES_TEXT,
     "Evaluators and Compute Resources": EVALUATORS_TEXT,
     "Job and Task Lifecycle": JOB_LIFECYCLE_TEXT,
     "Working with Files": FILES_TEXT,

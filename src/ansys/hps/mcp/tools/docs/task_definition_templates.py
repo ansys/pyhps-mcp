@@ -21,7 +21,7 @@
 
 """HPS task definition templates and execution scripts guide."""
 
-TEMPLATES_TEXT = r"""
+TASK_DEF_TEMPLATES_TEXT = r"""
 # PyHPS Templates & Execution Scripts
 
 ## Task Definition Templates
@@ -31,6 +31,12 @@ Each template defines software requirements, resource defaults, execution config
 and input/output file definitions.
 
 ### Listing & Querying Templates
+
+The best way to explore available templates is via the available tools. 
+These can be enabled with `enable_tools(tags="templates")`. 
+Following that, use the get_task_definition_templates tool to query existing templates.
+
+As a fallback or for advanced use, you can query templates directly through the JmsApi:
 
 ```python
 from ansys.hps.client import JmsApi
@@ -47,11 +53,9 @@ Supports standard query params: `name=`, `limit=`, `fields=`, etc.
 
 ### Applying a Template
 
-**Option A — Server-side apply** (preferred, handles files + task def creation):
-Not directly exposed in PyHPS; use `execute_python_code` with a raw POST to
-`/jms/api/v1/task_definition_templates:apply`.
+The templates can be applied using the apply_task_definition_templates tool, it might have to be enabled first with `enable_tools(tags="templates")`.
 
-**Option B — Client-side** (fetch template, copy script, create task def):
+As a fallback the task definition templates can be applied directly through the JmsApi by copying the template's execution script into the project and then creating a task definition that references that execution script:
 
 ```python
 from ansys.hps.client.jms import (

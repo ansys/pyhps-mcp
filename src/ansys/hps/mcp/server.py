@@ -110,6 +110,7 @@ app = PyHPSMCP(
         "You are connected to Ansys HPC Platform Services (HPS) via this MCP server. "
         "You can manage projects, jobs, evaluators, files, and templates "
         "programmatically — no web UI needed.\n\n"
+        "If uncertain, check the quickstart guide using get_doc('Quickstart Guide').\n\n"
         "IMPORTANT — Most tools are hidden until you enable them.\n\n"
         "WORKFLOW:\n"
         "1. Call enable_tools() to unlock HPS tools.\n"

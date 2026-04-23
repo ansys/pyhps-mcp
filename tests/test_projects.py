@@ -44,12 +44,15 @@ class TestGetProjectsQueryParams:
         """Arbitrary query_params are merged into the API call."""
         mock_jms_cls.return_value.get_projects.return_value = []
 
-        get_projects(mock_ctx, query_params={
-            "name.icontains": "sim",
-            "sort": "-creation_time",
-            "limit": 10,
-            "active": True,
-        })
+        get_projects(
+            mock_ctx,
+            query_params={
+                "name.icontains": "sim",
+                "sort": "-creation_time",
+                "limit": 10,
+                "active": True,
+            },
+        )
 
         call_kwargs = mock_jms_cls.return_value.get_projects.call_args[1]
         assert call_kwargs["name.icontains"] == "sim"
