@@ -36,7 +36,7 @@ import ansys.hps.mcp.tools  # noqa: F401 — registers tools
 
 # Non-core tools that should be hidden by default
 _NON_CORE_TOOLS = {
-    "task_definition_templates",
+    "get_task_definition_templates",
     "apply_task_definition_template",
     "get_projects",
     "get_evaluators",
@@ -91,14 +91,14 @@ class TestEnableToolsIntegration:
             # Enable templates
             result = await client.call_tool("enable_tools", {"tags": "templates"})
             result_data = json.loads(result.content[0].text)
-            assert "task_definition_templates" in result_data["enabled_tools"]
+            assert "get_task_definition_templates" in result_data["enabled_tools"]
             assert "apply_task_definition_template" in result_data["enabled_tools"]
 
             # After: templates should now be visible
             tools_after = await client.list_tools()
             names_after = {t.name for t in tools_after}
-            assert "task_definition_templates" in names_after, (
-                "task_definition_templates should be visible after enable_tools(tags='templates')"
+            assert "get_task_definition_templates" in names_after, (
+                "get_task_definition_templates should be visible after enable_tools(tags='templates')"
             )
             assert "apply_task_definition_template" in names_after, (
                 "apply_task_definition_template should be visible after enable_tools(tags='templates')"

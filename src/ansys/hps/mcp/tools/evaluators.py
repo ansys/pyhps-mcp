@@ -53,7 +53,7 @@ def _fmt_evaluator(e) -> dict:
 def get_evaluators(
     ctx: Context,
     platform: Optional[str] = None,
-    limit: int = 50,
+    query_params: Optional[dict] = None,
 ) -> str:
     """List evaluators registered with the HPS Resource Management Service.
 
@@ -65,8 +65,9 @@ def get_evaluators(
         MCP request context (injected automatically).
     platform : str, optional
         Filter by platform (``"linux"`` or ``"windows"``).
-    limit : int, optional
-        Maximum number of evaluators to return. Default is ``50``.
+    query_params : dict, optional
+        Additional query parameters forwarded to ``RmsApi.get_evaluators()``.
+        Make sure to use offset and limit for pagination.
 
     Returns
     -------
@@ -80,7 +81,9 @@ def get_evaluators(
         return str(e)
 
     try:
-        params: dict = {"limit": limit}
+        params: dict = {}
+        if query_params:
+            params.update(query_params)
         if platform is not None:
             params["platform"] = platform
 

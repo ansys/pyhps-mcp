@@ -112,7 +112,8 @@ def get_task_definition_templates(
     ctx: Context,
     operation: str,
     name: Optional[str] = None,
-    limit: int = 50,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
     include_params: bool = False,
     templates: Optional[list[dict]] = None,
     template_ids: Optional[list[str]] = None,
@@ -130,7 +131,9 @@ def get_task_definition_templates(
     name : str, optional
         ``get`` only — filter by name (exact match).
     limit : int, optional
-        ``get`` only — max results. Default ``50``.
+        ``get`` only — max results.
+    offset : int, optional
+        ``get`` only — results offset for pagination.
     include_params : bool, optional
         ``get`` only — include execution_context / environment param details.
     templates : list[dict], optional
@@ -154,7 +157,11 @@ def get_task_definition_templates(
         jms_api = JmsApi(client)
 
         if operation == "get":
-            params: dict = {"limit": limit}
+            params: dict = {}
+            if limit is not None:
+                params["limit"] = limit
+            if offset is not None:
+                params["offset"] = offset
             if name is not None:
                 params["name"] = name
             result_templates = jms_api.get_task_definition_templates(**params)

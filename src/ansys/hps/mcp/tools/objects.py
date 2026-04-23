@@ -78,7 +78,8 @@ def get_objects(
     project_id: str,
     object_type: str,
     query_params: Optional[dict] = None,
-    limit: int = 50,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None,
 ) -> str:
     """Query HPS objects of any type within a project.
 
@@ -96,7 +97,9 @@ def get_objects(
         ``get_*`` method (e.g. ``{"name": "Job.0", "fields": "all"}``).
         See ``get_doc("Filtering and Sorting")`` for details.
     limit : int, optional
-        Maximum number of objects to return. Default is ``50``.
+        Maximum number of objects to return.
+    offset : int, optional
+        Number of objects to skip before starting to collect the result set.
 
     Returns
     -------
@@ -118,7 +121,10 @@ def get_objects(
         method = getattr(project_api, f"get_{object_type}")
 
         params = dict(query_params or {})
-        params["limit"] = limit
+        if limit is not None:
+            params["limit"] = limit
+        if offset is not None:
+            params["offset"] = offset
 
         objects = method(**params)
         return fmt_list(objects)

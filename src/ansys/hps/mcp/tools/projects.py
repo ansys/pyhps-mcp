@@ -56,7 +56,7 @@ def get_projects(
         aborted, timeout.  Sets ``fields`` to ``"all"`` automatically.
     query_params : dict, optional
         Arbitrary query parameters forwarded to ``JmsApi.get_projects()``.
-        Default ``limit`` is ``50`` if not specified.
+        By default there is no limit, make sure to use limit and offset for pagination.
 
     Returns
     -------
@@ -71,7 +71,7 @@ def get_projects(
         return str(e)
 
     try:
-        params: dict = {"limit": 50}
+        params: dict = {}
         if query_params:
             params.update(query_params)
 

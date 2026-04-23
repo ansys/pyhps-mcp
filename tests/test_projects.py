@@ -71,13 +71,3 @@ class TestGetProjectsQueryParams:
 
         call_kwargs = mock_jms_cls.return_value.get_projects.call_args[1]
         assert call_kwargs["fields"] == "all"
-
-    @patch("ansys.hps.mcp.tools.projects.JmsApi")
-    def test_default_limit_applied(self, mock_jms_cls, mock_ctx):
-        """Default limit of 50 is used when query_params omits it."""
-        mock_jms_cls.return_value.get_projects.return_value = []
-
-        get_projects(mock_ctx)
-
-        call_kwargs = mock_jms_cls.return_value.get_projects.call_args[1]
-        assert call_kwargs["limit"] == 50
