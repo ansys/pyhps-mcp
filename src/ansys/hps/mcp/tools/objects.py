@@ -40,7 +40,7 @@ from ansys.hps.mcp.tools._registry import (
     get_type_info,
     resolve_model_class,
 )
-from ansys.hps.mcp.tools._utils import fmt_list, get_client
+from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, fmt_list, get_client
 
 logger = get_logger(__name__)
 
@@ -50,19 +50,7 @@ def describe_object_type(object_type: str) -> str:
     """Describe the schema fields and available operations for an HPS object type.
 
     Call this before ``create_objects`` or ``update_objects`` to discover
-    valid field names and types for the given resource.
-
-    Parameters
-    ----------
-    object_type : str
-        Resource type name (e.g. ``"jobs"``, ``"task_definitions"``,
-        ``"files"``).  Pass an invalid name to see all valid types.
-
-    Returns
-    -------
-    str
-        JSON object with field descriptors, available CRUD operations,
-        and subtypes (for ``parameter_definitions``).
+    valid field names and types for the given resource. Pass an invalid name to see all valid types.
 
     """
     try:
@@ -83,34 +71,12 @@ def get_objects(
 ) -> str:
     """Query HPS objects of any type within a project.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    project_id : str
-        ID of the project to query within.
-    object_type : str
-        Resource type name (e.g. ``"jobs"``, ``"task_definitions"``).
-        Call ``describe_object_type`` to see valid values.
-    query_params : dict, optional
-        Additional filter/sort parameters passed to the underlying
-        ``get_*`` method (e.g. ``{"name": "Job.0", "fields": "all"}``).
-        See ``get_doc("Filtering and Sorting")`` for details.
-    limit : int, optional
-        Maximum number of objects to return.
-    offset : int, optional
-        Number of objects to skip before starting to collect the result set.
-
-    Returns
-    -------
-    str
-        JSON array of matching objects.
+    Pass ``query_params`` for filtering/sorting — see ``get_doc("Filtering and Sorting")``.
+    Use ``limit`` and ``offset`` for pagination.
 
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         info = get_type_info(object_type)
@@ -144,31 +110,13 @@ def create_objects(
 ) -> str:
     """Create one or more HPS objects within a project.
 
-    Call ``describe_object_type`` first to discover valid fields.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    project_id : str
-        ID of the project to create objects in.
-    object_type : str
-        Resource type name (e.g. ``"jobs"``, ``"files"``).
-    objects : list[dict]
-        List of objects to create. Each dict maps field names to values.
-        For ``parameter_definitions``, include a ``"type"`` field
-        (``"float"``, ``"int"``, ``"bool"``, or ``"string"``).
-
-    Returns
-    -------
-    str
-        JSON array of created objects (with server-assigned IDs).
+    Call ``describe_object_type`` first to discover valid fields. For
+    ``parameter_definitions``, include a ``"type"`` field (``"float"``,
+    ``"int"``, ``"bool"``, or ``"string"``).
 
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         info = get_type_info(object_type)
@@ -201,30 +149,11 @@ def update_objects(
 ) -> str:
     """Update one or more existing HPS objects within a project.
 
-    Each dict in ``objects`` must include an ``"id"`` field identifying
-    the object to update. Only provided fields are modified.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    project_id : str
-        ID of the project containing the objects.
-    object_type : str
-        Resource type name (e.g. ``"jobs"``, ``"tasks"``).
-    objects : list[dict]
-        List of partial objects with ``"id"`` and fields to update.
-
-    Returns
-    -------
-    str
-        JSON array of updated objects, or an error message.
+    Each dict in ``objects`` must include an ``"id"`` field. Only provided fields are modified.
 
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         info = get_type_info(object_type)
@@ -259,29 +188,9 @@ def delete_objects(
     object_type: str,
     object_ids: list[str],
 ) -> str:
-    """Delete one or more HPS objects from a project by their IDs.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    project_id : str
-        ID of the project containing the objects.
-    object_type : str
-        Resource type name (e.g. ``"jobs"``, ``"files"``).
-    object_ids : list[str]
-        List of object IDs to delete.
-
-    Returns
-    -------
-    str
-        Confirmation of deleted objects, or an error message.
-
-    """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    """Delete one or more HPS objects from a project by their IDs."""
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         info = get_type_info(object_type)

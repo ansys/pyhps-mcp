@@ -45,7 +45,7 @@ from ansys.hps.client.jms import (
 from fastmcp.server import Context
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import fmt, fmt_list, get_client
+from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, fmt, fmt_list, get_client
 
 logger = get_logger(__name__)
 
@@ -249,29 +249,13 @@ def get_task_definition_templates(
     query_params: Optional[dict] = None,
     include_params: bool = False,
 ) -> str:
-    """Manage task definition templates on the HPS server.
+    """List task definition templates on the HPS server.
 
     Use ``apply_task_definition_template`` to create a full project from a template.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    query_params : dict, optional
-        additional query parameters forwarded to ``JmsApi.get_task_definition_templates()``.  Make sure to use offset and limit for pagination.
-    include_params : bool, optional
-        include execution_context / environment param details.
-
-    Returns
-    -------
-    str
-        JSON result appropriate to the operation.
-
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         jms_api = JmsApi(client)
@@ -622,36 +606,9 @@ async def apply_task_definition_template(
     - **Input files**: Local paths for any required template files.
       Leave blank to upload later via the HPS UI.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    template_id : str
-        ID of the template (from ``get_task_definition_templates``).
-    project_name : str
-        Name for the new project.
-    software_version : str, optional
-        Software version to use (e.g. ``"2024 R2"``).  If not given,
-        the first version from the template is used.
-    num_cores : int, optional
-        Number of CPU cores. Default is ``1``.
-    max_execution_time : float, optional
-        Maximum execution time in seconds. Default is ``3600``.
-    num_jobs : int, optional
-        Number of jobs to create with ``eval_status="pending"``.
-        Default is ``0`` (no jobs).
-
-    Returns
-    -------
-    str
-        Summary of created resources, or an abort message if the user
-        cancelled.
-
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         return await _TemplateApplicator(
@@ -673,28 +630,9 @@ def create_task_definition_templates(
     ctx: Context,
     templates: list[dict],
 ) -> str:
-    """Create one or more task definition templates on the HPS server.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    templates : list[dict]
-        List of template objects to create.  Each dict may include
-        ``name``, ``version``, ``description``, ``software_requirements``,
-        ``execution_command``, ``use_execution_script``, ``input_files``,
-        ``output_files``, ``execution_context``, and ``environment``.
-
-    Returns
-    -------
-    str
-        JSON array of created templates with their assigned IDs.
-
-    """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    """Create one or more task definition templates on the HPS server."""
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         jms_api = JmsApi(client)
@@ -714,24 +652,11 @@ def update_task_definition_templates(
 ) -> str:
     """Update one or more existing task definition templates on the HPS server.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    templates : list[dict]
-        List of partial template objects to update.  Each dict must
-        include an ``id`` field plus any fields to modify.
-
-    Returns
-    -------
-    str
-        JSON array of updated templates.
+    Each dict must include an ``id`` field plus any fields to modify.
 
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         jms_api = JmsApi(client)
@@ -749,25 +674,9 @@ def delete_task_definition_templates(
     ctx: Context,
     template_ids: list[str],
 ) -> str:
-    """Delete one or more task definition templates from the HPS server.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    template_ids : list[str]
-        IDs of the templates to delete.
-
-    Returns
-    -------
-    str
-        Confirmation message.
-
-    """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    """Delete one or more task definition templates from the HPS server."""
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         jms_api = JmsApi(client)
@@ -787,27 +696,9 @@ def copy_task_definition_templates(
     template_ids: list[str],
     wait: bool = True,
 ) -> str:
-    """Copy one or more task definition templates on the HPS server.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    template_ids : list[str]
-        IDs of the templates to copy.
-    wait : bool, optional
-        Wait for the copy operation to complete. Default is ``True``.
-
-    Returns
-    -------
-    str
-        IDs of the newly created template copies.
-
-    """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    """Copy one or more task definition templates on the HPS server."""
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         jms_api = JmsApi(client)

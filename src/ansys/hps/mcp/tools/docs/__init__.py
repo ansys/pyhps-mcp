@@ -59,5 +59,5 @@ __all__ = [
     "OBJECT_TYPES_TEXT",
     "PYTHON_API_TEXT",
     "QUICKSTART_TEXT",
-    "TEMPLATES_TEXT",
+    "TASK_DEF_TEMPLATES_TEXT",
 ]

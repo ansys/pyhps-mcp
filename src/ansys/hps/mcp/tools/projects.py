@@ -28,7 +28,7 @@ from ansys.hps.client import JmsApi
 from fastmcp.server import Context
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import EVAL_STATUS_VALUES, fmt_list, get_client
+from ansys.hps.mcp.tools._utils import EVAL_STATUS_VALUES, CLIENT_NOT_CONNECTED, fmt_list, get_client
 
 logger = get_logger(__name__)
 
@@ -46,29 +46,9 @@ def get_projects(
     and filter operators like ``name.icontains``, ``creation_time.gt``, etc.
     See ``get_doc("Filtering and Sorting")`` for the full syntax.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    eval_status : str, optional
-        Only return projects that have at least one job in this eval status.
-        Valid values: inactive, pending, prolog, running, evaluated, failed,
-        aborted, timeout.  Sets ``fields`` to ``"all"`` automatically.
-    query_params : dict, optional
-        Arbitrary query parameters forwarded to ``JmsApi.get_projects()``.
-        By default there is no limit, make sure to use limit and offset for pagination.
-
-    Returns
-    -------
-    str
-        JSON array of matching projects (includes statistics when filtering
-        by eval_status).
-
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         params: dict = {}
@@ -106,26 +86,11 @@ def delete_projects(
 ) -> str:
     """Delete one or more HPS projects by ID.
 
-    Deleting a project removes **all** of its children (jobs, tasks, files,
-    definitions).
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    project_ids : list[str]
-        List of project IDs to delete.
-
-    Returns
-    -------
-    str
-        Summary of deleted projects, or an error message.
+    Deleting a project removes **all** of its children (jobs, tasks, files, definitions).
 
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     if not project_ids:
         return "No project IDs provided."

@@ -29,7 +29,7 @@ from fastmcp.server import Context
 import requests
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import get_client
+from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
 
 logger = get_logger(__name__)
 
@@ -41,21 +41,9 @@ def get_hps_status(ctx: Context) -> str:
     Queries JMS, RMS, Data Transfer, and Keycloak and returns version
     information, readiness flags, and resource counts.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-
-    Returns
-    -------
-    str
-        Status report for each HPS service.
-
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     lines = [f"HPS server: {client.url}", f"Connected as: {client.username}", ""]
 

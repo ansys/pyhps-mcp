@@ -33,13 +33,7 @@ from ansys.hps.mcp.tools.docs import DOCS
 def list_docs() -> str:
     """List the available HPS documentation topics.
 
-    Returns the names that can be passed to ``get_doc`` to retrieve
-    the full guide text.
-
-    Returns
-    -------
-    str
-        Newline-separated list of document names.
+    Returns the names that can be passed to ``get_doc`` to retrieve the full guide text.
 
     """
     return "\n".join(f"- {name}" for name in DOCS)
@@ -51,16 +45,6 @@ def get_doc(name: str) -> str:
 
     Use ``list_docs`` first to see available topics, then call this
     tool with the exact name to get the full guide.
-
-    Parameters
-    ----------
-    name : str
-        Document name (as returned by ``list_docs``).
-
-    Returns
-    -------
-    str
-        The full documentation text, or an error listing valid names.
 
     """
     doc = DOCS.get(name)
