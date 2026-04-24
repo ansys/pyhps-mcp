@@ -19,13 +19,17 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""Tests for get_projects query_params pass-through."""
+"""Tests for task definition template tools."""
 
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ansys.hps.mcp.tools.task_definition_templates import get_task_definition_templates
+from ansys.hps.mcp.tools.task_definition_templates import (
+    _merge,
+    get_task_definition_templates,
+)
 
 
 @pytest.fixture()
@@ -36,10 +40,91 @@ def mock_ctx():
     return ctx
 
 
-class TestGetTaskDefinitionTemplates:
-    """Verify that query_params are forwarded to JmsApi.get_projects."""
+class TestMerge:
+    """Unit tests for the _merge() helper."""
 
-    @patch("ansys.hps.mcp.tools.templates.JmsApi")
+    def test_normal_defaults_included(self):
+        """Parameters with plain default values are included."""
+
+        class Param:
+            def __init__(self, default):
+                self.default = default
+
+        raw = {"mode": Param("solution"), "double_precision": Param(True)}
+        result = _merge(raw, None)
+        assert result == {"mode": "solution", "double_precision": True}
+
+    def test_none_default_included(self):
+        """None is a valid default and must not be dropped."""
+
+        class Param:
+            def __init__(self, default):
+                self.default = default
+
+        raw = {"additional_args": Param(None)}
+        result = _merge(raw, None)
+        assert "additional_args" in result
+        assert result["additional_args"] is None
+
+    def test_marshmallow_missing_skipped(self):
+        """Parameters whose default is marshmallow.missing are excluded."""
+        from marshmallow import missing
+
+        class Param:
+            def __init__(self, default):
+                self.default = default
+
+        raw = {"mode": Param("solution"), "unset": Param(missing)}
+        result = _merge(raw, None)
+        assert "mode" in result
+        assert "unset" not in result
+
+    def test_overrides_win(self):
+        """Caller overrides take precedence over template defaults."""
+
+        class Param:
+            def __init__(self, default):
+                self.default = default
+
+        raw = {"mode": Param("solution"), "dimension": Param("3d")}
+        result = _merge(raw, {"mode": "meshing"})
+        assert result["mode"] == "meshing"
+        assert result["dimension"] == "3d"
+
+    def test_dict_params(self):
+        """Dict-style params (as returned by JSON loading) are handled."""
+        raw = {"mode": {"default": "solution"}, "additional_args": {"default": None}}
+        result = _merge(raw, None)
+        assert result["mode"] == "solution"
+        assert result["additional_args"] is None
+
+    def test_empty_raw(self):
+        """Empty / missing raw returns an empty dict."""
+        assert _merge(None, None) == {}
+        assert _merge({}, None) == {}
+
+    def test_result_is_json_serializable(self):
+        """Merged result must always be JSON-serializable (no marshmallow sentinels)."""
+        from marshmallow import missing
+
+        class Param:
+            def __init__(self, default):
+                self.default = default
+
+        raw = {
+            "mode": Param("solution"),
+            "flag": Param(True),
+            "none_val": Param(None),
+            "unset": Param(missing),
+        }
+        result = _merge(raw, None)
+        json.dumps(result)  # must not raise
+
+
+class TestGetTaskDefinitionTemplates:
+    """Verify that query_params are forwarded to JmsApi.get_task_definition_templates."""
+
+    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
     def test_query_params_forwarded(self, mock_jms_cls, mock_ctx):
         """Arbitrary query_params are merged into the API call."""
         mock_jms_cls.return_value.get_task_definition_templates.return_value = []
@@ -59,3 +144,48 @@ class TestGetTaskDefinitionTemplates:
         assert call_kwargs["sort"] == "-creation_time"
         assert call_kwargs["limit"] == 10
         assert call_kwargs["active"] is True
+
+
+class TestApplyTaskDefinitionTemplateReview:
+    """Verify the confirmed=False review output includes pre-filled defaults."""
+
+    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
+    def test_review_includes_pre_filled_execution_context(self, mock_jms_cls, mock_ctx):
+        """The review payload exposes pre_filled_execution_context from template defaults."""
+        from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
+
+        class FakeParam:
+            def __init__(self, default):
+                self.default = default
+
+        fake_template = MagicMock()
+        fake_template.id = "tmpl-1"
+        fake_template.name = "Ansys Fluent"
+        fake_template.version = "0.1"
+        fake_template.software_requirements = []
+        fake_template.description = ""
+        fake_template.use_execution_script = True
+        fake_template.input_files = []
+        fake_template.output_files = []
+        fake_template.execution_context = {
+            "mode": FakeParam("solution"),
+            "double_precision": FakeParam(True),
+        }
+        fake_template.environment = {}
+
+        mock_jms_cls.return_value.get_task_definition_templates.return_value = [fake_template]
+
+        result = apply_task_definition_template(
+            mock_ctx,
+            template_id="tmpl-1",
+            project_name="Test",
+            confirmed=False,
+        )
+
+        payload = json.loads(result)
+        assert payload["status"] == "review_required"
+        assert "pre_filled_execution_context" in payload
+        pre = payload["pre_filled_execution_context"]
+        assert pre["mode"] == "solution"
+        assert pre["double_precision"] is True
+

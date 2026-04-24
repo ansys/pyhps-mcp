@@ -25,6 +25,8 @@ import json
 from pathlib import PurePath
 from typing import Optional
 
+from marshmallow import missing as _MISSING
+
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import JmsApi
 from ansys.hps.client.jms import (
@@ -60,9 +62,35 @@ def _fmt_param(v) -> dict:
 
 def _fmt_param_group(raw) -> Optional[dict]:
     """Format a template's execution_context or environment into a params dict."""
-    if not raw or str(raw) == "<marshmallow.missing>":
+    if not raw or raw is _MISSING:
         return None
     return {k: _fmt_param(v) for k, v in raw.items()}
+
+
+def _merge(template_raw, overrides: Optional[dict]) -> dict:
+    """Merge template parameter defaults with caller overrides.
+
+    Extracts the ``default`` value from each template parameter (whether it is
+    an attribute-bearing object or a plain dict) and skips any parameter whose
+    default is the ``marshmallow.missing`` sentinel to avoid serialization
+    errors.  Caller *overrides* take precedence over template defaults.
+    """
+    merged = {}
+    if template_raw and template_raw is not _MISSING:
+        for k, v in template_raw.items():
+            if hasattr(v, "default"):
+                default_val = v.default
+            elif isinstance(v, dict):
+                default_val = v.get("default")
+            else:
+                default_val = v
+            # Skip marshmallow.missing sentinel — the param has no defined default
+            if default_val is _MISSING:
+                continue
+            merged[k] = default_val
+    if overrides:
+        merged.update(overrides)
+    return merged
 
 
 def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
@@ -72,10 +100,10 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
     d = {"id": t.id, "name": t.name, "version": t.version}
     if sw:
         d["software_requirements"] = sw
-    if t.description and str(t.description) != "<marshmallow.missing>":
+    if t.description and t.description is not _MISSING:
         d["description"] = t.description
     d["use_execution_script"] = bool(
-        t.use_execution_script and str(t.use_execution_script) != "<marshmallow.missing>"
+        t.use_execution_script and t.use_execution_script is not _MISSING
     )
 
     input_files = [
@@ -261,26 +289,28 @@ def apply_task_definition_template(
         # Gate: on first call return available params for user review
         if not confirmed:
             review = _fmt_task_definition_template(template, include_params=True)
-            return json.dumps(
-                {
-                    "status": "review_required",
-                    "template": review,
-                    "instruction": (
-                        "1. If the template has 'input_files', tell the user which files are needed "
-                        "and ask: do you want to provide local file paths now, or upload them later via the HPS UI? "
-                        "WAIT for the user's answer. Do NOT invent or assume any file paths. "
-                        "2. Present execution_context_params and environment_params and ask which "
-                        "values they want to override. "
-                        "3. Call apply_task_definition_template again with confirmed=True, any chosen "
-                        "overrides, and — only if the user explicitly provided paths — "
-                        'input_files=[{"name":"<name>","src":"<local_path>"},...]. '
-                        "The evaluation_path is deduced from the filename of src if not provided. "
-                        "If the user chose to upload later, omit input_files entirely."
-                    ),
-                },
-                indent=2,
-                default=str,
+            pre_filled_execution_context = _merge(template.execution_context, None)
+            pre_filled_environment = _merge(template.environment, None)
+            review_payload: dict = {"status": "review_required", "template": review}
+            if pre_filled_execution_context:
+                review_payload["pre_filled_execution_context"] = pre_filled_execution_context
+            if pre_filled_environment:
+                review_payload["pre_filled_environment"] = pre_filled_environment
+            review_payload["instruction"] = (
+                "1. If the template has 'input_files', tell the user which files are needed "
+                "and ask: do you want to provide local file paths now, or upload them later via the HPS UI? "
+                "WAIT for the user's answer. Do NOT invent or assume any file paths. "
+                "2. Show the user 'pre_filled_execution_context' and 'pre_filled_environment' — "
+                "these DEFAULT values WILL be applied unless explicitly overridden. "
+                "Ask only whether the user wants to change any of them. "
+                "3. Call apply_task_definition_template again with confirmed=True. "
+                "Pass only the keys the user wants to change in execution_context / environment; "
+                "all other keys will use the pre-filled defaults shown above. "
+                "Only include input_files if the user explicitly provided local paths. "
+                'Format: input_files=[{"name":"<name>","src":"<local_path>"},...]. '
+                "If the user chose to upload later, omit input_files entirely."
             )
+            return json.dumps(review_payload, indent=2, default=str)
 
         # Resolve software version
         sw_name = None
@@ -301,7 +331,7 @@ def apply_task_definition_template(
         exec_script_file = None
         use_exec_script = bool(
             template.use_execution_script
-            and str(template.use_execution_script) != "<marshmallow.missing>"
+            and template.use_execution_script is not _MISSING
         )
         if use_exec_script:
             try:
@@ -366,19 +396,6 @@ def apply_task_definition_template(
         output_file_ids = [file_ids[n] for n in file_ids if n in template_output_names]
 
         # 5. Merge template defaults with caller overrides for environment and execution_context
-        def _merge(template_raw, overrides: Optional[dict]) -> dict:
-            merged = {}
-            if template_raw and str(template_raw) != "<marshmallow.missing>":
-                for k, v in template_raw.items():
-                    merged[k] = (
-                        v.default
-                        if hasattr(v, "default")
-                        else (v.get("default") if isinstance(v, dict) else v)
-                    )
-            if overrides:
-                merged.update(overrides)
-            return merged
-
         merged_environment = _merge(template.environment, environment)
         merged_execution_context = _merge(template.execution_context, execution_context)
 
@@ -401,7 +418,7 @@ def apply_task_definition_template(
             td_kwargs["execution_script_id"] = exec_script_file.id
         elif (
             template.execution_command
-            and str(template.execution_command) != "<marshmallow.missing>"
+            and template.execution_command is not _MISSING
         ):
             td_kwargs["execution_command"] = template.execution_command
 
