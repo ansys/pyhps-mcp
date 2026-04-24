@@ -168,32 +168,43 @@ class TestBuildElicitModel:
         assert m.double_precision is True
 
     def test_enum_field_from_value_list(self):
-        """Params with value_list produce Literal enum fields."""
-        from typing import Literal, get_args
-
+        """Params with value_list include choices in the description instead of using Literal."""
         raw = {
             "mode": {
                 "default": "solution",
                 "type": "string",
+                "description": "Solver mode.",
                 "value_list": ["solution", "meshing"],
             }
         }
         M = _build_elicit_model(raw)
         assert M is not None
-        schema = M.model_json_schema()
-        assert schema["properties"]["mode"]["enum"] == ["solution", "meshing"]
+        # Type is plain str (not Literal) so elicitation schema validation passes
+        assert M.model_fields["mode"].annotation is str
+        # Choices are embedded in the description
+        assert "solution" in M.model_fields["mode"].description
+        assert "meshing" in M.model_fields["mode"].description
 
-    def test_none_default_becomes_optional_str(self):
-        """Params with None default become Optional[str] fields."""
+    def test_none_default_becomes_empty_str(self):
+        """Params with None default become plain str fields with empty-string default.
+
+        Optional/anyOf types are rejected by MCP elicitation schema validation, so
+        null-defaulted params use str with default="" instead.
+        """
+        from mcp.server.elicitation import _validate_elicitation_schema
+
         raw = {"additional_args": {"default": None, "type": "string"}}
         M = _build_elicit_model(raw)
         assert M is not None
         m = M()
-        assert m.additional_args is None
+        assert m.additional_args == ""
+        # Must pass MCP elicitation schema validation (no anyOf/nullable)
+        _validate_elicitation_schema(M)
 
-    def test_marshmallow_missing_default_omitted(self):
-        """Params whose default is marshmallow.missing are excluded from the model."""
+    def test_marshmallow_missing_default_becomes_empty_str(self):
+        """Params whose default is marshmallow.missing become str fields with empty-string default."""
         from marshmallow import missing
+        from mcp.server.elicitation import _validate_elicitation_schema
 
         class Param:
             def __init__(self, default):
@@ -203,7 +214,10 @@ class TestBuildElicitModel:
         M = _build_elicit_model(raw)
         assert M is not None
         assert "mode" in M.model_fields
-        assert "unset" not in M.model_fields
+        assert "unset" in M.model_fields
+        assert M().unset == ""
+        # Both must pass MCP elicitation schema validation
+        _validate_elicitation_schema(M)
 
     def test_empty_raw_returns_none(self):
         """Empty or missing raw returns None."""

@@ -23,7 +23,7 @@
 
 import json
 from pathlib import PurePath
-from typing import Any, Literal, Optional
+from typing import Any, Optional
 
 from marshmallow import missing as _MISSING
 from pydantic import Field, create_model
@@ -117,9 +117,16 @@ def _get_param_attr(v, attr: str) -> Any:
 def _build_elicit_model(template_raw) -> Optional[type]:
     """Build a dynamic Pydantic model for ``ctx.elicit()`` from template execution_context/environment params.
 
-    Each field is typed according to its template metadata (bool, int, float, Literal enum,
-    or str) and pre-populated with the template's default value.  Fields with ``None``
-    defaults become optional strings so the elicitation form can leave them blank.
+    MCP elicitation only supports flat primitive types (str, int, float, bool) — no
+    Optional/anyOf or complex types.  The rules applied here are:
+
+    - Params with a non-null default use their natural type (bool/int/float/str) and
+      the default is pre-filled.
+    - Params with a null default OR no defined default (marshmallow.missing) use ``str``
+      with an empty-string default so the field renders as a blank text input.
+    - When a ``value_list`` is present, the valid choices are appended to the description
+      so the user knows what values are accepted (Literal types are not used because
+      they are not supported by elicitation schema validation).
 
     Returns ``None`` when there are no params to collect.
     """
@@ -132,21 +139,18 @@ def _build_elicit_model(template_raw) -> Optional[type]:
         description = _get_param_attr(v, "description") or ""
         value_list = _get_param_attr(v, "value_list")
 
-        # Extract default — skip parameters that have no defined default (marshmallow.missing)
+        # Extract default; _MISSING and None both produce a blank str field.
         if hasattr(v, "default"):
-            if v.default is _MISSING:
-                continue
-            default_val = v.default
+            default_val = None if v.default is _MISSING else v.default
         elif isinstance(v, dict):
             default_val = v.get("default")
         else:
             default_val = None
 
-        # Determine Python type — Literal enum takes priority over scalar type
-        if value_list:
-            field_type: Any = Literal[tuple(value_list)]
-        elif type_str == "bool" or isinstance(default_val, bool):
-            field_type = bool
+        # Determine Python type from metadata or the default value.
+        # Do NOT use Literal — it is rejected by MCP elicitation schema validation.
+        if type_str == "bool" or isinstance(default_val, bool):
+            field_type: Any = bool
         elif type_str == "int" or (
             isinstance(default_val, int) and not isinstance(default_val, bool)
         ):
@@ -156,12 +160,18 @@ def _build_elicit_model(template_raw) -> Optional[type]:
         else:
             field_type = str
 
+        # Append valid choices to the description so the user sees them in the form.
+        if value_list:
+            choices_hint = f"Valid values: {', '.join(str(c) for c in value_list)}."
+            description = f"{description} {choices_hint}".strip() if description else choices_hint
+
         fkw: dict[str, Any] = {}
         if description:
             fkw["description"] = description
 
         if default_val is None:
-            fields[k] = (Optional[str], Field(default=None, **fkw))
+            # Use empty string so the field renders as a blank (non-nullable) text input.
+            fields[k] = (str, Field(default="", **fkw))
         else:
             fields[k] = (field_type, Field(default=default_val, **fkw))
 
