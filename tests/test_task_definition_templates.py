@@ -22,11 +22,13 @@
 """Tests for task definition template tools."""
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from ansys.hps.mcp.tools.task_definition_templates import (
+    _build_elicit_model,
+    _build_files_model,
     _merge,
     get_task_definition_templates,
 )
@@ -146,12 +148,103 @@ class TestGetTaskDefinitionTemplates:
         assert call_kwargs["active"] is True
 
 
-class TestApplyTaskDefinitionTemplateReview:
-    """Verify the confirmed=False review output includes pre-filled defaults."""
+class TestBuildElicitModel:
+    """Tests for _build_elicit_model."""
+
+    def test_string_field_with_default(self):
+        """String params produce str fields with the correct default."""
+        raw = {"mode": {"default": "solution", "type": "string", "description": "Solver mode"}}
+        M = _build_elicit_model(raw)
+        assert M is not None
+        m = M()
+        assert m.mode == "solution"
+
+    def test_bool_field(self):
+        """Bool params produce bool fields."""
+        raw = {"double_precision": {"default": True, "type": "bool"}}
+        M = _build_elicit_model(raw)
+        assert M is not None
+        m = M()
+        assert m.double_precision is True
+
+    def test_enum_field_from_value_list(self):
+        """Params with value_list produce Literal enum fields."""
+        from typing import Literal, get_args
+
+        raw = {
+            "mode": {
+                "default": "solution",
+                "type": "string",
+                "value_list": ["solution", "meshing"],
+            }
+        }
+        M = _build_elicit_model(raw)
+        assert M is not None
+        schema = M.model_json_schema()
+        assert schema["properties"]["mode"]["enum"] == ["solution", "meshing"]
+
+    def test_none_default_becomes_optional_str(self):
+        """Params with None default become Optional[str] fields."""
+        raw = {"additional_args": {"default": None, "type": "string"}}
+        M = _build_elicit_model(raw)
+        assert M is not None
+        m = M()
+        assert m.additional_args is None
+
+    def test_marshmallow_missing_default_omitted(self):
+        """Params whose default is marshmallow.missing are excluded from the model."""
+        from marshmallow import missing
+
+        class Param:
+            def __init__(self, default):
+                self.default = default
+
+        raw = {"mode": Param("solution"), "unset": Param(missing)}
+        M = _build_elicit_model(raw)
+        assert M is not None
+        assert "mode" in M.model_fields
+        assert "unset" not in M.model_fields
+
+    def test_empty_raw_returns_none(self):
+        """Empty or missing raw returns None."""
+        assert _build_elicit_model(None) is None
+        assert _build_elicit_model({}) is None
+
+    def test_model_json_serializable(self):
+        """Default-filled model instance must be JSON-serialisable."""
+        raw = {
+            "mode": {"default": "solution", "type": "string"},
+            "dp": {"default": True, "type": "bool"},
+            "cores": {"default": 4, "type": "int"},
+        }
+        M = _build_elicit_model(raw)
+        assert M is not None
+        json.dumps(M().model_dump())  # must not raise
+
+
+class TestBuildFilesModel:
+    """Tests for _build_files_model."""
+
+    def test_creates_str_fields_for_each_file(self):
+        """Each required file produces a str field defaulting to empty string."""
+        f1 = MagicMock()
+        f1.name = "input"
+        f1.evaluation_path = "sim.cas"
+        M = _build_files_model([f1])
+        assert M is not None
+        m = M()
+        assert m.input == ""
+
+    def test_empty_list_returns_none(self):
+        assert _build_files_model([]) is None
+
+
+class TestApplyTaskDefinitionTemplateElicitation:
+    """Verify the elicitation flow in apply_task_definition_template."""
 
     @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
-    def test_review_includes_pre_filled_execution_context(self, mock_jms_cls, mock_ctx):
-        """The review payload exposes pre_filled_execution_context from template defaults."""
+    async def test_cancel_aborts_project_creation(self, mock_jms_cls, mock_ctx):
+        """Cancelling the first elicitation aborts without creating a project."""
         from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
 
         class FakeParam:
@@ -159,33 +252,73 @@ class TestApplyTaskDefinitionTemplateReview:
                 self.default = default
 
         fake_template = MagicMock()
-        fake_template.id = "tmpl-1"
         fake_template.name = "Ansys Fluent"
-        fake_template.version = "0.1"
         fake_template.software_requirements = []
-        fake_template.description = ""
-        fake_template.use_execution_script = True
         fake_template.input_files = []
         fake_template.output_files = []
-        fake_template.execution_context = {
-            "mode": FakeParam("solution"),
-            "double_precision": FakeParam(True),
-        }
+        fake_template.execution_context = {"mode": FakeParam("solution")}
         fake_template.environment = {}
 
         mock_jms_cls.return_value.get_task_definition_templates.return_value = [fake_template]
 
-        result = apply_task_definition_template(
-            mock_ctx,
-            template_id="tmpl-1",
-            project_name="Test",
-            confirmed=False,
-        )
+        # Simulate user cancelling the execution context elicitation
+        mock_ctx.elicit = AsyncMock(return_value=MagicMock(action="cancel"))
 
-        payload = json.loads(result)
-        assert payload["status"] == "review_required"
-        assert "pre_filled_execution_context" in payload
-        pre = payload["pre_filled_execution_context"]
-        assert pre["mode"] == "solution"
-        assert pre["double_precision"] is True
+        result = await apply_task_definition_template(mock_ctx, "tmpl-1", "My Project")
+
+        assert "cancelled" in result.lower()
+        mock_jms_cls.return_value.create_project.assert_not_called()
+
+    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
+    async def test_accept_uses_elicited_values(self, mock_jms_cls, mock_ctx):
+        """Accepting the elicitation uses the returned values for the task definition."""
+        from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
+
+        class FakeParam:
+            def __init__(self, default):
+                self.default = default
+
+        fake_template = MagicMock()
+        fake_template.name = "Ansys Fluent"
+        fake_template.software_requirements = []
+        fake_template.input_files = []
+        fake_template.output_files = []
+        fake_template.execution_context = {"mode": FakeParam("solution")}
+        fake_template.environment = {}
+
+        mock_jms_cls.return_value.get_task_definition_templates.return_value = [fake_template]
+
+        # Simulate user accepting with a changed mode value
+        elicited_data = MagicMock()
+        elicited_data.model_dump.return_value = {"mode": "meshing"}
+        mock_ctx.elicit = AsyncMock(return_value=MagicMock(action="accept", data=elicited_data))
+
+        mock_project = MagicMock()
+        mock_project.id = "proj-1"
+        mock_project.name = "My Project"
+        mock_jms_cls.return_value.create_project.return_value = mock_project
+
+        mock_task_def = MagicMock()
+        mock_task_def.id = "td-1"
+        mock_task_def.name = "Ansys Fluent"
+
+        mock_job_def = MagicMock()
+        mock_job_def.id = "jd-1"
+        mock_job_def.name = "My Project - JobDef"
+
+        mock_project_api = MagicMock()
+        mock_project_api.create_files.return_value = []
+        mock_project_api.create_task_definitions.return_value = [mock_task_def]
+        mock_project_api.create_job_definitions.return_value = [mock_job_def]
+
+        with patch(
+            "ansys.hps.mcp.tools.task_definition_templates.ProjectApi",
+            return_value=mock_project_api,
+        ):
+            result = await apply_task_definition_template(mock_ctx, "tmpl-1", "My Project")
+
+        assert "Project created" in result
+        td_call = mock_project_api.create_task_definitions.call_args[0][0][0]
+        assert td_call.execution_context == {"mode": "meshing"}
+
 

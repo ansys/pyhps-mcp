@@ -23,9 +23,10 @@
 
 import json
 from pathlib import PurePath
-from typing import Optional
+from typing import Any, Literal, Optional
 
 from marshmallow import missing as _MISSING
+from pydantic import Field, create_model
 
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import JmsApi
@@ -91,6 +92,93 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
     if overrides:
         merged.update(overrides)
     return merged
+
+
+def _get_param_attr(v, attr: str) -> Any:
+    """Get a named attribute from a param object or dict, returning None for missing sentinels."""
+    if hasattr(v, attr):
+        val = getattr(v, attr)
+        return None if val is _MISSING else val
+    if isinstance(v, dict):
+        return v.get(attr)
+    return None
+
+
+def _build_elicit_model(template_raw) -> Optional[type]:
+    """Build a dynamic Pydantic model for ``ctx.elicit()`` from template execution_context/environment params.
+
+    Each field is typed according to its template metadata (bool, int, float, Literal enum,
+    or str) and pre-populated with the template's default value.  Fields with ``None``
+    defaults become optional strings so the elicitation form can leave them blank.
+
+    Returns ``None`` when there are no params to collect.
+    """
+    if not template_raw or template_raw is _MISSING:
+        return None
+
+    fields: dict[str, Any] = {}
+    for k, v in template_raw.items():
+        type_str = _get_param_attr(v, "type")
+        description = _get_param_attr(v, "description") or ""
+        value_list = _get_param_attr(v, "value_list")
+
+        # Extract default — skip parameters that have no defined default (marshmallow.missing)
+        if hasattr(v, "default"):
+            if v.default is _MISSING:
+                continue
+            default_val = v.default
+        elif isinstance(v, dict):
+            default_val = v.get("default")
+        else:
+            default_val = None
+
+        # Determine Python type — Literal enum takes priority over scalar type
+        if value_list:
+            field_type: Any = Literal[tuple(value_list)]
+        elif type_str == "bool" or isinstance(default_val, bool):
+            field_type = bool
+        elif type_str == "int" or (
+            isinstance(default_val, int) and not isinstance(default_val, bool)
+        ):
+            field_type = int
+        elif type_str == "float" or isinstance(default_val, float):
+            field_type = float
+        else:
+            field_type = str
+
+        fkw: dict[str, Any] = {}
+        if description:
+            fkw["description"] = description
+
+        if default_val is None:
+            fields[k] = (Optional[str], Field(default=None, **fkw))
+        else:
+            fields[k] = (field_type, Field(default=default_val, **fkw))
+
+    if not fields:
+        return None
+    return create_model("ExecutionContextParams", **fields)
+
+
+def _build_files_model(input_files: list) -> Optional[type]:
+    """Build a dynamic Pydantic model for eliciting local paths for required input files.
+
+    Each required file becomes an optional ``str`` field (empty string = upload later).
+    Returns ``None`` when there are no required files.
+    """
+    fields: dict[str, Any] = {}
+    for f in input_files:
+        name = f.name
+        ep = getattr(f, "evaluation_path", None) or name
+        desc = f"Local path for '{name}'"
+        if ep and ep != name:
+            desc += f" (evaluator filename: {ep})"
+        desc += " — leave blank to upload later via the HPS UI"
+        fields[name] = (str, Field(default="", description=desc))
+
+    if not fields:
+        return None
+    return create_model("InputFiles", **fields)
 
 
 def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
@@ -182,9 +270,8 @@ def get_task_definition_templates(
                 "next_step": (
                     "To create a project from a template call: "
                     "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
-                    "NOTE: apply_task_definition_template does NOT accept include_params — "
-                    "call task_definition_templates(operation='get', include_params=True) first if you need "
-                    "to inspect available execution_context / environment overrides."
+                    "The tool will interactively ask for execution parameters, environment variables, "
+                    "and input file paths — all pre-filled with template defaults."
                 ),
             },
             indent=2,
@@ -194,40 +281,298 @@ def get_task_definition_templates(
         logger.error("get_task_definition_templates failed: %s", e)
         return f"Error: {e}"
 
+class _TemplateApplicator:
+    """Orchestrates creating an HPS project from a task definition template.
+
+    Each logical step of the workflow lives in its own method, making the
+    overall flow in :meth:`run` easy to follow at a glance.
+    """
+
+    def __init__(
+        self,
+        client,
+        project_name: str,
+        software_version: Optional[str],
+        num_cores: int,
+        max_execution_time: float,
+        num_jobs: int,
+    ) -> None:
+        self._client = client
+        self._project_name = project_name
+        self._software_version = software_version
+        self._num_cores = num_cores
+        self._max_execution_time = max_execution_time
+        self._num_jobs = num_jobs
+        self._jms_api = JmsApi(client)
+        # Populated during run()
+        self._template = None
+        self._execution_context: dict = {}
+        self._environment: dict = {}
+        self._elicited_files: list[dict] = []
+        self._sw_name: Optional[str] = None
+        self._sw_version: Optional[str] = None
+
+    # ------------------------------------------------------------------
+    # Public entry point
+    # ------------------------------------------------------------------
+
+    async def run(self, ctx: Context, template_id: str) -> str:
+        """Execute the full workflow and return a human-readable summary."""
+        result = self._fetch_template(template_id)
+        if isinstance(result, str):
+            return result  # error message
+
+        if not await self._elicit_execution_context(ctx):
+            return "Project creation cancelled."
+        if not await self._elicit_environment(ctx):
+            return "Project creation cancelled."
+        if not await self._elicit_input_files(ctx):
+            return "Project creation cancelled."
+
+        self._resolve_software_version()
+
+        project = self._create_project()
+        project_api = ProjectApi(self._client, project.id)
+        exec_script_file = self._copy_execution_script(project_api)
+        created_files, input_file_ids, output_file_ids = self._create_files(project_api)
+        task_def = self._create_task_definition(
+            project_api, exec_script_file, input_file_ids, output_file_ids
+        )
+        job_def = self._create_job_definition(project_api, task_def)
+        created_jobs = self._create_jobs(project_api, job_def)
+
+        return self._build_summary(
+            project, task_def, job_def, created_files, exec_script_file, created_jobs
+        )
+
+    # ------------------------------------------------------------------
+    # Step 1 — fetch template
+    # ------------------------------------------------------------------
+
+    def _fetch_template(self, template_id: str):
+        templates = self._jms_api.get_task_definition_templates(query_params={"id": template_id})
+        if not templates:
+            return f"Template not found: {template_id}"
+        self._template = templates[0]
+
+    # ------------------------------------------------------------------
+    # Steps 2-4 — interactive elicitation
+    # ------------------------------------------------------------------
+
+    async def _elicit_execution_context(self, ctx: Context) -> bool:
+        """Elicit execution context params; returns False if the user cancels."""
+        self._execution_context = _merge(self._template.execution_context, None)
+        model = _build_elicit_model(self._template.execution_context)
+        if model is None:
+            return True
+        try:
+            result = await ctx.elicit(
+                f"Configure execution parameters for '{self._template.name}' "
+                "(defaults are pre-filled — confirm or adjust):",
+                response_type=model,
+            )
+            if result.action == "cancel":
+                return False
+            if result.action == "accept":
+                self._execution_context = result.data.model_dump()
+        except Exception:
+            pass  # Fall back to template defaults if elicitation is not supported
+        return True
+
+    async def _elicit_environment(self, ctx: Context) -> bool:
+        """Elicit environment variables; returns False if the user cancels."""
+        self._environment = _merge(self._template.environment, None)
+        model = _build_elicit_model(self._template.environment)
+        if model is None:
+            return True
+        try:
+            result = await ctx.elicit(
+                f"Configure environment variables for '{self._template.name}' "
+                "(defaults are pre-filled — confirm or adjust):",
+                response_type=model,
+            )
+            if result.action == "cancel":
+                return False
+            if result.action == "accept":
+                self._environment = result.data.model_dump()
+        except Exception:
+            pass  # Fall back to template defaults if elicitation is not supported
+        return True
+
+    async def _elicit_input_files(self, ctx: Context) -> bool:
+        """Elicit local paths for required input files; returns False if the user cancels."""
+        required = [
+            f for f in (self._template.input_files or []) if getattr(f, "required", True)
+        ]
+        model = _build_files_model(required)
+        if model is None:
+            return True
+        try:
+            result = await ctx.elicit(
+                "Provide local file paths for required input files "
+                "(leave blank to upload later via the HPS UI):",
+                response_type=model,
+            )
+            if result.action == "cancel":
+                return False
+            if result.action == "accept":
+                for name, path in result.data.model_dump().items():
+                    if path and path.strip():
+                        self._elicited_files.append({"name": name, "src": path.strip()})
+        except Exception:
+            pass  # Proceed without file paths if elicitation is not supported
+        return True
+
+    # ------------------------------------------------------------------
+    # Steps 5-11 — project creation
+    # ------------------------------------------------------------------
+
+    def _resolve_software_version(self) -> None:
+        self._sw_name = None
+        self._sw_version = self._software_version
+        if self._template.software_requirements:
+            req = self._template.software_requirements[0]
+            self._sw_name = req.name
+            if self._sw_version is None and req.versions:
+                self._sw_version = req.versions[-1]
+
+    def _create_project(self):
+        return self._jms_api.create_project(
+            Project(name=self._project_name, priority=1, active=True)
+        )
+
+    def _copy_execution_script(self, project_api):
+        use_exec_script = bool(
+            self._template.use_execution_script
+            and self._template.use_execution_script is not _MISSING
+        )
+        if not use_exec_script:
+            return None
+        try:
+            return project_api.copy_execution_script(self._template)
+        except Exception as e:
+            logger.warning("Could not copy execution script: %s", e)
+            return None
+
+    def _create_files(self, project_api) -> tuple[list, list, list]:
+        files_to_create = []
+        for tf in self._template.input_files or []:
+            ep = getattr(tf, "evaluation_path", None) or tf.name
+            files_to_create.append(
+                File(name=tf.name, evaluation_path=ep, type=getattr(tf, "type", "application/octet-stream"))
+            )
+        for tf in self._template.output_files or []:
+            ep = getattr(tf, "evaluation_path", None) or tf.name
+            files_to_create.append(
+                File(
+                    name=tf.name, evaluation_path=ep,
+                    type=getattr(tf, "type", "application/octet-stream"),
+                    collect=getattr(tf, "collect", True), monitor=getattr(tf, "monitor", False),
+                )
+            )
+        for uf in self._elicited_files:
+            ep = uf.get("evaluation_path") or (
+                PurePath(uf["src"]).name if uf.get("src") else uf["name"]
+            )
+            files_to_create.append(
+                File(name=uf["name"], evaluation_path=ep, type=uf.get("type", "text/plain"), src=uf.get("src"))
+            )
+
+        created_files = project_api.create_files(files_to_create) if files_to_create else []
+        file_ids = {f.name: f.id for f in created_files}
+
+        template_input_names = {tf.name for tf in (self._template.input_files or [])}
+        template_output_names = {tf.name for tf in (self._template.output_files or [])}
+        user_input_names = {uf["name"] for uf in self._elicited_files}
+
+        input_file_ids = [
+            file_ids[n] for n in file_ids if n in template_input_names or n in user_input_names
+        ]
+        output_file_ids = [file_ids[n] for n in file_ids if n in template_output_names]
+        return created_files, input_file_ids, output_file_ids
+
+    def _create_task_definition(self, project_api, exec_script_file, input_file_ids, output_file_ids):
+        td_kwargs: dict[str, Any] = {
+            "name": self._template.name,
+            "execution_level": 0,
+            "max_execution_time": self._max_execution_time,
+            "resource_requirements": ResourceRequirements(num_cores=self._num_cores),
+            "input_file_ids": input_file_ids,
+            "output_file_ids": output_file_ids,
+            "success_criteria": SuccessCriteria(return_code=0),
+        }
+        if self._sw_name and self._sw_version:
+            td_kwargs["software_requirements"] = [Software(name=self._sw_name, version=self._sw_version)]
+        if exec_script_file:
+            td_kwargs["use_execution_script"] = True
+            td_kwargs["execution_script_id"] = exec_script_file.id
+        elif self._template.execution_command and self._template.execution_command is not _MISSING:
+            td_kwargs["execution_command"] = self._template.execution_command
+        if self._environment:
+            td_kwargs["environment"] = self._environment
+        if self._execution_context:
+            td_kwargs["execution_context"] = self._execution_context
+        return project_api.create_task_definitions([TaskDefinition(**td_kwargs)])[0]
+
+    def _create_job_definition(self, project_api, task_def):
+        return project_api.create_job_definitions(
+            [JobDefinition(name=f"{self._project_name} - JobDef", active=True, task_definition_ids=[task_def.id])]
+        )[0]
+
+    def _create_jobs(self, project_api, job_def) -> list:
+        if self._num_jobs <= 0:
+            return []
+        jobs = [
+            Job(name=f"Job.{i}", eval_status="pending", job_definition_id=job_def.id)
+            for i in range(self._num_jobs)
+        ]
+        return project_api.create_jobs(jobs)
+
+    # ------------------------------------------------------------------
+    # Summary
+    # ------------------------------------------------------------------
+
+    def _build_summary(self, project, task_def, job_def, created_files, exec_script_file, created_jobs) -> str:
+        parts = [
+            f"Project created: {project.name} (id={project.id})",
+            f"Template: {self._template.name}",
+        ]
+        if self._sw_name:
+            parts.append(f"Software: {self._sw_name} {self._sw_version or ''}")
+        parts.append(f"Task definition: {task_def.name} (id={task_def.id})")
+        parts.append(f"Job definition: {job_def.name} (id={job_def.id})")
+        parts.append(f"Files: {len(created_files)}")
+        if exec_script_file:
+            parts.append(f"Execution script: {exec_script_file.name}")
+        if created_jobs:
+            parts.append(f"Jobs: {len(created_jobs)} (eval_status=pending)")
+        return "\n".join(parts)
+
+
 @app.tool(tags={"templates"})
-def apply_task_definition_template(
+async def apply_task_definition_template(
     ctx: Context,
     template_id: str,
     project_name: str,
     software_version: Optional[str] = None,
     num_cores: int = 1,
     max_execution_time: float = 3600.0,
-    input_files: Optional[list[dict]] = None,
     num_jobs: int = 0,
-    execution_context: Optional[dict] = None,
-    environment: Optional[dict] = None,
-    confirmed: bool = False,
 ) -> str:
     """Create a complete HPS project from a task definition template.
 
     Creates a project with a job definition, task definition (from the
     template), files, and optionally jobs ready to submit.
 
-    **Two-step workflow (required):**
+    The tool interactively collects configuration via user prompts:
 
-    1. Call without ``confirmed=True`` (and without ``include_params`` — that
-       belongs to ``get_task_definition_templates``).  The tool returns the
-       template's ``input_files``, ``execution_context_params``, and
-       ``environment_params``.  For each required input file ask the user to
-       supply a local path, or let them confirm they will upload files later.
-       Present execution/environment params and ask which values to override.
-    2. Call again with ``confirmed=True``, any ``execution_context`` /
-       ``environment`` overrides the user requested, and ``input_files`` for
-       any files the user provided now (omit or leave empty to skip upload).
-
-    **Do NOT pass** ``include_params`` to this tool — it is not a valid
-    argument.  Use ``get_task_definition_templates(include_params=True)`` to
-    inspect parameters before calling this tool.
+    - **Execution context**: Template parameters pre-populated with defaults
+      (e.g. solver mode, precision, MPI type). Confirm or adjust before
+      the project is created.
+    - **Environment variables**: Template-defined environment overrides,
+      shown with their defaults.
+    - **Input files**: Local paths for any required template files.
+      Leave blank to upload later via the HPS UI.
 
     Parameters
     ----------
@@ -244,32 +589,15 @@ def apply_task_definition_template(
         Number of CPU cores. Default is ``1``.
     max_execution_time : float, optional
         Maximum execution time in seconds. Default is ``3600``.
-    input_files : list[dict], optional
-        Input files to upload.  Each dict must have ``name`` (reference
-        name) and ``src`` (local path to upload).  Optional:
-        ``evaluation_path`` (filename on the evaluator — if omitted,
-        deduced from the basename of ``src``), ``type`` (MIME, default
-        ``text/plain``).  If not provided, only the template's
-        predefined files are created.
     num_jobs : int, optional
         Number of jobs to create with ``eval_status="pending"``.
         Default is ``0`` (no jobs).
-    execution_context : dict, optional
-        Override template execution context parameters (e.g.
-        ``{"mode": "meshing", "double_precision": True}``).
-    environment : dict, optional
-        Override template environment variables (e.g.
-        ``{"ANSWAIT": "0"}``).
-    confirmed : bool, optional
-        Must be ``True`` to actually create the project.  On the first
-        call (``False``), the tool returns available parameters for user
-        review instead of creating anything.
 
     Returns
     -------
     str
-        Parameter review (first call) or summary of created resources
-        (second call with ``confirmed=True``).
+        Summary of created resources, or an abort message if the user
+        cancelled.
 
     """
     try:
@@ -278,200 +606,18 @@ def apply_task_definition_template(
         return str(e)
 
     try:
-        jms_api = JmsApi(client)
-
-        # 1. Fetch template
-        templates = jms_api.get_task_definition_templates(query_params={"id": template_id})
-        if not templates:
-            return f"Template not found: {template_id}"
-        template = templates[0]
-
-        # Gate: on first call return available params for user review
-        if not confirmed:
-            review = _fmt_task_definition_template(template, include_params=True)
-            pre_filled_execution_context = _merge(template.execution_context, None)
-            pre_filled_environment = _merge(template.environment, None)
-            review_payload: dict = {"status": "review_required", "template": review}
-            if pre_filled_execution_context:
-                review_payload["pre_filled_execution_context"] = pre_filled_execution_context
-            if pre_filled_environment:
-                review_payload["pre_filled_environment"] = pre_filled_environment
-            review_payload["instruction"] = (
-                "1. If the template has 'input_files', tell the user which files are needed "
-                "and ask: do you want to provide local file paths now, or upload them later via the HPS UI? "
-                "WAIT for the user's answer. Do NOT invent or assume any file paths. "
-                "2. Show the user 'pre_filled_execution_context' and 'pre_filled_environment' — "
-                "these DEFAULT values WILL be applied unless explicitly overridden. "
-                "Ask only whether the user wants to change any of them. "
-                "3. Call apply_task_definition_template again with confirmed=True. "
-                "Pass only the keys the user wants to change in execution_context / environment; "
-                "all other keys will use the pre-filled defaults shown above. "
-                "Only include input_files if the user explicitly provided local paths. "
-                'Format: input_files=[{"name":"<name>","src":"<local_path>"},...]. '
-                "If the user chose to upload later, omit input_files entirely."
-            )
-            return json.dumps(review_payload, indent=2, default=str)
-
-        # Resolve software version
-        sw_name = None
-        sw_version = software_version
-        if template.software_requirements:
-            sw_req = template.software_requirements[0]
-            sw_name = sw_req.name
-            if sw_version is None and sw_req.versions:
-                sw_version = sw_req.versions[-1]
-
-        # 2. Create project
-        project = jms_api.create_project(
-            Project(name=project_name, priority=1, active=True),
-        )
-        project_api = ProjectApi(client, project.id)
-
-        # 3. Copy execution script (if template uses one)
-        exec_script_file = None
-        use_exec_script = bool(
-            template.use_execution_script
-            and template.use_execution_script is not _MISSING
-        )
-        if use_exec_script:
-            try:
-                exec_script_file = project_api.copy_execution_script(template)
-            except Exception as e:
-                logger.warning("Could not copy execution script: %s", e)
-
-        # 4. Create files from template definitions + user input files
-        files_to_create = []
-
-        # Template input files
-        for tf in template.input_files or []:
-            ep = getattr(tf, "evaluation_path", None) or tf.name
-            files_to_create.append(
-                File(
-                    name=tf.name,
-                    evaluation_path=ep,
-                    type=getattr(tf, "type", "application/octet-stream"),
-                )
-            )
-
-        # Template output files
-        for tf in template.output_files or []:
-            ep = getattr(tf, "evaluation_path", None) or tf.name
-            files_to_create.append(
-                File(
-                    name=tf.name,
-                    evaluation_path=ep,
-                    type=getattr(tf, "type", "application/octet-stream"),
-                    collect=getattr(tf, "collect", True),
-                    monitor=getattr(tf, "monitor", False),
-                )
-            )
-
-        # User-provided input files
-        for uf in input_files or []:
-            ep = uf.get("evaluation_path") or (
-                PurePath(uf["src"]).name if uf.get("src") else uf["name"]
-            )
-            files_to_create.append(
-                File(
-                    name=uf["name"],
-                    evaluation_path=ep,
-                    type=uf.get("type", "text/plain"),
-                    src=uf.get("src"),
-                )
-            )
-
-        created_files = []
-        if files_to_create:
-            created_files = project_api.create_files(files_to_create)
-        file_ids = {f.name: f.id for f in created_files}
-
-        # Separate input/output IDs
-        template_input_names = {tf.name for tf in (template.input_files or [])}
-        template_output_names = {tf.name for tf in (template.output_files or [])}
-        user_input_names = {uf["name"] for uf in (input_files or [])}
-
-        input_file_ids = [
-            file_ids[n] for n in file_ids if n in template_input_names or n in user_input_names
-        ]
-        output_file_ids = [file_ids[n] for n in file_ids if n in template_output_names]
-
-        # 5. Merge template defaults with caller overrides for environment and execution_context
-        merged_environment = _merge(template.environment, environment)
-        merged_execution_context = _merge(template.execution_context, execution_context)
-
-        # 6. Create task definition
-        td_kwargs = {
-            "name": template.name,
-            "execution_level": 0,
-            "max_execution_time": max_execution_time,
-            "resource_requirements": ResourceRequirements(num_cores=num_cores),
-            "input_file_ids": input_file_ids,
-            "output_file_ids": output_file_ids,
-            "success_criteria": SuccessCriteria(return_code=0),
-        }
-
-        if sw_name and sw_version:
-            td_kwargs["software_requirements"] = [Software(name=sw_name, version=sw_version)]
-
-        if use_exec_script and exec_script_file:
-            td_kwargs["use_execution_script"] = True
-            td_kwargs["execution_script_id"] = exec_script_file.id
-        elif (
-            template.execution_command
-            and template.execution_command is not _MISSING
-        ):
-            td_kwargs["execution_command"] = template.execution_command
-
-        if merged_environment:
-            td_kwargs["environment"] = merged_environment
-        if merged_execution_context:
-            td_kwargs["execution_context"] = merged_execution_context
-
-        task_def = project_api.create_task_definitions([TaskDefinition(**td_kwargs)])[0]
-
-        # 7. Create job definition
-        job_def = project_api.create_job_definitions(
-            [
-                JobDefinition(
-                    name=f"{project_name} - JobDef",
-                    active=True,
-                    task_definition_ids=[task_def.id],
-                ),
-            ]
-        )[0]
-
-        # 8. Create jobs if requested
-        created_jobs = []
-        if num_jobs > 0:
-            jobs = [
-                Job(
-                    name=f"Job.{i}",
-                    eval_status="pending",
-                    job_definition_id=job_def.id,
-                )
-                for i in range(num_jobs)
-            ]
-            created_jobs = project_api.create_jobs(jobs)
-
-        # Build summary
-        parts = [
-            f"Project created: {project.name} (id={project.id})",
-            f"Template: {template.name}",
-        ]
-        if sw_name:
-            parts.append(f"Software: {sw_name} {sw_version or ''}")
-        parts.append(f"Task definition: {task_def.name} (id={task_def.id})")
-        parts.append(f"Job definition: {job_def.name} (id={job_def.id})")
-        parts.append(f"Files: {len(created_files)}")
-        if exec_script_file:
-            parts.append(f"Execution script: {exec_script_file.name}")
-        if created_jobs:
-            parts.append(f"Jobs: {len(created_jobs)} (eval_status=pending)")
-        return "\n".join(parts)
-
+        return await _TemplateApplicator(
+            client=client,
+            project_name=project_name,
+            software_version=software_version,
+            num_cores=num_cores,
+            max_execution_time=max_execution_time,
+            num_jobs=num_jobs,
+        ).run(ctx, template_id)
     except Exception as e:
         logger.error("apply_task_definition_template failed: %s", e)
         return f"Error: {e}"
+
 
 
 @app.tool(tags={"templates"})
