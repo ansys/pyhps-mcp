@@ -75,10 +75,20 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
     an attribute-bearing object or a plain dict) and skips any parameter whose
     default is the ``marshmallow.missing`` sentinel to avoid serialization
     errors.  Caller *overrides* take precedence over template defaults.
+
+    ``template_raw`` may be a plain ``dict`` (execution_context, environment)
+    or a schema object (TemplateResourceRequirements) — both are handled.
     """
     merged = {}
     if template_raw and template_raw is not _MISSING:
-        for k, v in template_raw.items():
+        if isinstance(template_raw, dict):
+            items = template_raw.items()
+        else:
+            # Schema object — iterate over non-missing attributes
+            items = (
+                (k, v) for k, v in vars(template_raw).items() if v is not _MISSING
+            )
+        for k, v in items:
             if hasattr(v, "default"):
                 default_val = v.default
             elif isinstance(v, dict):
@@ -308,9 +318,11 @@ class _TemplateApplicator:
         self._template = None
         self._execution_context: dict = {}
         self._environment: dict = {}
+        self._resource_requirements: dict = {}
         self._elicited_files: list[dict] = []
         self._sw_name: Optional[str] = None
         self._sw_version: Optional[str] = None
+        self._elicitation_supported: bool = True
 
     # ------------------------------------------------------------------
     # Public entry point
@@ -350,10 +362,14 @@ class _TemplateApplicator:
     # ------------------------------------------------------------------
 
     def _fetch_template(self, template_id: str):
-        templates = self._jms_api.get_task_definition_templates(query_params={"id": template_id})
+        templates = self._jms_api.get_task_definition_templates(id=template_id)
         if not templates:
             return f"Template not found: {template_id}"
         self._template = templates[0]
+        # Pre-merge resource_requirements from the template so distributed, num_cores, etc. are
+        # applied even if the caller doesn't explicitly set them.
+        rr_raw = getattr(self._template, "resource_requirements", None)
+        self._resource_requirements = _merge(rr_raw, None)
 
     # ------------------------------------------------------------------
     # Steps 2-4 — interactive elicitation
@@ -375,8 +391,9 @@ class _TemplateApplicator:
                 return False
             if result.action == "accept":
                 self._execution_context = result.data.model_dump()
-        except Exception:
-            pass  # Fall back to template defaults if elicitation is not supported
+        except Exception as e:
+            logger.debug("Elicitation not supported by this client (%s); using template defaults.", e)
+            self._elicitation_supported = False
         return True
 
     async def _elicit_environment(self, ctx: Context) -> bool:
@@ -395,8 +412,9 @@ class _TemplateApplicator:
                 return False
             if result.action == "accept":
                 self._environment = result.data.model_dump()
-        except Exception:
-            pass  # Fall back to template defaults if elicitation is not supported
+        except Exception as e:
+            logger.debug("Elicitation not supported by this client (%s); using template defaults.", e)
+            self._elicitation_supported = False
         return True
 
     async def _elicit_input_files(self, ctx: Context) -> bool:
@@ -419,8 +437,9 @@ class _TemplateApplicator:
                 for name, path in result.data.model_dump().items():
                     if path and path.strip():
                         self._elicited_files.append({"name": name, "src": path.strip()})
-        except Exception:
-            pass  # Proceed without file paths if elicitation is not supported
+        except Exception as e:
+            logger.debug("Elicitation not supported by this client (%s); proceeding without file paths.", e)
+            self._elicitation_supported = False
         return True
 
     # ------------------------------------------------------------------
@@ -492,11 +511,16 @@ class _TemplateApplicator:
         return created_files, input_file_ids, output_file_ids
 
     def _create_task_definition(self, project_api, exec_script_file, input_file_ids, output_file_ids):
+        # Build ResourceRequirements: start from template defaults, then apply explicit tool params.
+        rr_kwargs = dict(self._resource_requirements)
+        # Explicit tool param always overrides the template's num_cores default.
+        rr_kwargs["num_cores"] = self._num_cores
+
         td_kwargs: dict[str, Any] = {
             "name": self._template.name,
             "execution_level": 0,
             "max_execution_time": self._max_execution_time,
-            "resource_requirements": ResourceRequirements(num_cores=self._num_cores),
+            "resource_requirements": ResourceRequirements(**rr_kwargs),
             "input_file_ids": input_file_ids,
             "output_file_ids": output_file_ids,
             "success_criteria": SuccessCriteria(return_code=0),
@@ -546,6 +570,20 @@ class _TemplateApplicator:
             parts.append(f"Execution script: {exec_script_file.name}")
         if created_jobs:
             parts.append(f"Jobs: {len(created_jobs)} (eval_status=pending)")
+        if not self._elicitation_supported:
+            parts.append("\n⚠️  Interactive configuration was not supported by your MCP client.")
+            parts.append("Template defaults were applied automatically:")
+            if self._execution_context:
+                parts.append(
+                    "  Execution context: "
+                    + ", ".join(f"{k}={v!r}" for k, v in self._execution_context.items())
+                )
+            if self._environment:
+                parts.append(
+                    "  Environment: "
+                    + ", ".join(f"{k}={v!r}" for k, v in self._environment.items())
+                )
+            parts.append("You can adjust these settings at any time via the HPS UI.")
         return "\n".join(parts)
 
 

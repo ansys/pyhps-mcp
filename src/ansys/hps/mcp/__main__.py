@@ -208,6 +208,21 @@ def main():
     # 'run' subcommand
     setup_logging(level="DEBUG" if args.debug else "INFO")
 
+    if args.debug:
+        # setup_logging sets the root logger to DEBUG, which makes every third-party
+        # library extremely noisy. Restrict DEBUG output to ansys.* only by attaching
+        # a filter to each root handler.
+        import logging
+
+        class _AnsysOnlyDebugFilter(logging.Filter):
+            def filter(self, record: logging.LogRecord) -> bool:
+                if record.levelno <= logging.DEBUG:
+                    return record.name.startswith("ansys")
+                return True
+
+        for handler in logging.getLogger().handlers:
+            handler.addFilter(_AnsysOnlyDebugFilter())
+
     if args.reload:
         _run_with_reload(args.reload_debounce)
         return 0
