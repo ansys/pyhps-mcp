@@ -34,7 +34,7 @@ from ansys.hps.client.rms.models import (
 from fastmcp.server import Context
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import get_client
+from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
 
 logger = get_logger(__name__)
 
@@ -58,27 +58,11 @@ def get_evaluators(
     """List evaluators registered with the HPS Resource Management Service.
 
     Evaluators are compute nodes that pick up and execute tasks.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    platform : str, optional
-        Filter by platform (``"linux"`` or ``"windows"``).
-    query_params : dict, optional
-        Additional query parameters forwarded to ``RmsApi.get_evaluators()``.
-        Make sure to use offset and limit for pagination.
-
-    Returns
-    -------
-    str
-        JSON array of evaluators with id, name, host_name, and platform.
+    Filter by ``platform`` (``"linux"`` or ``"windows"``).
 
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         params: dict = {}
@@ -106,35 +90,12 @@ def analyze_resources(
 ) -> str:
     """Check if resource and software requirements can be met by available evaluators.
 
-    Calls the RMS ``analyze`` endpoint to match requirements against
-    registered evaluators and scalers.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    software_name : str, optional
-        Required software name (e.g. ``"Fluent"``, ``"MAPDL"``).
-    software_version : str, optional
-        Required software version (e.g. ``"2024 R2"``).
-    num_cores : int, optional
-        Number of CPU cores needed.
-    platform : str, optional
-        Required platform (``"linux"`` or ``"windows"``).
-    memory : int, optional
-        Required memory in bytes.
-
-    Returns
-    -------
-    str
-        Summary of matching evaluators and scalers, plus analytics
-        counts if available.
+    Calls the RMS ``analyze`` endpoint to match requirements against registered evaluators
+    and scalers. All parameters are optional.
 
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     try:
         sw_reqs = None

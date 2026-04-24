@@ -32,7 +32,7 @@ from ansys.common.mcp.logging_config import get_logger
 from fastmcp.server import Context
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import get_client
+from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
 
 logger = get_logger(__name__)
 
@@ -81,34 +81,18 @@ def _run_code(code: str, client) -> str:
 async def execute_python_code(ctx: Context, code: str) -> str:
     """Execute a Python script with the HPS client available as ``client``.
 
-    This is a **fallback tool** — prefer dedicated tools (``get_projects``,
-    ``get_hps_status``, etc.) when they can fulfil the
-    request.  Use this tool only for operations not covered by other tools,
+    This is a **fallback tool** — prefer dedicated tools when they can fulfil
+    the request. Use this only for operations not covered by other tools,
     such as creating job definitions, task definitions, uploading files,
-    submitting jobs, or running custom queries.
+    or submitting jobs.
 
     The ``client`` variable is pre-injected and already authenticated.
-    All ``ansys.hps.client`` imports are available.  Use
+    All ``ansys.hps.client`` imports are available. Use
     ``list_docs`` / ``get_doc`` first to learn the API.
 
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    code : str
-        Python source code to execute.  ``print()`` output is captured
-        and returned.
-
-    Returns
-    -------
-    str
-        Combined stdout and stderr from the script execution.
-
     """
-    try:
-        client = get_client(ctx)
-    except RuntimeError as e:
-        return str(e)
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
 
     logger.info("Executing user code (%d chars)", len(code))
 

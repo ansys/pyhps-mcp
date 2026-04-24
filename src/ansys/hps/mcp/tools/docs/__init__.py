@@ -32,6 +32,7 @@ from ansys.hps.mcp.tools.docs.object_types import OBJECT_TYPES_TEXT
 from ansys.hps.mcp.tools.docs.python_api import PYTHON_API_TEXT
 from ansys.hps.mcp.tools.docs.quickstart import QUICKSTART_TEXT
 from ansys.hps.mcp.tools.docs.task_definition_templates import TASK_DEF_TEMPLATES_TEXT
+from ansys.hps.mcp.tools.docs.optimization import OPTIMIZATION_TEXT
 
 DOCS: dict[str, str] = {
     "Quickstart Guide": QUICKSTART_TEXT,
@@ -44,6 +45,7 @@ DOCS: dict[str, str] = {
     "Job and Task Lifecycle": JOB_LIFECYCLE_TEXT,
     "Working with Files": FILES_TEXT,
     "Python API Reference": PYTHON_API_TEXT,
+    "Optimization": OPTIMIZATION_TEXT,
 }
 
 __all__ = [
@@ -57,5 +59,5 @@ __all__ = [
     "OBJECT_TYPES_TEXT",
     "PYTHON_API_TEXT",
     "QUICKSTART_TEXT",
-    "TEMPLATES_TEXT",
+    "TASK_DEF_TEMPLATES_TEXT",
 ]

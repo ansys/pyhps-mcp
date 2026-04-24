@@ -37,15 +37,12 @@ EVAL_STATUS_VALUES = (
 )
 
 
+CLIENT_NOT_CONNECTED = "HPS client not connected. Check configuration and credentials."
+
+
 def get_client(ctx: Context):
-    """Return the HPS client from context, or raise RuntimeError if not connected."""
-    client = ctx.fastmcp._lifespan_result.client
-    if client is None:
-        raise RuntimeError(
-            "HPS client is not connected. "
-            "Check that HPS_URL, HPS_USERNAME, and HPS_PASSWORD are configured."
-        )
-    return client
+    """Return the HPS client from context, or None if not connected."""
+    return ctx.fastmcp._lifespan_result.client
 
 
 def fmt(obj) -> str:

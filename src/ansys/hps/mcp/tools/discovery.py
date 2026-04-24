@@ -118,23 +118,8 @@ async def list_tools(
 
     This is read-only — it does NOT enable anything.
     Call ``enable_tools`` to activate tools before using them.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    query : str, optional
-        Keyword search over tool names and descriptions.
-    tags : str or list[str], optional
-        Filter by tag (single string or list).
-        Known tags: ``projects``, ``templates``,
-        ``evaluators``, ``execute``, ``docs``, ``status``,
-        ``objects``.
-
-    Returns
-    -------
-    str
-        JSON object with tools grouped by tag.
+    Known tags: ``projects``, ``templates``, ``evaluators``, ``execute``,
+    ``docs``, ``status``, ``objects``.
 
     """
     all_tools = await _get_all_tools(ctx)
@@ -173,21 +158,8 @@ async def enable_tools(
 
     Call with no arguments to enable ALL tools.
     Call with specific tags to enable only those groups.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    tags : str or list[str], optional
-        Tags to enable (single string or list).  Omit to enable everything.
-        Known tags: ``projects``, ``templates``,
-        ``evaluators``, ``execute``, ``docs``, ``status``,
-        ``objects``.
-
-    Returns
-    -------
-    str
-        JSON object listing the tools that were enabled.
+    Known tags: ``projects``, ``templates``, ``evaluators``, ``execute``,
+    ``docs``, ``status``, ``objects``.
 
     """
     all_tools = await _get_all_tools(ctx)
@@ -240,20 +212,6 @@ async def call_tool(
 
     Fallback for cases where a tool cannot be called directly.
     Prefer calling tools directly by name whenever possible.
-
-    Parameters
-    ----------
-    ctx : Context
-        MCP request context (injected automatically).
-    name : str
-        Exact tool name (e.g. ``get_task_definition_templates``, ``apply_task_definition_template``).
-    arguments : dict, optional
-        Arguments to pass to the tool.  Omit for tools with no args.
-
-    Returns
-    -------
-    str
-        The tool's result.
 
     """
     all_tools = await _get_all_tools(ctx)
