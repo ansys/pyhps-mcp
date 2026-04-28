@@ -42,7 +42,7 @@ evaluated jobs, and working evaluators.
 from ansys.hps.client.jms import JmsApi, ProjectApi
 
 jms_api = JmsApi(client)
-projects = jms_api.get_projects(name="My Project")
+projects = jms_api.get_projects(**{"name": "My Project"})
 project = projects[0]
 project_api = ProjectApi(client, project.id)
 ```

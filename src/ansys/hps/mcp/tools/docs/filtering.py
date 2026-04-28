@@ -22,50 +22,50 @@
 """HPS filtering, sorting and pagination guide."""
 
 FILTERING_TEXT = r"""
-# PyHPS Filtering, Sorting & Pagination
+# Filtering, Sorting & Pagination
 
-All `get_*` methods accept `**query_params` passed directly to the REST API.
+## MCP Tools
 
-## Operators
+Common parameters are explicit top-level arguments on all `get_*` MCP tools:
 
-Syntax: `field.operator=value`. No operator means equals.
-Multiple filters combine with AND. Dot-suffixed keys need `**{}` unpacking.
+    get_projects(name="CFD", active=True, limit=20)
+    get_task_definition_templates(name="Fluent", fields="id,name,version", limit=10)
+    get_objects(project_id="<id>", object_type="jobs", limit=50, fields="id,name,eval_status")
 
-| Suffix       | Meaning            | Example                                      |
-|--------------|--------------------|----------------------------------------------|
-| *(none)*     | equals             | `eval_status="evaluated"`                    |
-| `.ne`        | not equal          | `**{"eval_status.ne": "pending"}`            |
-| `.lt`        | less than          | `**{"fitness.lt": 1.8}`                      |
-| `.le`        | less than or equal | `**{"fitness.le": 1.8}`                      |
-| `.gt`        | greater than       | `**{"fitness.gt": 0.5}`                      |
-| `.ge`        | greater or equal   | `**{"fitness.ge": 0.5}`                      |
-| `.in`        | in list            | `**{"eval_status.in": "evaluated,failed"}`   |
-| `.contains`  | substring          | `**{"name.contains": "sim"}`                 |
-| `.icontains` | substring (no case)| `**{"name.icontains": "SIM"}`                |
+Use `query_params` only for advanced filter operators not covered by explicit args:
 
-Pass a Python list for in-list: `eval_status=["prolog", "running"]`.
+    get_objects(project_id="<id>", object_type="jobs", query_params={"eval_status.in": "evaluated,failed"})
+    get_projects(query_params={"creation_time.gt": "2025-01-01", "sort": "-creation_time"})
 
-Nested properties are supported: `**{"task_definition.resource_requirements.platform": "windows"}`.
+## Filter Operators (for query_params)
 
-## Fields, Sorting, Pagination
+Syntax: `field.operator=value`. No operator means equals. Multiple filters combine with AND.
 
-```python
-# Field selection (id always included)
-get_jobs(fields="id,name,eval_status")
-get_jobs(fields=["id", "values"])
-get_jobs(fields="all")  # default when Client(all_fields=True)
+| Suffix       | Meaning             | Example key / value                        |
+|--------------|---------------------|--------------------------------------------|
+| *(none)*     | equals              | `"eval_status": "evaluated"`               |
+| `.ne`        | not equal           | `"eval_status.ne": "pending"`              |
+| `.lt`        | less than           | `"fitness.lt": 1.8`                        |
+| `.le`        | less than or equal  | `"fitness.le": 1.8`                        |
+| `.gt`        | greater than        | `"fitness.gt": 0.5`                        |
+| `.ge`        | greater or equal    | `"fitness.ge": 0.5`                        |
+| `.in`        | in list             | `"eval_status.in": "evaluated,failed"`     |
+| `.contains`  | substring           | `"name.contains": "sim"`                   |
+| `.icontains` | case-insensitive    | `"name.icontains": "SIM"`                  |
 
-# Sorting: - prefix = descending, default = creation_time
-get_jobs(sort="name")
-get_jobs(sort="-creation_time")
-get_jobs(sort=["-creation_time", "name"])
-get_jobs(sort="-values.temperature")  # sort by param value
+## Sort & Pagination
 
-# Pagination
-get_jobs(limit=10, offset=20)
-```
+| Param    | Purpose                                                      |
+|----------|--------------------------------------------------------------|
+| `fields` | Comma-separated fields to return, e.g. `"id,name,values"`   |
+| `limit`  | Max number of results                                        |
+| `offset` | Skip N results (for pagination)                              |
+| `sort`   | Field to sort by; `-` prefix = descending, e.g. `"-creation_time"` |
 
-## Example
+## Python API (inside execute_python_code only)
+
+The underlying PyHPS client methods all take `**query_params`, so `fields`,
+`limit`, `sort` etc. are passed as plain kwargs — but only in Python code:
 
 ```python
 jobs = project_api.get_jobs(

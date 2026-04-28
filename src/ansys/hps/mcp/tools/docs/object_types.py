@@ -107,6 +107,11 @@ Binds a parameter to a location in a file. Key fields:
 - `RmsApi(client)` — evaluators, scalers, compute resources
   (from `ansys.hps.client`).
 
-All `get_*` methods accept `**query_params` for filtering, sorting,
-pagination. See `get_doc("Filtering and Sorting")`.
+**Python API:** All `get_*` methods accept `**query_params` directly
+(e.g. `project_api.get_jobs(eval_status="evaluated", limit=10)`).
+
+**MCP tools** (`get_objects`, `get_projects`, `get_task_definition_templates`):
+common parameters (`name`, `fields`, `limit`, `offset`, `active`) are explicit
+top-level arguments. Use `query_params` only for advanced filter operators.
+See `get_doc("Filtering and Sorting")` for full syntax.
 """.strip()

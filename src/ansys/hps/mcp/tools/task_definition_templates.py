@@ -23,7 +23,7 @@
 
 import json
 from pathlib import PurePath
-from typing import Any, Optional
+from typing import Any, List, Optional, Union
 
 from marshmallow import missing as _MISSING
 from pydantic import Field, create_model
@@ -246,19 +246,26 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
 @app.tool(tags={"templates"})
 def get_task_definition_templates(
     ctx: Context,
-    query_params: Optional[dict] = None,
+    id: Optional[str] = None,
+    name: Optional[str] = None,
+    version: Optional[str] = None,
+    fields: Optional[Union[str, List[str]]] = None,
+    limit: Optional[int] = None,
     include_params: bool = False,
+    query_params: Optional[dict] = None,
 ) -> str:
     """List task definition templates on the HPS server.
 
     Use ``apply_task_definition_template`` to create a full project from a template.
 
-    Pass filtering, sorting, and pagination options via ``query_params`` as a dict.
-    Common keys: ``name``, ``version``, ``limit``, ``offset``, ``fields``, and filter
-    operators like ``name.icontains``. Example::
-
-        get_task_definition_templates(query_params={"name": "Fluent", "limit": 10})
-        get_task_definition_templates(query_params={"fields": "id,name,version"})
+    Args:
+        id: Filter by exact template ID.
+        name: Filter by template name (substring, case-insensitive).
+        version: Filter by version string (substring, case-insensitive), e.g. ``"2027 R1"``.
+        fields: Comma-separated fields to return, e.g. ``"id,name,version"``.
+        limit: Maximum number of templates to return.
+        include_params: When True, include execution_context and environment params.
+        query_params: Any additional query parameters.
 
     """
     if (client := get_client(ctx)) is None:
@@ -268,6 +275,16 @@ def get_task_definition_templates(
         jms_api = JmsApi(client)
 
         params: dict = {}
+        if id is not None:
+            params["id"] = id
+        if name is not None:
+            params["name.icontains"] = name
+        if version is not None:
+            params["version.icontains"] = version
+        if fields is not None:
+            params["fields"] = fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+        if limit is not None:
+            params["limit"] = limit
         if query_params:
             params.update(query_params)
         result_templates = jms_api.get_task_definition_templates(**params)
@@ -280,9 +297,10 @@ def get_task_definition_templates(
                 "templates": result,
                 "next_step": (
                     "To create a project from a template call: "
-                    "apply_task_definition_template(template_id='<id>', project_name='<name>', num_jobs=N). "
-                    "The tool will interactively ask for execution parameters, environment variables, "
-                    "and input file paths — all pre-filled with template defaults."
+                    "apply_task_definition_template(template_id='<id>', project_name='<name>', "
+                    "num_cores=<N>, num_jobs=<N>, input_files={'<key>': '/local/path'}). "
+                    "Populate ALL arguments you already know from the conversation — "
+                    "do not omit project_name, num_cores, or input_files if the user provided them."
                 ),
             },
             indent=2,
@@ -302,12 +320,13 @@ class _TemplateApplicator:
     def __init__(
         self,
         client,
-        project_name: str,
+        project_name: Optional[str],
         software_version: Optional[str],
         num_cores: Optional[int],
         max_execution_time: float,
         num_jobs: int,
         input_files: Optional[dict],
+        execution_context_overrides: Optional[dict],
     ) -> None:
         self._client = client
         self._project_name = project_name
@@ -316,6 +335,7 @@ class _TemplateApplicator:
         self._max_execution_time = max_execution_time
         self._num_jobs = num_jobs
         self._provided_input_files = input_files or {}
+        self._execution_context_overrides = execution_context_overrides or {}
         self._jms_api = JmsApi(client)
         # Populated during run()
         self._template = None
@@ -337,9 +357,12 @@ class _TemplateApplicator:
         if isinstance(result, str):
             return result  # error message
 
-        if not await self._elicit_execution_context(ctx):
+        self._execution_context = _merge(self._template.execution_context, self._execution_context_overrides)
+        self._environment = _merge(self._template.environment, None)
+
+        if not await self._elicit_project_name(ctx):
             return "Project creation cancelled."
-        if not await self._elicit_environment(ctx):
+        if not await self._elicit_num_cores(ctx):
             return "Project creation cancelled."
         if not await self._elicit_input_files(ctx):
             return "Project creation cancelled."
@@ -378,54 +401,85 @@ class _TemplateApplicator:
     # Steps 2-4 — interactive elicitation
     # ------------------------------------------------------------------
 
-    async def _elicit_execution_context(self, ctx: Context) -> bool:
-        """Elicit execution context params; returns False if the user cancels."""
-        self._execution_context = _merge(self._template.execution_context, None)
-        model = _build_elicit_model(self._template.execution_context)
-        if model is None:
+    async def _elicit_project_name(self, ctx: Context) -> bool:
+        """Elicit project name if not already specified; returns False if the user cancels."""
+        if self._project_name:
             return True
+        default_name = self._template.name if self._template else "My Project"
+        ProjectNameModel = create_model(
+            "ProjectName",
+            project_name=(str, Field(default=default_name, description="Name for the new HPS project.")),
+        )
         try:
-            result = await ctx.elicit(
-                f"Configure execution parameters for '{self._template.name}' "
-                "(defaults are pre-filled — confirm or adjust):",
-                response_type=model,
-            )
+            result = await ctx.elicit("What should the project be named?", response_type=ProjectNameModel)
             if result.action == "cancel":
                 return False
             if result.action == "accept":
-                self._execution_context = result.data.model_dump()
+                self._project_name = result.data.project_name or default_name
         except Exception as e:
-            logger.debug("Elicitation not supported by this client (%s); using template defaults.", e)
+            logger.debug("Elicitation not supported by this client (%s); using default project name.", e)
+            self._project_name = default_name
             self._elicitation_supported = False
         return True
 
-    async def _elicit_environment(self, ctx: Context) -> bool:
-        """Elicit environment variables; returns False if the user cancels."""
-        self._environment = _merge(self._template.environment, None)
-        model = _build_elicit_model(self._template.environment)
-        if model is None:
+    async def _elicit_num_cores(self, ctx: Context) -> bool:
+        """Elicit number of CPU cores if not already specified; returns False if the user cancels."""
+        if self._num_cores is not None:
             return True
+        NumCoresModel = create_model(
+            "NumCores",
+            num_cores=(int, Field(default=1, description="Number of CPU cores to allocate per job.")),
+        )
         try:
             result = await ctx.elicit(
-                f"Configure environment variables for '{self._template.name}' "
-                "(defaults are pre-filled — confirm or adjust):",
-                response_type=model,
+                "How many CPU cores should be allocated per job?",
+                response_type=NumCoresModel,
             )
             if result.action == "cancel":
                 return False
             if result.action == "accept":
-                self._environment = result.data.model_dump()
+                self._num_cores = result.data.num_cores
         except Exception as e:
-            logger.debug("Elicitation not supported by this client (%s); using template defaults.", e)
+            logger.debug("Elicitation not supported by this client (%s); defaulting num_cores=1.", e)
+            self._num_cores = 1
             self._elicitation_supported = False
         return True
 
     async def _elicit_input_files(self, ctx: Context) -> bool:
-        """Elicit local paths for required input files; returns False if the user cancels."""
-        required = [
-            f for f in (self._template.input_files or []) if getattr(f, "required", True)
+        """Elicit local paths for required input files not already provided; returns False if the user cancels."""
+        template_files = {f.name: f for f in (self._template.input_files or [])}
+        template_eval_paths = {
+            PurePath(getattr(f, "evaluation_path", None) or f.name).name: f.name
+            for f in (self._template.input_files or [])
+        }
+
+        # Pre-populate from files provided by the caller.
+        # Accept exact template name matches, or fall back to matching by local filename / eval_path stem.
+        for key, path in self._provided_input_files.items():
+            if not path or not str(path).strip():
+                continue
+            path = str(path).strip()
+            local_basename = PurePath(path).name
+            if key in template_files:
+                template_name = key
+            elif local_basename in template_eval_paths:
+                template_name = template_eval_paths[local_basename]
+            elif local_basename in template_files:
+                template_name = local_basename
+            elif len(template_files) == 1:
+                # Single-file template — accept whatever key the caller used
+                template_name = next(iter(template_files))
+            else:
+                template_name = key  # best effort
+            self._elicited_files.append({"name": template_name, "src": path})
+
+        provided_names = {f["name"] for f in self._elicited_files}
+        missing = [
+            f
+            for f in (self._template.input_files or [])
+            if getattr(f, "required", True) and f.name not in provided_names
         ]
-        model = _build_files_model(required)
+        model = _build_files_model(missing)
         if model is None:
             return True
         try:
@@ -516,8 +570,8 @@ class _TemplateApplicator:
     def _create_task_definition(self, project_api, exec_script_file, input_file_ids, output_file_ids):
         # Build ResourceRequirements: start from template defaults, then apply explicit tool params.
         rr_kwargs = dict(self._resource_requirements)
-        # Explicit tool param always overrides the template's num_cores default.
-        rr_kwargs["num_cores"] = self._num_cores
+        # Use elicited/provided num_cores; fall back to template default or 1.
+        rr_kwargs["num_cores"] = self._num_cores if self._num_cores is not None else rr_kwargs.get("num_cores", 1)
 
         td_kwargs: dict[str, Any] = {
             "name": self._template.name,
@@ -575,17 +629,7 @@ class _TemplateApplicator:
             parts.append(f"Jobs: {len(created_jobs)} (eval_status=pending)")
         if not self._elicitation_supported:
             parts.append("\n⚠️  Interactive configuration was not supported by your MCP client.")
-            parts.append("Template defaults were applied automatically:")
-            if self._execution_context:
-                parts.append(
-                    "  Execution context: "
-                    + ", ".join(f"{k}={v!r}" for k, v in self._execution_context.items())
-                )
-            if self._environment:
-                parts.append(
-                    "  Environment: "
-                    + ", ".join(f"{k}={v!r}" for k, v in self._environment.items())
-                )
+            parts.append("Template defaults were applied automatically.")
             parts.append("You can adjust these settings at any time via the HPS UI.")
         return "\n".join(parts)
 
@@ -594,26 +638,43 @@ class _TemplateApplicator:
 async def apply_task_definition_template(
     ctx: Context,
     template_id: str,
-    project_name: str,
-    software_version: Optional[str] = None,
-    num_cores: int = 1,
+    project_name: Optional[str] = None,
+    version: Optional[str] = None,
+    num_cores: Optional[int] = None,
     max_execution_time: float = 3600.0,
     num_jobs: int = 0,
+    input_files: Optional[dict] = None,
+    execution_context_overrides: Optional[dict] = None,
 ) -> str:
     """Create a complete HPS project from a task definition template.
 
     Creates a project with a job definition, task definition (from the
     template), files, and optionally jobs ready to submit.
 
-    The tool interactively collects configuration via user prompts:
+    Execution context and environment variables are taken from the template
+    defaults automatically. Use ``execution_context_overrides`` to change
+    specific values (e.g. ``{"distributed": True, "num_gpus": 1}``).
 
-    - **Execution context**: Template parameters pre-populated with defaults
-      (e.g. solver mode, precision, MPI type). Confirm or adjust before
-      the project is created.
-    - **Environment variables**: Template-defined environment overrides,
-      shown with their defaults.
-    - **Input files**: Local paths for any required template files.
-      Leave blank to upload later via the HPS UI.
+    **Always populate all known arguments from the conversation context.**
+    Do NOT omit ``project_name``, ``num_cores``, or ``input_files`` if the
+    user has already provided that information — pass them directly rather
+    than relying on interactive prompts.
+
+    For ``input_files``: pass ``{"any_key": "/local/path"}`` — the tool
+    matches by filename automatically. For multi-file templates use the
+    template file name as the key, or just the local basename.
+
+    Args:
+        template_id: ID of the task definition template to apply.
+        project_name: Name for the new project. Pass if known; prompted only if truly omitted.
+        version: Software version to use (e.g. ``"2024 R2"``).
+        num_cores: CPU cores per job. Pass if known; prompted only if truly omitted.
+        max_execution_time: Max seconds per job (default 3600).
+        num_jobs: Number of jobs to create immediately (default 0).
+        input_files: ``{"key": "/local/path"}`` for each required file.
+            Use the template file name as key, or any key for single-file templates.
+        execution_context_overrides: Execution context values to override
+            (e.g. ``{"distributed": True}``).
 
     """
     if (client := get_client(ctx)) is None:
@@ -623,10 +684,12 @@ async def apply_task_definition_template(
         return await _TemplateApplicator(
             client=client,
             project_name=project_name,
-            software_version=software_version,
+            software_version=version,
             num_cores=num_cores,
             max_execution_time=max_execution_time,
             num_jobs=num_jobs,
+            input_files=input_files,
+            execution_context_overrides=execution_context_overrides,
         ).run(ctx, template_id)
     except Exception as e:
         logger.error("apply_task_definition_template failed: %s", e)

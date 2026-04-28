@@ -21,7 +21,7 @@
 
 """HPS project tools."""
 
-from typing import Optional
+from typing import List, Optional, Union
 
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import JmsApi
@@ -36,15 +36,24 @@ logger = get_logger(__name__)
 @app.tool(tags={"projects"})
 def get_projects(
     ctx: Context,
+    name: Optional[str] = None,
+    active: Optional[bool] = None,
+    limit: Optional[int] = None,
+    fields: Optional[Union[str, List[str]]] = None,
     eval_status: Optional[str] = None,
     query_params: Optional[dict] = None,
 ) -> str:
     """List HPS projects with full filtering, sorting, and pagination.
 
-    Pass any PyHPS query parameters via ``query_params``. Common keys:
-    ``name``, ``active``, ``limit``, ``offset``, ``sort``, ``fields``,
-    and filter operators like ``name.icontains``, ``creation_time.gt``, etc.
-    See ``get_doc("Filtering and Sorting")`` for the full syntax.
+    Args:
+        name: Filter by project name (substring, case-insensitive).
+        active: Filter by active status.
+        limit: Maximum number of projects to return.
+        fields: Comma-separated fields to return, e.g. ``"id,name,active"``.
+        eval_status: Return only projects that have jobs with this status
+            (e.g. ``"running"``, ``"failed"``).
+        query_params: Any additional query parameters
+            (e.g. ``{"sort": "-creation_time"}``).
 
     """
     if (client := get_client(ctx)) is None:
@@ -52,6 +61,14 @@ def get_projects(
 
     try:
         params: dict = {}
+        if name is not None:
+            params["name.icontains"] = name
+        if active is not None:
+            params["active"] = active
+        if limit is not None:
+            params["limit"] = limit
+        if fields is not None:
+            params["fields"] = fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
         if query_params:
             params.update(query_params)
 
