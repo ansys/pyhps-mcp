@@ -246,7 +246,7 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
 @app.tool(tags={"templates"})
 def get_task_definition_templates(
     ctx: Context,
-    id: Optional[str] = None,
+    id: Optional[Union[str, List[str]]] = None,
     name: Optional[str] = None,
     version: Optional[str] = None,
     fields: Optional[Union[str, List[str]]] = None,
@@ -258,9 +258,19 @@ def get_task_definition_templates(
 
     Use ``apply_task_definition_template`` to create a full project from a template.
 
+    To filter the list by name, use the ``name`` argument (this is the *only*
+    name-filter argument — there is no ``filter``, ``query``, or ``search``
+    parameter). To look up specific templates by ID, use ``id`` (accepts a
+    single string or a list of strings — there is no ``ids``, ``template_id``,
+    or ``template_ids`` argument).
+
     Args:
-        id: Filter by exact template ID.
-        name: Filter by template name (substring, case-insensitive).
+        id: Filter by template ID. Accepts a single ID string or a list of
+            ID strings. Use the *same name* (``id``) that
+            ``apply_task_definition_template`` uses.
+        name: Substring filter on template name (case-insensitive). This is
+            the primary name-filter argument; pass the search term here
+            (e.g. ``name="mapdl"``).
         version: Filter by version string (substring, case-insensitive), e.g. ``"2027 R1"``.
         fields: Comma-separated fields to return, e.g. ``"id,name,version"``.
         limit: Maximum number of templates to return.
@@ -297,7 +307,7 @@ def get_task_definition_templates(
                 "templates": result,
                 "next_step": (
                     "To create a project from a template call: "
-                    "apply_task_definition_template(template_id='<id>', project_name='<name>', "
+                    "apply_task_definition_template(id='<id>', project_name='<name>', "
                     "software_version='<version>', num_cores=<N>, num_jobs=<N>, "
                     "input_files={'<key>': '/local/path'}). "
                     "Populate ALL arguments you already know from the conversation — "
@@ -327,7 +337,9 @@ class _TemplateApplicator:
         max_execution_time: float,
         num_jobs: int,
         input_files: Optional[dict],
-        execution_context_overrides: Optional[dict],
+        execution_context: Optional[dict],
+        resource_requirements: Optional[dict],
+        environment: Optional[dict],
     ) -> None:
         self._client = client
         self._project_name = project_name
@@ -336,7 +348,9 @@ class _TemplateApplicator:
         self._max_execution_time = max_execution_time
         self._num_jobs = num_jobs
         self._provided_input_files = input_files or {}
-        self._execution_context_overrides = execution_context_overrides or {}
+        self._execution_context_overrides = execution_context or {}
+        self._resource_requirements_overrides = resource_requirements or {}
+        self._environment_overrides = environment or {}
         self._jms_api = JmsApi(client)
         # Populated during run()
         self._template = None
@@ -359,7 +373,7 @@ class _TemplateApplicator:
             return result  # error message
 
         self._execution_context = _merge(self._template.execution_context, self._execution_context_overrides)
-        self._environment = _merge(self._template.environment, None)
+        self._environment = _merge(self._template.environment, self._environment_overrides)
 
         if not await self._elicit_project_name(ctx):
             return "Project creation cancelled."
@@ -394,9 +408,9 @@ class _TemplateApplicator:
             return f"Template not found: {template_id}"
         self._template = templates[0]
         # Pre-merge resource_requirements from the template so distributed, num_cores, etc. are
-        # applied even if the caller doesn't explicitly set them.
+        # applied even if the caller doesn't explicitly set them.  Caller overrides win.
         rr_raw = getattr(self._template, "resource_requirements", None)
-        self._resource_requirements = _merge(rr_raw, None)
+        self._resource_requirements = _merge(rr_raw, self._resource_requirements_overrides)
 
     # ------------------------------------------------------------------
     # Steps 2-4 — interactive elicitation
@@ -638,49 +652,90 @@ class _TemplateApplicator:
 @app.tool(tags={"templates"})
 async def apply_task_definition_template(
     ctx: Context,
-    template_id: str,
+    id: str,
     project_name: Optional[str] = None,
     software_version: Optional[str] = None,
     num_cores: Optional[int] = None,
     max_execution_time: float = 3600.0,
     num_jobs: int = 0,
     input_files: Optional[dict] = None,
-    execution_context_overrides: Optional[dict] = None,
+    execution_context: Optional[dict] = None,
+    resource_requirements: Optional[dict] = None,
+    environment: Optional[dict] = None,
 ) -> str:
     """Create a complete HPS project from a task definition template.
 
     Creates a project with a job definition, task definition (from the
     template), files, and optionally jobs ready to submit.
 
-    Execution context and environment variables are taken from the template
-    defaults automatically. Use ``execution_context_overrides`` to change
-    specific values (e.g. ``{"distributed": True, "num_gpus": 1}``).
+    A template defines three independent parameter groups, each with its
+    own override dict. Pick the right one based on the template's schema
+    (use ``get_task_definition_templates(id=..., include_params=True)``
+    to inspect):
+
+    - **resource_requirements** — hardware/scheduler settings such as
+      ``num_cores``, ``distributed``, ``num_gpus``, ``memory``, ``platform``.
+      Example::
+
+          resource_requirements={"distributed": True, "num_gpus": 1}
+
+      Note: ``num_cores`` is also exposed as a dedicated top-level kwarg
+      for ergonomics, but you can equivalently set it inside
+      ``resource_requirements``.
+
+    - **execution_context** — solver/application-specific parameters
+      defined by the template (e.g. for MAPDL: ``mpi_type``,
+      ``additional_args``, ``amfg``; for Fluent: ``mode``, ``dimension``,
+      ``double_precision``, ``capability_level``). Example::
+
+          execution_context={"mpi_type": "intelmpi", "additional_args": "-foo"}
+
+    - **environment** — environment variables (e.g. ``ANSWAIT``,
+      ``SCHEDULER_TIGHT_COUPLING``). Example::
+
+          environment={"ANSWAIT": "1"}
+
+    Defaults from the template are applied automatically; only pass keys
+    you actually want to override. There is NO ``extra_params``,
+    ``custom_settings``, ``options``, or ``params`` argument — every
+    override goes into one of the three dicts above.
 
     **Always populate all known arguments from the conversation context.**
     Do NOT omit ``project_name``, ``num_cores``, or ``input_files`` if the
     user has already provided that information — pass them directly rather
     than relying on interactive prompts.
 
-    For ``input_files``: pass ``{"any_key": "/local/path"}`` — the tool
-    matches by filename automatically. For multi-file templates use the
-    template file name as the key, or just the local basename.
+    For ``input_files``: this is a *dict* mapping a key to a local path,
+    even when only a single file is needed. Pass ``input_files={"any_key":
+    "/local/path"}`` — the tool matches by filename automatically. There
+    is no singular ``input_file`` argument.
 
-    **Exact parameter names** (do not guess alternatives):
+    **Exact parameter names** (do not guess alternatives — there are NO aliases):
+
     - Software version → ``software_version`` (not ``version``)
-    - Execution context overrides → ``execution_context_overrides`` (not ``custom_settings``)
     - CPU cores → ``num_cores`` (not ``cores`` or ``num_cpu_cores``)
+    - Local input file paths → ``input_files`` (always plural, always a dict)
+    - Hardware/scheduler overrides (``distributed``, ``num_gpus``, ...) →
+      ``resource_requirements`` dict
+    - Solver/application overrides (``mpi_type``, ``mode``, ...) →
+      ``execution_context`` dict
+    - Environment variables → ``environment`` dict
 
     Args:
-        template_id: ID of the task definition template to apply.
+        id: ID of the task definition template to apply.
         project_name: Name for the new project. Pass if known; prompted only if truly omitted.
         software_version: Software version to use (e.g. ``"2024 R2"``).
         num_cores: CPU cores per job. Pass if known; prompted only if truly omitted.
         max_execution_time: Max seconds per job (default 3600).
         num_jobs: Number of jobs to create immediately (default 0).
-        input_files: ``{"key": "/local/path"}`` for each required file.
+        input_files: Dict ``{"key": "/local/path"}`` for each required file.
             Use the template file name as key, or any key for single-file templates.
-        execution_context_overrides: Execution context values to override
-            (e.g. ``{"distributed": True}``).
+            Always a dict, even for a single file.
+        execution_context: Dict of solver/application-specific overrides.
+            Keys are template-specific.
+        resource_requirements: Dict of hardware/scheduler overrides
+            (e.g. ``distributed``, ``num_gpus``, ``memory``).
+        environment: Dict of environment variable overrides.
 
     """
     if (client := get_client(ctx)) is None:
@@ -695,8 +750,10 @@ async def apply_task_definition_template(
             max_execution_time=max_execution_time,
             num_jobs=num_jobs,
             input_files=input_files,
-            execution_context_overrides=execution_context_overrides,
-        ).run(ctx, template_id)
+            execution_context=execution_context,
+            resource_requirements=resource_requirements,
+            environment=environment,
+        ).run(ctx, id)
     except Exception as e:
         logger.error("apply_task_definition_template failed: %s", e)
         return f"Error: {e}"

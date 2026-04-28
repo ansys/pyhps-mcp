@@ -70,13 +70,13 @@ Templates are the fastest way to create a fully configured project.
 ### 3b. Apply a Template
 
     apply_task_definition_template(
-        template_id="<id-from-step-3a>",
+        id="<id-from-step-3a>",
         project_name="My CFD Project",
         software_version="2024 R2",
         num_cores=4,
         max_execution_time=7200.0,
         input_files={"mesh": "/local/model.cas"},
-        execution_context_overrides={"distributed": True},
+        resource_requirements={"distributed": True},
         num_jobs=2,
     )
 
