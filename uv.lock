@@ -1664,6 +1664,26 @@ tests = [
     { name = "pytest-mock" },
 ]
 
+[package.dev-dependencies]
+doc = [
+    { name = "ansys-sphinx-theme" },
+    { name = "pypdf" },
+    { name = "sphinx", version = "8.1.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
+    { name = "sphinx", version = "9.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "sphinx-click" },
+    { name = "sphinx-copybutton" },
+    { name = "sphinx-design", version = "0.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "sphinx-design", version = "0.7.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "sphinx-jinja" },
+]
+tests = [
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-cov" },
+    { name = "pytest-mock" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "ansys-common-mcp", git = "https://github.com/ansys/pyansys-common-mcp" },
@@ -1681,6 +1701,23 @@ requires-dist = [
     { name = "sphinx-jinja", marker = "extra == 'doc'", specifier = ">=0.2" },
 ]
 provides-extras = ["doc", "tests"]
+
+[package.metadata.requires-dev]
+doc = [
+    { name = "ansys-sphinx-theme", specifier = ">=0.14" },
+    { name = "pypdf", specifier = ">=4.0" },
+    { name = "sphinx", specifier = ">=7.0" },
+    { name = "sphinx-click", specifier = ">=5.0" },
+    { name = "sphinx-copybutton", specifier = ">=0.5" },
+    { name = "sphinx-design", specifier = ">=0.5" },
+    { name = "sphinx-jinja", specifier = ">=0.2" },
+]
+tests = [
+    { name = "pytest", specifier = ">=7.0" },
+    { name = "pytest-asyncio", specifier = ">=0.21" },
+    { name = "pytest-cov", specifier = ">=4.0" },
+    { name = "pytest-mock", specifier = ">=3.10" },
+]
 
 [[package]]
 name = "pyjwt"

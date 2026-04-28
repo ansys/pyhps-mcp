@@ -58,7 +58,7 @@ job_def_id = job_def.id
 param_defs = project_api.get_parameter_definitions()
 for p in param_defs:
     print(f"{p.name}: mode={p.mode}, type={p.type}")
-    if hasattr(p, 'lower_limit'):
+    if hasattr(p, "lower_limit"):
         print(f"  bounds: [{p.lower_limit}, {p.upper_limit}]")
 ```
 
@@ -104,44 +104,57 @@ for p in param_defs:
     if isinstance(p, FloatParameterDefinition):
         if getattr(p, "value_list", None):
             # Explicit set of allowed float values
-            discrete_vars.append({
-                "name": p.name,
-                "choices": p.value_list,
-            })
+            discrete_vars.append(
+                {
+                    "name": p.name,
+                    "choices": p.value_list,
+                }
+            )
         elif getattr(p, "step", None):
             # Stepped float — generate allowed values from bounds + step
             import numpy as np
+
             choices = list(np.arange(p.lower_limit, p.upper_limit + p.step, p.step))
-            discrete_vars.append({
-                "name": p.name,
-                "choices": choices,
-            })
+            discrete_vars.append(
+                {
+                    "name": p.name,
+                    "choices": choices,
+                }
+            )
         else:
             # Truly continuous
-            continuous_vars.append({
+            continuous_vars.append(
+                {
+                    "name": p.name,
+                    "lower": p.lower_limit,
+                    "upper": p.upper_limit,
+                    "default": p.default,
+                }
+            )
+    elif isinstance(p, IntParameterDefinition):
+        integer_vars.append(
+            {
                 "name": p.name,
                 "lower": p.lower_limit,
                 "upper": p.upper_limit,
-                "default": p.default,
-            })
-    elif isinstance(p, IntParameterDefinition):
-        integer_vars.append({
-            "name": p.name,
-            "lower": p.lower_limit,
-            "upper": p.upper_limit,
-        })
+            }
+        )
     elif isinstance(p, BoolParameterDefinition):
-        discrete_vars.append({
-            "name": p.name,
-            "choices": [True, False],
-        })
+        discrete_vars.append(
+            {
+                "name": p.name,
+                "choices": [True, False],
+            }
+        )
     elif isinstance(p, StringParameterDefinition):
         # String params are typically categorical.
         # Determine allowed values from existing evaluated jobs.
-        discrete_vars.append({
-            "name": p.name,
-            "choices": None,  # populate from data
-        })
+        discrete_vars.append(
+            {
+                "name": p.name,
+                "choices": None,  # populate from data
+            }
+        )
 ```
 
 **Key considerations:**
@@ -217,18 +230,20 @@ HPS evaluates designs by creating jobs. An optimization loop:
 from ansys.hps.client.jms import Job
 
 candidates = [
-    {"param_a": 8.5, "param_b": 1.2, ...},
-    {"param_a": 9.0, "param_b": 1.5, ...},
+    {"param_a": 8.5, "param_b": 1.2},
+    {"param_a": 9.0, "param_b": 1.5},
 ]
 
 jobs_to_create = []
 for i, values in enumerate(candidates):
-    jobs_to_create.append(Job(
-        name=f"opt_iter1_{i}",
-        values=values,
-        eval_status="pending",
-        job_definition_id=job_def_id,
-    ))
+    jobs_to_create.append(
+        Job(
+            name=f"opt_iter1_{i}",
+            values=values,
+            eval_status="pending",
+            job_definition_id=job_def_id,
+        )
+    )
 
 created = project_api.create_jobs(jobs_to_create)
 job_ids = [j.id for j in created]
@@ -243,11 +258,10 @@ Use descriptive names (e.g., `"opt_gen5_ind12"`) for tracking.
 import time
 
 while True:
-    jobs = project_api.get_jobs(
-        id=job_ids, fields=["id", "eval_status", "values"]
+    jobs = project_api.get_jobs(id=job_ids, fields=["id", "eval_status", "values"])
+    done = sum(
+        1 for j in jobs if j.eval_status in ("evaluated", "eval_failed", "aborted")
     )
-    done = sum(1 for j in jobs
-               if j.eval_status in ("evaluated", "eval_failed", "aborted"))
     if done == len(job_ids):
         break
     time.sleep(10)
@@ -268,9 +282,7 @@ A key advantage of HPS is that all previously evaluated jobs persist.
 When starting or restarting an optimization, **reuse all existing results**:
 
 ```python
-all_evaluated = project_api.get_jobs(
-    eval_status="evaluated", fields="all"
-)
+all_evaluated = project_api.get_jobs(eval_status="evaluated", fields="all")
 
 # Extract design vectors and fitness from all prior evaluations
 seed_data = []

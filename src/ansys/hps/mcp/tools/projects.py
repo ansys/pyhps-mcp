@@ -28,7 +28,12 @@ from ansys.hps.client import JmsApi
 from fastmcp.server import Context
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import EVAL_STATUS_VALUES, CLIENT_NOT_CONNECTED, fmt_list, get_client
+from ansys.hps.mcp.tools._utils import (
+    CLIENT_NOT_CONNECTED,
+    EVAL_STATUS_VALUES,
+    fmt_list,
+    get_client,
+)
 
 logger = get_logger(__name__)
 
@@ -46,6 +51,7 @@ def get_projects(
     """List HPS projects with full filtering, sorting, and pagination.
 
     Args:
+        ctx: MCP server context.
         name: Filter by project name (substring, case-insensitive).
         active: Filter by active status.
         limit: Maximum number of projects to return.
@@ -68,7 +74,9 @@ def get_projects(
         if limit is not None:
             params["limit"] = limit
         if fields is not None:
-            params["fields"] = fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+            params["fields"] = (
+                fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+            )
         if query_params:
             params.update(query_params)
 

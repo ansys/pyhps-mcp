@@ -25,9 +25,6 @@ import json
 from pathlib import PurePath
 from typing import Any, List, Optional, Union
 
-from marshmallow import missing as _MISSING
-from pydantic import Field, create_model
-
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import JmsApi
 from ansys.hps.client.jms import (
@@ -43,6 +40,8 @@ from ansys.hps.client.jms import (
     TaskDefinitionTemplate,
 )
 from fastmcp.server import Context
+from marshmallow import missing as _MISSING
+from pydantic import Field, create_model
 
 from ansys.hps.mcp import app
 from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, fmt, fmt_list, get_client
@@ -90,9 +89,7 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
             items = template_raw.items()
         else:
             # Schema object — iterate over non-missing attributes
-            items = (
-                (k, v) for k, v in vars(template_raw).items() if v is not _MISSING
-            )
+            items = ((k, v) for k, v in vars(template_raw).items() if v is not _MISSING)
         for k, v in items:
             if hasattr(v, "default"):
                 default_val = v.default
@@ -268,6 +265,7 @@ def get_task_definition_templates(
     to discover valid override keys for ``apply_task_definition_template``.
 
     Args:
+        ctx: MCP server context.
         id: Filter by template ID. Accepts a single ID string or a list
             of ID strings.
         name: Substring filter on template name (case-insensitive),
@@ -293,16 +291,15 @@ def get_task_definition_templates(
         if version is not None:
             params["version.icontains"] = version
         if fields is not None:
-            params["fields"] = fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+            params["fields"] = (
+                fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+            )
         if limit is not None:
             params["limit"] = limit
         if query_params:
             params.update(query_params)
         result_templates = jms_api.get_task_definition_templates(**params)
-        result = [
-            _fmt_task_definition_template(t)
-            for t in result_templates
-        ]
+        result = [_fmt_task_definition_template(t) for t in result_templates]
         return json.dumps(
             {
                 "templates": result,
@@ -323,6 +320,7 @@ def get_task_definition_templates(
     except Exception as e:
         logger.error("get_task_definition_templates failed: %s", e)
         return f"Error: {e}"
+
 
 class _TemplateApplicator:
     """Orchestrates creating an HPS project from a task definition template.
@@ -375,7 +373,9 @@ class _TemplateApplicator:
         if isinstance(result, str):
             return result  # error message
 
-        self._execution_context = _merge(self._template.execution_context, self._execution_context_overrides)
+        self._execution_context = _merge(
+            self._template.execution_context, self._execution_context_overrides
+        )
         self._environment = _merge(self._template.environment, self._environment_overrides)
 
         if not await self._elicit_project_name(ctx):
@@ -426,16 +426,23 @@ class _TemplateApplicator:
         default_name = self._template.name if self._template else "My Project"
         ProjectNameModel = create_model(
             "ProjectName",
-            project_name=(str, Field(default=default_name, description="Name for the new HPS project.")),
+            project_name=(
+                str,
+                Field(default=default_name, description="Name for the new HPS project."),
+            ),
         )
         try:
-            result = await ctx.elicit("What should the project be named?", response_type=ProjectNameModel)
+            result = await ctx.elicit(
+                "What should the project be named?", response_type=ProjectNameModel
+            )
             if result.action == "cancel":
                 return False
             if result.action == "accept":
                 self._project_name = result.data.project_name or default_name
         except Exception as e:
-            logger.debug("Elicitation not supported by this client (%s); using default project name.", e)
+            logger.debug(
+                "Elicitation not supported by this client (%s); using default project name.", e
+            )
             self._project_name = default_name
             self._elicitation_supported = False
         return True
@@ -449,7 +456,12 @@ class _TemplateApplicator:
         template_default = self._resource_requirements.get("num_cores", 1)
         NumCoresModel = create_model(
             "NumCores",
-            num_cores=(int, Field(default=template_default, description="Number of CPU cores to allocate per job.")),
+            num_cores=(
+                int,
+                Field(
+                    default=template_default, description="Number of CPU cores to allocate per job."
+                ),
+            ),
         )
         try:
             result = await ctx.elicit(
@@ -461,7 +473,11 @@ class _TemplateApplicator:
             if result.action == "accept":
                 self._num_cores = result.data.num_cores
         except Exception as e:
-            logger.debug("Elicitation not supported by this client (%s); using template default num_cores=%s.", e, template_default)
+            logger.debug(
+                "Elicitation not supported by this client (%s); using template default num_cores=%s.",
+                e,
+                template_default,
+            )
             self._num_cores = template_default
             self._elicitation_supported = False
         return True
@@ -516,7 +532,9 @@ class _TemplateApplicator:
                     if path and path.strip():
                         self._elicited_files.append({"name": name, "src": path.strip()})
         except Exception as e:
-            logger.debug("Elicitation not supported by this client (%s); proceeding without file paths.", e)
+            logger.debug(
+                "Elicitation not supported by this client (%s); proceeding without file paths.", e
+            )
             self._elicitation_supported = False
         return True
 
@@ -556,15 +574,21 @@ class _TemplateApplicator:
         for tf in self._template.input_files or []:
             ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
-                File(name=tf.name, evaluation_path=ep, type=getattr(tf, "type", "application/octet-stream"))
+                File(
+                    name=tf.name,
+                    evaluation_path=ep,
+                    type=getattr(tf, "type", "application/octet-stream"),
+                )
             )
         for tf in self._template.output_files or []:
             ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
-                    name=tf.name, evaluation_path=ep,
+                    name=tf.name,
+                    evaluation_path=ep,
                     type=getattr(tf, "type", "application/octet-stream"),
-                    collect=getattr(tf, "collect", True), monitor=getattr(tf, "monitor", False),
+                    collect=getattr(tf, "collect", True),
+                    monitor=getattr(tf, "monitor", False),
                 )
             )
         for uf in self._elicited_files:
@@ -572,7 +596,12 @@ class _TemplateApplicator:
                 PurePath(uf["src"]).name if uf.get("src") else uf["name"]
             )
             files_to_create.append(
-                File(name=uf["name"], evaluation_path=ep, type=uf.get("type", "text/plain"), src=uf.get("src"))
+                File(
+                    name=uf["name"],
+                    evaluation_path=ep,
+                    type=uf.get("type", "text/plain"),
+                    src=uf.get("src"),
+                )
             )
 
         created_files = project_api.create_files(files_to_create) if files_to_create else []
@@ -588,11 +617,15 @@ class _TemplateApplicator:
         output_file_ids = [file_ids[n] for n in file_ids if n in template_output_names]
         return created_files, input_file_ids, output_file_ids
 
-    def _create_task_definition(self, project_api, exec_script_file, input_file_ids, output_file_ids):
+    def _create_task_definition(
+        self, project_api, exec_script_file, input_file_ids, output_file_ids
+    ):
         # Build ResourceRequirements: start from template defaults, then apply explicit tool params.
         rr_kwargs = dict(self._resource_requirements)
         # Use elicited/provided num_cores; fall back to template default or 1.
-        rr_kwargs["num_cores"] = self._num_cores if self._num_cores is not None else rr_kwargs.get("num_cores", 1)
+        rr_kwargs["num_cores"] = (
+            self._num_cores if self._num_cores is not None else rr_kwargs.get("num_cores", 1)
+        )
 
         td_kwargs: dict[str, Any] = {
             "name": self._template.name,
@@ -604,7 +637,9 @@ class _TemplateApplicator:
             "success_criteria": SuccessCriteria(return_code=0),
         }
         if self._sw_name and self._sw_version:
-            td_kwargs["software_requirements"] = [Software(name=self._sw_name, version=self._sw_version)]
+            td_kwargs["software_requirements"] = [
+                Software(name=self._sw_name, version=self._sw_version)
+            ]
         if exec_script_file:
             td_kwargs["use_execution_script"] = True
             td_kwargs["execution_script_id"] = exec_script_file.id
@@ -618,7 +653,13 @@ class _TemplateApplicator:
 
     def _create_job_definition(self, project_api, task_def):
         return project_api.create_job_definitions(
-            [JobDefinition(name=f"{self._project_name} - JobDef", active=True, task_definition_ids=[task_def.id])]
+            [
+                JobDefinition(
+                    name=f"{self._project_name} - JobDef",
+                    active=True,
+                    task_definition_ids=[task_def.id],
+                )
+            ]
         )[0]
 
     def _create_jobs(self, project_api, job_def) -> list:
@@ -634,7 +675,9 @@ class _TemplateApplicator:
     # Summary
     # ------------------------------------------------------------------
 
-    def _build_summary(self, project, task_def, job_def, created_files, exec_script_file, created_jobs) -> str:
+    def _build_summary(
+        self, project, task_def, job_def, created_files, exec_script_file, created_jobs
+    ) -> str:
         parts = [
             f"Project created: {project.name} (id={project.id})",
             f"Template: {self._template.name}",
@@ -686,6 +729,7 @@ async def apply_task_definition_template(
     a single file; matching is done by filename.
 
     Args:
+        ctx: MCP server context.
         id: Required — ID of the task definition template to apply
             (obtain it from ``get_task_definition_templates``).
         project_name: Name for the new project. Prompted if omitted.
@@ -728,7 +772,6 @@ async def apply_task_definition_template(
     except Exception as e:
         logger.error("apply_task_definition_template failed: %s", e)
         return f"Error: {e}"
-
 
 
 @app.tool(tags={"templates"})

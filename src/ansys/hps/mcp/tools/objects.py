@@ -76,6 +76,8 @@ def get_objects(
     """Query HPS objects of any type within a project.
 
     Args:
+        ctx: MCP server context.
+        project_id: ID of the project to query objects from.
         object_type: Type of object to query (e.g. ``"jobs"``, ``"task_definitions"``).
         fields: Comma-separated fields to return, e.g. ``"id,name,eval_status"``.
         limit: Maximum number of results to return.
@@ -97,7 +99,9 @@ def get_objects(
 
         params = dict(query_params or {})
         if fields is not None:
-            params["fields"] = fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+            params["fields"] = (
+                fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+            )
         if limit is not None:
             params["limit"] = limit
         if offset is not None:
