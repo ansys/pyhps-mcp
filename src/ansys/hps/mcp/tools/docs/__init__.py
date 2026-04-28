@@ -29,10 +29,10 @@ from ansys.hps.mcp.tools.docs.job_lifecycle import JOB_LIFECYCLE_TEXT
 from ansys.hps.mcp.tools.docs.lifecycle import LIFECYCLE_TEXT
 from ansys.hps.mcp.tools.docs.multi_task import MULTI_TASK_TEXT
 from ansys.hps.mcp.tools.docs.object_types import OBJECT_TYPES_TEXT
+from ansys.hps.mcp.tools.docs.optimization import OPTIMIZATION_TEXT
 from ansys.hps.mcp.tools.docs.python_api import PYTHON_API_TEXT
 from ansys.hps.mcp.tools.docs.quickstart import QUICKSTART_TEXT
 from ansys.hps.mcp.tools.docs.task_definition_templates import TASK_DEF_TEMPLATES_TEXT
-from ansys.hps.mcp.tools.docs.optimization import OPTIMIZATION_TEXT
 
 DOCS: dict[str, str] = {
     "Quickstart Guide": QUICKSTART_TEXT,

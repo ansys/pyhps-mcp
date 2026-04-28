@@ -250,6 +250,7 @@ class TestBuildFilesModel:
         assert m.input == ""
 
     def test_empty_list_returns_none(self):
+        """Verify that an empty file list returns None."""
         assert _build_files_model([]) is None
 
 
@@ -390,5 +391,3 @@ class TestApplyTaskDefinitionTemplateElicitation:
         assert "Project created" in result
         # elicit was called exactly once (num_cores only)
         assert mock_ctx.elicit.call_count == 1
-
-
