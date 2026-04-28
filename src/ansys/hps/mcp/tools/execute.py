@@ -21,60 +21,13 @@
 
 """Execute arbitrary Python code with access to the HPS client."""
 
-import asyncio
-from contextlib import redirect_stderr, redirect_stdout
-from functools import partial
-import io
-import sys
-import traceback
-
 from ansys.common.mcp.logging_config import get_logger
+from ansys.common.mcp.tools import execute_python_code as _common_execute
 from fastmcp.server import Context
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
 
 logger = get_logger(__name__)
-
-
-def _run_code(code: str, client) -> str:
-    """Execute *code* in an isolated namespace with ``client`` pre-injected.
-
-    Captures stdout/stderr and returns the combined output.
-    On error, returns a simplified error message with a fix suggestion.
-    """
-    stdout_buf = io.StringIO()
-    stderr_buf = io.StringIO()
-
-    namespace = {"client": client, "__builtins__": __builtins__}
-
-    with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
-        try:
-            exec(code, namespace)  # noqa: S102
-        except Exception as exc:
-            tb = traceback.format_exc()
-            # Extract the actual error (last line)
-            error_line = tb.strip().rsplit("\n", 1)[-1]
-            stderr_buf.write(f"ERROR: {error_line}\n")
-            # Extract line number from the user's code
-            for line in reversed(tb.strip().split("\n")):
-                if 'File "<string>"' in line:
-                    stderr_buf.write(f"  {line.strip()}\n")
-                    break
-            stderr_buf.write(
-                "\nHint: Check get_doc('Quickstart') for correct API usage. "
-                "For templates, use apply_task_definition_template() instead.\n"
-            )
-
-    stdout = stdout_buf.getvalue()
-    stderr = stderr_buf.getvalue()
-
-    parts = []
-    if stdout:
-        parts.append(stdout)
-    if stderr:
-        parts.append(f"--- error ---\n{stderr}")
-    return "\n".join(parts) if parts else "(no output)"
 
 
 @app.tool(tags={"core", "execute"})
@@ -91,13 +44,9 @@ async def execute_python_code(ctx: Context, code: str) -> str:
     ``list_docs`` / ``get_doc`` first to learn the API.
 
     """
-    if (client := get_client(ctx)) is None:
-        return CLIENT_NOT_CONNECTED
-
     logger.info("Executing user code (%d chars)", len(code))
 
-    loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(None, partial(_run_code, code, client))
+    result = await _common_execute(ctx, code)
 
     # Trim very long output to avoid blowing up the context window.
     max_len = 50_000

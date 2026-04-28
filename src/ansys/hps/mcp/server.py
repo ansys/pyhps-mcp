@@ -55,10 +55,29 @@ class PyHPSMCP(PyAnsysBaseMCP):
             Context instance with Python session and command history.
 
         """
+        # Build startup code that creates the HPS client in the subprocess
+        startup_lines = ["from ansys.hps.client import Client"]
+        if self.hps_url:
+            parts = [f"url={self.hps_url!r}"]
+            if self.hps_username:
+                parts.append(f"username={self.hps_username!r}")
+            if self.hps_password:
+                parts.append(f"password={self.hps_password!r}")
+            startup_lines.append(f"client = Client({', '.join(parts)})")
+            startup_lines.append(
+                'print(f"HPS client connected to {client.url} as {client.username}")'
+            )
+        else:
+            startup_lines.append("client = None")
+            startup_lines.append('print("No HPS URL configured. client is None.")')
+
+        startup_code = "\n".join(startup_lines)
+
         return PyHPSContext(
             python_session=PersistentPythonSession(
                 python_executable=self.python_executable,
                 working_directory=self.working_directory,
+                startup_code=startup_code,
             ),
             command_history=[],
         )
