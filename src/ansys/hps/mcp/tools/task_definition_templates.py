@@ -97,11 +97,13 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
             if hasattr(v, "default"):
                 default_val = v.default
             elif isinstance(v, dict):
+                if "default" not in v:
+                    continue  # param has no default defined — skip it
                 default_val = v.get("default")
             else:
                 default_val = v
-            # Skip marshmallow.missing sentinel — the param has no defined default
-            if default_val is _MISSING:
+            # Skip marshmallow.missing sentinel and None — the param has no usable default
+            if default_val is _MISSING or default_val is None:
                 continue
             merged[k] = default_val
     if overrides:
