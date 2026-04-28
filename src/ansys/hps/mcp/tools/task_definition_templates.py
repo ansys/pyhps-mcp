@@ -62,10 +62,15 @@ def _fmt_param(v) -> dict:
 
 
 def _fmt_param_group(raw) -> Optional[dict]:
-    """Format a template's execution_context or environment into a params dict."""
+    """Format a template's resource_requirements/execution_context/environment into a params dict."""
     if not raw or raw is _MISSING:
         return None
-    return {k: _fmt_param(v) for k, v in raw.items()}
+    if isinstance(raw, dict):
+        items = raw.items()
+    else:
+        # Schema object (e.g. TemplateResourceRequirements) — iterate non-missing attrs
+        items = ((k, v) for k, v in vars(raw).items() if v is not _MISSING)
+    return {k: _fmt_param(v) for k, v in items}
 
 
 def _merge(template_raw, overrides: Optional[dict]) -> dict:
@@ -233,6 +238,7 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
 
     if include_params:
         for attr, key in (
+            ("resource_requirements", "resource_requirements_params"),
             ("execution_context", "execution_context_params"),
             ("environment", "environment_params"),
         ):
@@ -256,25 +262,21 @@ def get_task_definition_templates(
 ) -> str:
     """List task definition templates on the HPS server.
 
-    Use ``apply_task_definition_template`` to create a full project from a template.
-
-    To filter the list by name, use the ``name`` argument (this is the *only*
-    name-filter argument — there is no ``filter``, ``query``, or ``search``
-    parameter). To look up specific templates by ID, use ``id`` (accepts a
-    single string or a list of strings — there is no ``ids``, ``template_id``,
-    or ``template_ids`` argument).
+    Use ``apply_task_definition_template`` to create a full project from
+    a template once you've found the one you want.
 
     Args:
-        id: Filter by template ID. Accepts a single ID string or a list of
-            ID strings. Use the *same name* (``id``) that
-            ``apply_task_definition_template`` uses.
-        name: Substring filter on template name (case-insensitive). This is
-            the primary name-filter argument; pass the search term here
-            (e.g. ``name="mapdl"``).
-        version: Filter by version string (substring, case-insensitive), e.g. ``"2027 R1"``.
+        id: Filter by template ID. Accepts a single ID string or a list
+            of ID strings.
+        name: Substring filter on template name (case-insensitive),
+            e.g. ``name="mapdl"``.
+        version: Substring filter on version (case-insensitive),
+            e.g. ``"2027 R1"``.
         fields: Comma-separated fields to return, e.g. ``"id,name,version"``.
         limit: Maximum number of templates to return.
-        include_params: When True, include execution_context and environment params.
+        include_params: When True, include execution_context and environment
+            params in the output (use this to discover override keys for
+            ``apply_task_definition_template``).
         query_params: Any additional query parameters.
 
     """
@@ -652,7 +654,7 @@ class _TemplateApplicator:
 @app.tool(tags={"templates"})
 async def apply_task_definition_template(
     ctx: Context,
-    id: str,
+    id: Optional[str] = None,
     project_name: Optional[str] = None,
     software_version: Optional[str] = None,
     num_cores: Optional[int] = None,
@@ -666,80 +668,45 @@ async def apply_task_definition_template(
     """Create a complete HPS project from a task definition template.
 
     Creates a project with a job definition, task definition (from the
-    template), files, and optionally jobs ready to submit.
+    template), files, and optionally jobs ready to submit. Defaults from
+    the template are applied automatically; pass only keys you want to
+    override.
 
-    A template defines three independent parameter groups, each with its
-    own override dict. Pick the right one based on the template's schema
-    (use ``get_task_definition_templates(id=..., include_params=True)``
-    to inspect):
+    Override keys belong in whichever of ``resource_requirements``,
+    ``execution_context``, or ``environment`` they appear under in the
+    template. Inspect a template with
+    ``get_task_definition_templates(id=..., include_params=True)`` to see
+    the exact structure and discover which dict each key lives in.
 
-    - **resource_requirements** — hardware/scheduler settings such as
-      ``num_cores``, ``distributed``, ``num_gpus``, ``memory``, ``platform``.
-      Example::
-
-          resource_requirements={"distributed": True, "num_gpus": 1}
-
-      Note: ``num_cores`` is also exposed as a dedicated top-level kwarg
-      for ergonomics, but you can equivalently set it inside
-      ``resource_requirements``.
-
-    - **execution_context** — solver/application-specific parameters
-      defined by the template (e.g. for MAPDL: ``mpi_type``,
-      ``additional_args``, ``amfg``; for Fluent: ``mode``, ``dimension``,
-      ``double_precision``, ``capability_level``). Example::
-
-          execution_context={"mpi_type": "intelmpi", "additional_args": "-foo"}
-
-    - **environment** — environment variables (e.g. ``ANSWAIT``,
-      ``SCHEDULER_TIGHT_COUPLING``). Example::
-
-          environment={"ANSWAIT": "1"}
-
-    Defaults from the template are applied automatically; only pass keys
-    you actually want to override. There is NO ``extra_params``,
-    ``custom_settings``, ``options``, or ``params`` argument — every
-    override goes into one of the three dicts above.
-
-    **Always populate all known arguments from the conversation context.**
-    Do NOT omit ``project_name``, ``num_cores``, or ``input_files`` if the
-    user has already provided that information — pass them directly rather
-    than relying on interactive prompts.
-
-    For ``input_files``: this is a *dict* mapping a key to a local path,
-    even when only a single file is needed. Pass ``input_files={"any_key":
-    "/local/path"}`` — the tool matches by filename automatically. There
-    is no singular ``input_file`` argument.
-
-    **Exact parameter names** (do not guess alternatives — there are NO aliases):
-
-    - Software version → ``software_version`` (not ``version``)
-    - CPU cores → ``num_cores`` (not ``cores`` or ``num_cpu_cores``)
-    - Local input file paths → ``input_files`` (always plural, always a dict)
-    - Hardware/scheduler overrides (``distributed``, ``num_gpus``, ...) →
-      ``resource_requirements`` dict
-    - Solver/application overrides (``mpi_type``, ``mode``, ...) →
-      ``execution_context`` dict
-    - Environment variables → ``environment`` dict
+    ``input_files`` is always a dict ``{"key": "/local/path"}``, even for
+    a single file; matching is done by filename.
 
     Args:
-        id: ID of the task definition template to apply.
-        project_name: Name for the new project. Pass if known; prompted only if truly omitted.
+        id: Required — ID of the task definition template to apply
+            (obtain it from ``get_task_definition_templates``).
+        project_name: Name for the new project. Prompted if omitted.
         software_version: Software version to use (e.g. ``"2024 R2"``).
-        num_cores: CPU cores per job. Pass if known; prompted only if truly omitted.
+        num_cores: CPU cores per job. Equivalent to
+            ``resource_requirements={"num_cores": N}``. Prompted if omitted.
         max_execution_time: Max seconds per job (default 3600).
         num_jobs: Number of jobs to create immediately (default 0).
         input_files: Dict ``{"key": "/local/path"}`` for each required file.
-            Use the template file name as key, or any key for single-file templates.
-            Always a dict, even for a single file.
         execution_context: Dict of solver/application-specific overrides.
-            Keys are template-specific.
-        resource_requirements: Dict of hardware/scheduler overrides
-            (e.g. ``distributed``, ``num_gpus``, ``memory``).
+        resource_requirements: Dict of hardware/scheduler overrides.
         environment: Dict of environment variable overrides.
 
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED
+
+    if not id:
+        return (
+            "Error: 'id' (template ID) is required. "
+            "Call get_task_definition_templates(name='<search>') first to find the "
+            "template you want, then pass its 'id' field as the 'id' argument here. "
+            "Example: apply_task_definition_template(id='<template-id>', "
+            "project_name='My Project', num_cores=4, input_files={'inp': '/path/to/file'})."
+        )
 
     try:
         return await _TemplateApplicator(

@@ -50,7 +50,10 @@ def describe_object_type(object_type: str) -> str:
     """Describe the schema fields and available operations for an HPS object type.
 
     Call this before ``create_objects`` or ``update_objects`` to discover
-    valid field names and types for the given resource. Pass an invalid name to see all valid types.
+    valid field names and types for the given resource. Pass an invalid name
+    to see all valid types.
+
+    This is a schema-only lookup — no ``project_id`` needed.
 
     """
     try:
