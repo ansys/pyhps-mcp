@@ -206,7 +206,7 @@ def _build_files_model(input_files: list) -> Optional[type]:
     return create_model("InputFiles", **fields)
 
 
-def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
+def _fmt_task_definition_template(t) -> dict:
     """Format a TaskDefinitionTemplate into a concise dict."""
     sw = [{"name": s.name, "versions": s.versions} for s in (t.software_requirements or [])]
 
@@ -236,15 +236,14 @@ def _fmt_task_definition_template(t, include_params: bool = False) -> dict:
     if input_files:
         d["input_files"] = input_files
 
-    if include_params:
-        for attr, key in (
-            ("resource_requirements", "resource_requirements_params"),
-            ("execution_context", "execution_context_params"),
-            ("environment", "environment_params"),
-        ):
-            params = _fmt_param_group(getattr(t, attr, None))
-            if params:
-                d[key] = params
+    for attr, key in (
+        ("resource_requirements", "resource_requirements_params"),
+        ("execution_context", "execution_context_params"),
+        ("environment", "environment_params"),
+    ):
+        params = _fmt_param_group(getattr(t, attr, None))
+        if params:
+            d[key] = params
 
     return d
 
@@ -257,13 +256,16 @@ def get_task_definition_templates(
     version: Optional[str] = None,
     fields: Optional[Union[str, List[str]]] = None,
     limit: Optional[int] = None,
-    include_params: bool = False,
     query_params: Optional[dict] = None,
 ) -> str:
     """List task definition templates on the HPS server.
 
     Use ``apply_task_definition_template`` to create a full project from
     a template once you've found the one you want.
+
+    Each template in the output includes ``resource_requirements_params``,
+    ``execution_context_params``, and ``environment_params`` — use these
+    to discover valid override keys for ``apply_task_definition_template``.
 
     Args:
         id: Filter by template ID. Accepts a single ID string or a list
@@ -274,9 +276,6 @@ def get_task_definition_templates(
             e.g. ``"2027 R1"``.
         fields: Comma-separated fields to return, e.g. ``"id,name,version"``.
         limit: Maximum number of templates to return.
-        include_params: When True, include execution_context and environment
-            params in the output (use this to discover override keys for
-            ``apply_task_definition_template``).
         query_params: Any additional query parameters.
 
     """
@@ -301,7 +300,7 @@ def get_task_definition_templates(
             params.update(query_params)
         result_templates = jms_api.get_task_definition_templates(**params)
         result = [
-            _fmt_task_definition_template(t, include_params=include_params)
+            _fmt_task_definition_template(t)
             for t in result_templates
         ]
         return json.dumps(
@@ -312,8 +311,10 @@ def get_task_definition_templates(
                     "apply_task_definition_template(id='<id>', project_name='<name>', "
                     "software_version='<version>', num_cores=<N>, num_jobs=<N>, "
                     "input_files={'<key>': '/local/path'}). "
-                    "Populate ALL arguments you already know from the conversation — "
-                    "do not omit project_name, software_version, num_cores, or input_files if the user provided them."
+                    "Pass hardware overrides in resource_requirements={...}, "
+                    "solver overrides in execution_context={...}, "
+                    "and env-var overrides in environment={...}. "
+                    "Populate ALL arguments you already know from the conversation."
                 ),
             },
             indent=2,
@@ -443,9 +444,12 @@ class _TemplateApplicator:
         """Elicit number of CPU cores if not already specified; returns False if the user cancels."""
         if self._num_cores is not None:
             return True
+        # Use the template's default num_cores (from resource_requirements) so the
+        # pre-filled value in the elicitation dialog is meaningful, not a hardcoded 1.
+        template_default = self._resource_requirements.get("num_cores", 1)
         NumCoresModel = create_model(
             "NumCores",
-            num_cores=(int, Field(default=1, description="Number of CPU cores to allocate per job.")),
+            num_cores=(int, Field(default=template_default, description="Number of CPU cores to allocate per job.")),
         )
         try:
             result = await ctx.elicit(
@@ -457,8 +461,8 @@ class _TemplateApplicator:
             if result.action == "accept":
                 self._num_cores = result.data.num_cores
         except Exception as e:
-            logger.debug("Elicitation not supported by this client (%s); defaulting num_cores=1.", e)
-            self._num_cores = 1
+            logger.debug("Elicitation not supported by this client (%s); using template default num_cores=%s.", e, template_default)
+            self._num_cores = template_default
             self._elicitation_supported = False
         return True
 
@@ -675,7 +679,7 @@ async def apply_task_definition_template(
     Override keys belong in whichever of ``resource_requirements``,
     ``execution_context``, or ``environment`` they appear under in the
     template. Inspect a template with
-    ``get_task_definition_templates(id=..., include_params=True)`` to see
+    ``get_task_definition_templates(id=...)`` to see
     the exact structure and discover which dict each key lives in.
 
     ``input_files`` is always a dict ``{"key": "/local/path"}``, even for

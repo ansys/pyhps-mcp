@@ -65,7 +65,6 @@ Templates are the fastest way to create a fully configured project.
     get_task_definition_templates()
     get_task_definition_templates(name="Fluent")
     get_task_definition_templates(name="MAPDL", fields=["id", "name", "version"])
-    get_task_definition_templates(include_params=True)  # see all parameters
 
 ### 3b. Apply a Template
 
