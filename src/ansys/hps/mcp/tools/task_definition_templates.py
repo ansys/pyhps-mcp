@@ -253,6 +253,13 @@ def get_task_definition_templates(
 
     Use ``apply_task_definition_template`` to create a full project from a template.
 
+    Pass filtering, sorting, and pagination options via ``query_params`` as a dict.
+    Common keys: ``name``, ``version``, ``limit``, ``offset``, ``fields``, and filter
+    operators like ``name.icontains``. Example::
+
+        get_task_definition_templates(query_params={"name": "Fluent", "limit": 10})
+        get_task_definition_templates(query_params={"fields": "id,name,version"})
+
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED
@@ -297,9 +304,10 @@ class _TemplateApplicator:
         client,
         project_name: str,
         software_version: Optional[str],
-        num_cores: int,
+        num_cores: Optional[int],
         max_execution_time: float,
         num_jobs: int,
+        input_files: Optional[dict],
     ) -> None:
         self._client = client
         self._project_name = project_name
@@ -307,6 +315,7 @@ class _TemplateApplicator:
         self._num_cores = num_cores
         self._max_execution_time = max_execution_time
         self._num_jobs = num_jobs
+        self._provided_input_files = input_files or {}
         self._jms_api = JmsApi(client)
         # Populated during run()
         self._template = None
