@@ -29,7 +29,7 @@ FILTERING_TEXT = r"""
 Common parameters are explicit top-level arguments on all `get_*` MCP tools:
 
     get_projects(name="CFD", active=True, limit=20)
-    get_task_definition_templates(name="Fluent", fields="id,name,version", limit=10)
+    get_task_definition_templates(name="Fluent", fields=["id", "name", "version"], limit=10)
     get_objects(project_id="<id>", object_type="jobs", limit=50, fields="id,name,eval_status")
 
 Use `query_params` only for advanced filter operators not covered by explicit args:

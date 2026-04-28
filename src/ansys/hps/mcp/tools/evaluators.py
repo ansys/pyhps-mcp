@@ -83,7 +83,7 @@ def get_evaluators(
 def analyze_resources(
     ctx: Context,
     software_name: Optional[str] = None,
-    software_version: Optional[str] = None,
+    version: Optional[str] = None,
     num_cores: Optional[int] = None,
     platform: Optional[str] = None,
     memory: Optional[int] = None,
@@ -103,7 +103,7 @@ def analyze_resources(
             sw_reqs = [
                 AnalyzeRequiredSoftware(
                     name=software_name,
-                    version=software_version,
+                    version=version,
                 )
             ]
 

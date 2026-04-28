@@ -38,7 +38,7 @@ Following that, use the `get_task_definition_templates` tool to query existing t
 
     get_task_definition_templates()
     get_task_definition_templates(name="Fluent")
-    get_task_definition_templates(name="MAPDL", fields="id,name,version", limit=10)
+    get_task_definition_templates(name="MAPDL", fields=["id", "name", "version"], limit=10)
     get_task_definition_templates(include_params=True)  # include execution_context and environment params
 
 As a fallback or for advanced use, you can query templates directly through the JmsApi:

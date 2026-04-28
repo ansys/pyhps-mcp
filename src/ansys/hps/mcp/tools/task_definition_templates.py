@@ -298,9 +298,10 @@ def get_task_definition_templates(
                 "next_step": (
                     "To create a project from a template call: "
                     "apply_task_definition_template(template_id='<id>', project_name='<name>', "
-                    "num_cores=<N>, num_jobs=<N>, input_files={'<key>': '/local/path'}). "
+                    "software_version='<version>', num_cores=<N>, num_jobs=<N>, "
+                    "input_files={'<key>': '/local/path'}). "
                     "Populate ALL arguments you already know from the conversation — "
-                    "do not omit project_name, num_cores, or input_files if the user provided them."
+                    "do not omit project_name, software_version, num_cores, or input_files if the user provided them."
                 ),
             },
             indent=2,
@@ -639,7 +640,7 @@ async def apply_task_definition_template(
     ctx: Context,
     template_id: str,
     project_name: Optional[str] = None,
-    version: Optional[str] = None,
+    software_version: Optional[str] = None,
     num_cores: Optional[int] = None,
     max_execution_time: float = 3600.0,
     num_jobs: int = 0,
@@ -664,10 +665,15 @@ async def apply_task_definition_template(
     matches by filename automatically. For multi-file templates use the
     template file name as the key, or just the local basename.
 
+    **Exact parameter names** (do not guess alternatives):
+    - Software version → ``software_version`` (not ``version``)
+    - Execution context overrides → ``execution_context_overrides`` (not ``custom_settings``)
+    - CPU cores → ``num_cores`` (not ``cores`` or ``num_cpu_cores``)
+
     Args:
         template_id: ID of the task definition template to apply.
         project_name: Name for the new project. Pass if known; prompted only if truly omitted.
-        version: Software version to use (e.g. ``"2024 R2"``).
+        software_version: Software version to use (e.g. ``"2024 R2"``).
         num_cores: CPU cores per job. Pass if known; prompted only if truly omitted.
         max_execution_time: Max seconds per job (default 3600).
         num_jobs: Number of jobs to create immediately (default 0).
@@ -684,7 +690,7 @@ async def apply_task_definition_template(
         return await _TemplateApplicator(
             client=client,
             project_name=project_name,
-            software_version=version,
+            software_version=software_version,
             num_cores=num_cores,
             max_execution_time=max_execution_time,
             num_jobs=num_jobs,
