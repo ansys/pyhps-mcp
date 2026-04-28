@@ -63,39 +63,25 @@ Templates are the fastest way to create a fully configured project.
 ### 3a. Browse Templates
 
     get_task_definition_templates()
-    get_task_definition_templates(query_params={"name": "Fluent"})
-    get_task_definition_templates(include_params=True)  # see all parameters
+    get_task_definition_templates(name="Fluent")
+    get_task_definition_templates(name="MAPDL", fields=["id", "name", "version"])
 
-### 3b. Review Template Parameters (Required First Step)
-
-Call **without** `confirmed=True` to preview what the template will create:
+### 3b. Apply a Template
 
     apply_task_definition_template(
-        template_id="<id-from-step-3a>",
-        project_name="My CFD Project",
-    )
-
-The response lists `input_files`, `execution_context_params`, and
-`environment_params` with their defaults, types, and descriptions.
-Review these before confirming.
-
-### 3c. Confirm and Create
-
-Call **with** `confirmed=True` and any overrides:
-
-    apply_task_definition_template(
-        template_id="<id>",
+        id="<id-from-step-3a>",
         project_name="My CFD Project",
         software_version="2024 R2",
         num_cores=4,
         max_execution_time=7200.0,
-        input_files=[
-            {"name": "mesh", "evaluation_path": "model.cas", "src": "/local/model.cas"}
-        ],
+        input_files={"mesh": "/local/model.cas"},
+        resource_requirements={"distributed": True},
         num_jobs=2,
-        execution_context={"distributed": "True"},
-        confirmed=True,
     )
+
+The tool will interactively prompt for any required input file paths or
+`num_cores` that were not supplied. Execution context and environment
+variables are taken from the template defaults automatically.
 
 This creates the project, task definition, files, job definition, and
 (optionally) jobs in a single call.
@@ -105,8 +91,9 @@ This creates the project, task definition, files, job definition, and
 List projects:
 
     get_projects()
-    get_projects(name="My CFD Project")
-    get_projects(active=True, eval_status="running")
+    get_projects(name="CFD")
+    get_projects(active=True, limit=20)
+    get_projects(eval_status="running")
 
 Delete projects (cascading — removes all children):
 

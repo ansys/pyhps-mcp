@@ -27,7 +27,7 @@ type registered in the object type registry.
 """
 
 import json
-from typing import Optional
+from typing import List, Optional, Union
 
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client.jms import ProjectApi
@@ -50,7 +50,10 @@ def describe_object_type(object_type: str) -> str:
     """Describe the schema fields and available operations for an HPS object type.
 
     Call this before ``create_objects`` or ``update_objects`` to discover
-    valid field names and types for the given resource. Pass an invalid name to see all valid types.
+    valid field names and types for the given resource. Pass an invalid name
+    to see all valid types.
+
+    This is a schema-only lookup — no ``project_id`` needed.
 
     """
     try:
@@ -65,14 +68,20 @@ def get_objects(
     ctx: Context,
     project_id: str,
     object_type: str,
-    query_params: Optional[dict] = None,
+    fields: Optional[Union[str, List[str]]] = None,
     limit: Optional[int] = None,
     offset: Optional[int] = None,
+    query_params: Optional[dict] = None,
 ) -> str:
     """Query HPS objects of any type within a project.
 
-    Pass ``query_params`` for filtering/sorting — see ``get_doc("Filtering and Sorting")``.
-    Use ``limit`` and ``offset`` for pagination.
+    Args:
+        object_type: Type of object to query (e.g. ``"jobs"``, ``"task_definitions"``).
+        fields: Comma-separated fields to return, e.g. ``"id,name,eval_status"``.
+        limit: Maximum number of results to return.
+        offset: Number of results to skip (for pagination).
+        query_params: Any additional filter/sort parameters
+            (e.g. ``{"eval_status": "evaluated", "sort": "-creation_time"}``).
 
     """
     if (client := get_client(ctx)) is None:
@@ -87,6 +96,8 @@ def get_objects(
         method = getattr(project_api, f"get_{object_type}")
 
         params = dict(query_params or {})
+        if fields is not None:
+            params["fields"] = fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
         if limit is not None:
             params["limit"] = limit
         if offset is not None:

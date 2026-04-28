@@ -32,15 +32,19 @@ and input/output file definitions.
 
 ### Listing & Querying Templates
 
-The best way to explore available templates is via the available tools. 
-These can be enabled with `enable_tools(tags="templates")`. 
-Following that, use the get_task_definition_templates tool to query existing templates.
+The best way to explore available templates is via the available tools.
+These can be enabled with `enable_tools(tags="templates")`.
+Following that, use the `get_task_definition_templates` tool to query existing templates:
+
+    get_task_definition_templates()
+    get_task_definition_templates(name="Fluent")
+    get_task_definition_templates(name="MAPDL", fields=["id", "name", "version"], limit=10)
+    get_task_definition_templates()  # all templates with their params
 
 As a fallback or for advanced use, you can query templates directly through the JmsApi:
 
 ```python
 from ansys.hps.client import JmsApi
-from ansys.hps.client.jms import TaskDefinitionTemplate
 
 jms_api = JmsApi(client)
 templates = jms_api.get_task_definition_templates()
@@ -48,8 +52,6 @@ templates = jms_api.get_task_definition_templates()
 for t in templates:
     print(t.name, t.version, [s.name for s in t.software_requirements])
 ```
-
-Supports standard query params: `name=`, `limit=`, `fields=`, etc.
 
 ### Applying a Template
 

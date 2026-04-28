@@ -258,24 +258,20 @@ class TestApplyTaskDefinitionTemplateElicitation:
 
     @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
     async def test_cancel_aborts_project_creation(self, mock_jms_cls, mock_ctx):
-        """Cancelling the first elicitation aborts without creating a project."""
+        """Cancelling the num_cores elicitation aborts without creating a project."""
         from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
-
-        class FakeParam:
-            def __init__(self, default):
-                self.default = default
 
         fake_template = MagicMock()
         fake_template.name = "Ansys Fluent"
         fake_template.software_requirements = []
         fake_template.input_files = []
         fake_template.output_files = []
-        fake_template.execution_context = {"mode": FakeParam("solution")}
+        fake_template.execution_context = {}
         fake_template.environment = {}
 
         mock_jms_cls.return_value.get_task_definition_templates.return_value = [fake_template]
 
-        # Simulate user cancelling the execution context elicitation
+        # Simulate user cancelling the num_cores elicitation
         mock_ctx.elicit = AsyncMock(return_value=MagicMock(action="cancel"))
 
         result = await apply_task_definition_template(mock_ctx, "tmpl-1", "My Project")
@@ -284,8 +280,8 @@ class TestApplyTaskDefinitionTemplateElicitation:
         mock_jms_cls.return_value.create_project.assert_not_called()
 
     @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
-    async def test_accept_uses_elicited_values(self, mock_jms_cls, mock_ctx):
-        """Accepting the elicitation uses the returned values for the task definition."""
+    async def test_accept_uses_elicited_num_cores(self, mock_jms_cls, mock_ctx):
+        """Accepting the num_cores elicitation uses the returned value for the task definition."""
         from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
 
         class FakeParam:
@@ -302,10 +298,11 @@ class TestApplyTaskDefinitionTemplateElicitation:
 
         mock_jms_cls.return_value.get_task_definition_templates.return_value = [fake_template]
 
-        # Simulate user accepting with a changed mode value
-        elicited_data = MagicMock()
-        elicited_data.model_dump.return_value = {"mode": "meshing"}
-        mock_ctx.elicit = AsyncMock(return_value=MagicMock(action="accept", data=elicited_data))
+        # First elicitation is num_cores; no input files so no second elicitation.
+        num_cores_data = MagicMock()
+        num_cores_data.num_cores = 8
+        num_cores_data.model_dump.return_value = {"num_cores": 8}
+        mock_ctx.elicit = AsyncMock(return_value=MagicMock(action="accept", data=num_cores_data))
 
         mock_project = MagicMock()
         mock_project.id = "proj-1"
@@ -333,6 +330,65 @@ class TestApplyTaskDefinitionTemplateElicitation:
 
         assert "Project created" in result
         td_call = mock_project_api.create_task_definitions.call_args[0][0][0]
-        assert td_call.execution_context == {"mode": "meshing"}
+        assert td_call.resource_requirements.num_cores == 8
+        # Execution context uses template defaults (not elicited)
+        assert td_call.execution_context == {"mode": "solution"}
+
+    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
+    async def test_provided_input_files_skip_elicitation(self, mock_jms_cls, mock_ctx):
+        """Input files provided via the tool param are not prompted for interactively."""
+        from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
+
+        fake_file = MagicMock()
+        fake_file.name = "input.dat"
+        fake_file.required = True
+        fake_file.evaluation_path = "input.dat"
+        fake_file.type = "text/plain"
+
+        fake_template = MagicMock()
+        fake_template.name = "Ansys Fluent"
+        fake_template.software_requirements = []
+        fake_template.input_files = [fake_file]
+        fake_template.output_files = []
+        fake_template.execution_context = {}
+        fake_template.environment = {}
+
+        mock_jms_cls.return_value.get_task_definition_templates.return_value = [fake_template]
+
+        # Only one elicitation: num_cores (input_files already provided)
+        num_cores_data = MagicMock()
+        num_cores_data.num_cores = 4
+        mock_ctx.elicit = AsyncMock(return_value=MagicMock(action="accept", data=num_cores_data))
+
+        mock_project = MagicMock()
+        mock_project.id = "proj-1"
+        mock_project.name = "My Project"
+        mock_jms_cls.return_value.create_project.return_value = mock_project
+
+        mock_task_def = MagicMock()
+        mock_task_def.id = "td-1"
+        mock_task_def.name = "Ansys Fluent"
+        mock_job_def = MagicMock()
+        mock_job_def.id = "jd-1"
+        mock_job_def.name = "My Project - JobDef"
+        mock_project_api = MagicMock()
+        mock_project_api.create_files.return_value = []
+        mock_project_api.create_task_definitions.return_value = [mock_task_def]
+        mock_project_api.create_job_definitions.return_value = [mock_job_def]
+
+        with patch(
+            "ansys.hps.mcp.tools.task_definition_templates.ProjectApi",
+            return_value=mock_project_api,
+        ):
+            result = await apply_task_definition_template(
+                mock_ctx,
+                "tmpl-1",
+                "My Project",
+                input_files={"input.dat": "/home/user/input.dat"},
+            )
+
+        assert "Project created" in result
+        # elicit was called exactly once (num_cores only)
+        assert mock_ctx.elicit.call_count == 1
 
 
