@@ -90,15 +90,16 @@ class TestGetOperations:
 class TestMonitorOperation:
     """Tests for monitor_operation."""
 
-    @patch("ansys.hps.mcp.tools.status.JmsApi")
-    def test_monitor_operation_forwards_parameters(self, mock_jms_cls, mock_ctx):
-        """Polling controls are passed to JmsApi.monitor_operation."""
-        mock_jms_cls.return_value.monitor_operation.return_value = SimpleNamespace(
-            id="op-1",
-            finished=True,
-            succeeded=True,
-            status="done",
-        )
+    def test_monitor_operation_forwards_parameters(self, mock_ctx):
+        """Polling controls are passed to the DCS monitor wait API."""
+        mock_ctx.fastmcp._lifespan_result.client.data_transfer_api.wait_for.return_value = [
+            SimpleNamespace(
+                model_dump=lambda mode="json": {
+                    "id": "op-1",
+                    "state": "Succeeded",
+                }
+            )
+        ]
 
         result = monitor_operation(
             mock_ctx,
@@ -110,11 +111,61 @@ class TestMonitorOperation:
 
         assert data["id"] == "op-1"
         assert data["finished"] is True
-        mock_jms_cls.return_value.monitor_operation.assert_called_once_with(
-            operation_id="op-1",
-            max_value=2.5,
-            max_time=30.0,
+        assert data["succeeded"] is True
+        assert data["status"] == "succeeded"
+        mock_ctx.fastmcp._lifespan_result.client.data_transfer_api.wait_for.assert_called_once_with(
+            operation_ids=["op-1"],
+            timeout=30.0,
+            cap=2.5,
         )
+
+    def test_monitor_operation_returns_error_when_monitor_returns_nothing(self, mock_ctx):
+        """An empty monitor response returns a clear error."""
+        mock_ctx.fastmcp._lifespan_result.client.data_transfer_api.wait_for.return_value = []
+
+        result = monitor_operation(
+            mock_ctx,
+            operation_id="op-1",
+        )
+
+        assert result == "Error: No operation returned for id 'op-1'."
+
+    def test_monitor_operation_supports_non_succeeded_terminal_states(self, mock_ctx):
+        """Derived compatibility fields are added for non-success states."""
+        mock_ctx.fastmcp._lifespan_result.client.data_transfer_api.wait_for.return_value = [
+            SimpleNamespace(
+                model_dump=lambda mode="json": {
+                    "id": "op-2",
+                    "state": "Failed",
+                }
+            )
+        ]
+
+        result = monitor_operation(
+            mock_ctx,
+            operation_id="op-2",
+        )
+        data = json.loads(result)
+
+        assert data["finished"] is True
+        assert data["succeeded"] is False
+        assert data["status"] == "failed"
+
+    def test_monitor_operation_falls_back_to_fmt_for_non_pydantic_objects(self, mock_ctx):
+        """Objects without model_dump are serialized through fmt()."""
+        mock_ctx.fastmcp._lifespan_result.client.data_transfer_api.wait_for.return_value = [
+            SimpleNamespace(
+                id="op-1",
+                finished=True,
+                succeeded=True,
+                status="done",
+            )
+        ]
+
+        result = monitor_operation(mock_ctx, operation_id="op-1")
+        data = json.loads(result)
+        assert data["id"] == "op-1"
+        assert data["status"] == "done"
 
     def test_monitor_operation_rejects_non_positive_intervals(self, mock_ctx):
         """Invalid polling intervals are rejected before API call."""

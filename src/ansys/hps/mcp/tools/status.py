@@ -21,6 +21,7 @@
 
 """HPS server status tool."""
 
+import json
 import re
 from typing import List, Optional, Union
 
@@ -162,11 +163,24 @@ def monitor_operation(
         return "timeout_seconds must be > 0 when provided."
 
     try:
-        operation = JmsApi(client).monitor_operation(
-            operation_id=operation_id,
-            max_value=max_interval_seconds,
-            max_time=timeout_seconds,
+        operations = client.data_transfer_api.wait_for(
+            operation_ids=[operation_id],
+            timeout=timeout_seconds,
+            cap=max_interval_seconds,
         )
+        if not operations:
+            return f"Error: No operation returned for id '{operation_id}'."
+        operation = operations[0]
+        data = operation.model_dump(mode="json") if hasattr(operation, "model_dump") else {}
+        if isinstance(data, dict):
+            state = str(data.get("state", ""))
+            if "finished" not in data:
+                data["finished"] = state in {"Succeeded", "Failed"}
+            if "succeeded" not in data:
+                data["succeeded"] = state == "Succeeded"
+            if "status" not in data and state:
+                data["status"] = state.lower()
+            return json.dumps(data, default=str)
         return fmt(operation)
     except Exception as e:
         logger.error("monitor_operation(%s) failed: %s", operation_id, e)
