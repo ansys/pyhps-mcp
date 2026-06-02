@@ -27,6 +27,7 @@ from typing import List, Optional, Union
 
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import JmsApi, RmsApi
+from ansys.hps.data_transfer.client.models.models import OperationState
 from fastmcp.server import Context
 import requests
 
@@ -34,6 +35,8 @@ from ansys.hps.mcp import app
 from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, fmt, fmt_list, get_client
 
 logger = get_logger(__name__)
+_TERMINAL_OPERATION_STATES = {OperationState.Succeeded.value, OperationState.Failed.value}
+_SUCCEEDED_OPERATION_STATES = {OperationState.Succeeded.value}
 
 
 @app.tool(tags={"core", "status"})
@@ -175,21 +178,9 @@ def monitor_operation(
             data = operation.model_dump(mode="json")
             state_normalized = str(data.get("state", "")).strip().lower()
             if "finished" not in data:
-                data["finished"] = state_normalized in {
-                    "succeeded",
-                    "failed",
-                    "aborted",
-                    "canceled",
-                    "cancelled",
-                    "timeout",
-                    "timedout",
-                    "timed_out",
-                    "complete",
-                    "completed",
-                    "done",
-                }
+                data["finished"] = state_normalized in _TERMINAL_OPERATION_STATES
             if "succeeded" not in data:
-                data["succeeded"] = state_normalized in {"succeeded", "complete", "completed", "done"}
+                data["succeeded"] = state_normalized in _SUCCEEDED_OPERATION_STATES
             if "status" not in data and state_normalized:
                 data["status"] = state_normalized
             return json.dumps(data, default=str)
