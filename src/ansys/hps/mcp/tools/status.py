@@ -35,8 +35,11 @@ from ansys.hps.mcp import app
 from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, fmt, fmt_list, get_client
 
 logger = get_logger(__name__)
-_TERMINAL_OPERATION_STATES = {OperationState.Succeeded.value, OperationState.Failed.value}
-_SUCCEEDED_OPERATION_STATES = {OperationState.Succeeded.value}
+_TERMINAL_OPERATION_STATES = {
+    str(OperationState.Succeeded.value).lower(),
+    str(OperationState.Failed.value).lower(),
+}
+_SUCCEEDED_OPERATION_STATES = {str(OperationState.Succeeded.value).lower()}
 
 
 @app.tool(tags={"core", "status"})
