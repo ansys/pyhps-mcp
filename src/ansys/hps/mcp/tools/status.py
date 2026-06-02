@@ -22,6 +22,7 @@
 """HPS server status tool."""
 
 import re
+from typing import List, Optional, Union
 
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import JmsApi, RmsApi
@@ -29,7 +30,7 @@ from fastmcp.server import Context
 import requests
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
+from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, fmt, fmt_list, get_client
 
 logger = get_logger(__name__)
 
@@ -101,3 +102,72 @@ def get_hps_status(ctx: Context) -> str:
         lines.append(f"Auth ✗  {e}")
 
     return "\n".join(lines)
+
+
+@app.tool(tags={"status"})
+def get_operations(
+    ctx: Context,
+    operation_id: Optional[str] = None,
+    finished: Optional[bool] = None,
+    succeeded: Optional[bool] = None,
+    limit: Optional[int] = None,
+    fields: Optional[Union[str, List[str]]] = None,
+    query_params: Optional[dict] = None,
+) -> str:
+    """Get one operation by ID or list operations with optional filtering."""
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
+
+    try:
+        jms_api = JmsApi(client)
+        if operation_id is not None:
+            operation = jms_api.get_operation(id=operation_id)
+            return fmt(operation)
+
+        params: dict = {}
+        if finished is not None:
+            params["finished"] = finished
+        if succeeded is not None:
+            params["succeeded"] = succeeded
+        if limit is not None:
+            params["limit"] = limit
+        if fields is not None:
+            params["fields"] = (
+                fields if isinstance(fields, list) else [f.strip() for f in fields.split(",")]
+            )
+        if query_params:
+            params.update(query_params)
+
+        operations = jms_api.get_operations(**params)
+        return fmt_list(operations)
+    except Exception as e:
+        logger.error("get_operations failed: %s", e)
+        return f"Error: {e}"
+
+
+@app.tool(tags={"status"})
+def monitor_operation(
+    ctx: Context,
+    operation_id: str,
+    max_interval_seconds: float = 5.0,
+    timeout_seconds: Optional[float] = None,
+) -> str:
+    """Monitor an operation until completion and return its final state."""
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
+
+    if max_interval_seconds <= 0:
+        return "max_interval_seconds must be > 0."
+    if timeout_seconds is not None and timeout_seconds <= 0:
+        return "timeout_seconds must be > 0 when provided."
+
+    try:
+        operation = JmsApi(client).monitor_operation(
+            operation_id=operation_id,
+            max_value=max_interval_seconds,
+            max_time=timeout_seconds,
+        )
+        return fmt(operation)
+    except Exception as e:
+        logger.error("monitor_operation(%s) failed: %s", operation_id, e)
+        return f"Error: {e}"
