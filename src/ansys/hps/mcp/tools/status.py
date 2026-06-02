@@ -171,8 +171,8 @@ def monitor_operation(
         if not operations:
             return f"Error: No operation returned for id '{operation_id}'."
         operation = operations[0]
-        data = operation.model_dump(mode="json") if hasattr(operation, "model_dump") else {}
-        if isinstance(data, dict):
+        if hasattr(operation, "model_dump"):
+            data = operation.model_dump(mode="json")
             state = str(data.get("state", ""))
             if "finished" not in data:
                 data["finished"] = state in {"Succeeded", "Failed"}
