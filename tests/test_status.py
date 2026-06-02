@@ -151,6 +151,24 @@ class TestMonitorOperation:
         assert data["succeeded"] is False
         assert data["status"] == "failed"
 
+    def test_monitor_operation_handles_terminal_state_casing(self, mock_ctx):
+        """Terminal state matching is case-insensitive."""
+        mock_ctx.fastmcp._lifespan_result.client.data_transfer_api.wait_for.return_value = [
+            SimpleNamespace(
+                model_dump=lambda mode="json": {
+                    "id": "op-3",
+                    "state": "CANCELED",
+                }
+            )
+        ]
+
+        result = monitor_operation(mock_ctx, operation_id="op-3")
+        data = json.loads(result)
+
+        assert data["finished"] is True
+        assert data["succeeded"] is False
+        assert data["status"] == "canceled"
+
     def test_monitor_operation_falls_back_to_fmt_for_non_pydantic_objects(self, mock_ctx):
         """Objects without model_dump are serialized through fmt()."""
         mock_ctx.fastmcp._lifespan_result.client.data_transfer_api.wait_for.return_value = [

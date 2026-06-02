@@ -173,13 +173,25 @@ def monitor_operation(
         operation = operations[0]
         if hasattr(operation, "model_dump"):
             data = operation.model_dump(mode="json")
-            state = str(data.get("state", ""))
+            state_normalized = str(data.get("state", "")).strip().lower()
             if "finished" not in data:
-                data["finished"] = state in {"Succeeded", "Failed"}
+                data["finished"] = state_normalized in {
+                    "succeeded",
+                    "failed",
+                    "aborted",
+                    "canceled",
+                    "cancelled",
+                    "timeout",
+                    "timedout",
+                    "timed_out",
+                    "complete",
+                    "completed",
+                    "done",
+                }
             if "succeeded" not in data:
-                data["succeeded"] = state == "Succeeded"
-            if "status" not in data and state:
-                data["status"] = state.lower()
+                data["succeeded"] = state_normalized in {"succeeded", "complete", "completed", "done"}
+            if "status" not in data and state_normalized:
+                data["status"] = state_normalized
             return json.dumps(data, default=str)
         return fmt(operation)
     except Exception as e:
