@@ -22,10 +22,12 @@
 """PyHPS MCP tools — importing this package registers all tools with the server."""
 
 from ansys.hps.mcp.tools import (
+    auth,
     context,
     discovery,
     evaluators,
     execute,
+    monitoring,
     objects,
     projects,
     status,
@@ -33,10 +35,12 @@ from ansys.hps.mcp.tools import (
 )
 
 __all__ = [
+    "auth",
     "context",
     "discovery",
     "evaluators",
     "execute",
+    "monitoring",
     "objects",
     "projects",
     "status",
