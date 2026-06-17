@@ -27,6 +27,7 @@ from ansys.hps.mcp.tools.docs.files import FILES_TEXT
 from ansys.hps.mcp.tools.docs.filtering import FILTERING_TEXT
 from ansys.hps.mcp.tools.docs.job_lifecycle import JOB_LIFECYCLE_TEXT
 from ansys.hps.mcp.tools.docs.lifecycle import LIFECYCLE_TEXT
+from ansys.hps.mcp.tools.docs.monitoring import MONITORING_TEXT
 from ansys.hps.mcp.tools.docs.multi_task import MULTI_TASK_TEXT
 from ansys.hps.mcp.tools.docs.object_types import OBJECT_TYPES_TEXT
 from ansys.hps.mcp.tools.docs.optimization import OPTIMIZATION_TEXT
@@ -43,6 +44,7 @@ DOCS: dict[str, str] = {
     "Task Definition Templates and Execution Scripts": TASK_DEF_TEMPLATES_TEXT,
     "Evaluators and Compute Resources": EVALUATORS_TEXT,
     "Job and Task Lifecycle": JOB_LIFECYCLE_TEXT,
+    "Real-Time Monitoring": MONITORING_TEXT,
     "Working with Files": FILES_TEXT,
     "Python API Reference": PYTHON_API_TEXT,
     "Optimization": OPTIMIZATION_TEXT,
@@ -55,9 +57,11 @@ __all__ = [
     "FILTERING_TEXT",
     "JOB_LIFECYCLE_TEXT",
     "LIFECYCLE_TEXT",
+    "MONITORING_TEXT",
     "MULTI_TASK_TEXT",
     "OBJECT_TYPES_TEXT",
     "PYTHON_API_TEXT",
     "QUICKSTART_TEXT",
     "TASK_DEF_TEMPLATES_TEXT",
 ]
+
