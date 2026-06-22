@@ -34,10 +34,14 @@ jobs:
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
 
+  style:
+    name: Style checks
+    uses: ./.github/workflows/style.yml
+
   wheelhouse:
     name: Wheelhouse / ${{ matrix.os }} / ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    needs: code-style
+    needs: [code-style, style]
     strategy:
       fail-fast: false
       matrix:
