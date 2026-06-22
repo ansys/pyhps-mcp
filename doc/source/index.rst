@@ -13,6 +13,13 @@ PyHPS MCP provides MCP tools for the PyAnsys ecosystem.
 
         Learn how to install PyHPS MCP in user mode.
 
+    .. grid-item-card:: Examples :material-regular:`code`
+        :padding: 2 2 2 2
+        :link: examples/index
+        :link-type: doc
+
+        Explore detailed examples of how to use PyHPS MCP.
+
     .. grid-item-card:: User guide :material-regular:`menu_book`
         :padding: 2 2 2 2
         :link: user_guide/index
@@ -34,5 +41,6 @@ PyHPS MCP provides MCP tools for the PyAnsys ecosystem.
     :maxdepth: 3
 
     getting_started/index
+    examples/index
     user_guide/index
     contributing
