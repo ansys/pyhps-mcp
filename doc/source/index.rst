@@ -44,3 +44,4 @@ PyHPS MCP provides MCP tools for the PyAnsys ecosystem.
     examples/index
     user_guide/index
     contributing
+    changelog

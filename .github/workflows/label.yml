@@ -86,3 +86,20 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           labels: bug
+
+  changelog-fragment:
+    name: Create changelog fragment
+    needs: [labeler]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Changelog fragment
+        uses: ansys/actions/doc-changelog@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        with:
+          use-pull-request-title: true
+          use-default-towncrier-config: true
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
+          bot-email: ${{ secrets.PYANSYS_CI_BOT_EMAIL }}
