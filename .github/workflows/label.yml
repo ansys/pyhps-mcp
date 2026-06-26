@@ -92,6 +92,7 @@ jobs:
 
   changelog-fragment:
     name: Create changelog fragment
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     needs: [labeler]
     runs-on: ubuntu-latest
     permissions:
