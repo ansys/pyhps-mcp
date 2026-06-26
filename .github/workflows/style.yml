@@ -6,12 +6,19 @@ on:
 env:
   MAIN_PYTHON_VERSION: '3.12'
 
+concurrency:
+  group: style-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
   style:
     name: Code style
     runs-on: ubuntu-latest
+    concurrency:
+      group: style-${{ github.workflow }}-${{ github.ref }}-style
+      cancel-in-progress: true
     permissions:
       contents: read
     steps:
@@ -20,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
 
@@ -34,6 +41,9 @@ jobs:
   doc-style:
     name: Documentation Style Check
     runs-on: ubuntu-latest
+    concurrency:
+      group: style-${{ github.workflow }}-${{ github.ref }}-doc-style
+      cancel-in-progress: true
     permissions:
       contents: read
     steps:

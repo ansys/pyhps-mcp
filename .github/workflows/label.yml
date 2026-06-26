@@ -20,15 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Required to apply and synchronize labels on PRs.
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
 
       - name: Sync labels
-        uses: micnncim/action-label-syncer@v1
+        uses: micnncim/action-label-syncer@3abd5ab72fda571e69fffd97bd4e0033dd5f495c
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -38,15 +38,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Required to add/remove labels on PR events.
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
 
       - name: Label based on changed files
-        uses: actions/labeler@v5
+        uses: actions/labeler@8558fd74291d67161a8a78ce36a881fa63b766a9
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           configuration-path: .github/labeler.yml
@@ -55,7 +55,7 @@ jobs:
       - name: Label docs branches
         if: startsWith(github.event.pull_request.head.ref, 'doc') || startsWith(github.event.pull_request.head.ref,
           'docs')
-        uses: actions-ecosystem/action-add-labels@v1
+        uses: actions-ecosystem/action-add-labels@18f1af5e3544586314bbe15c0273249c770b2daf
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           labels: documentation
@@ -63,21 +63,21 @@ jobs:
       - name: Label CI branches
         if: startsWith(github.event.pull_request.head.ref, 'ci') || startsWith(github.event.pull_request.head.ref,
           'no-ci')
-        uses: actions-ecosystem/action-add-labels@v1
+        uses: actions-ecosystem/action-add-labels@18f1af5e3544586314bbe15c0273249c770b2daf
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           labels: maintenance
 
       - name: Label maintenance branches
         if: startsWith(github.event.pull_request.head.ref, 'maint')
-        uses: actions-ecosystem/action-add-labels@v1
+        uses: actions-ecosystem/action-add-labels@18f1af5e3544586314bbe15c0273249c770b2daf
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           labels: maintenance
 
       - name: Label feature branches
         if: startsWith(github.event.pull_request.head.ref, 'feat')
-        uses: actions-ecosystem/action-add-labels@v1
+        uses: actions-ecosystem/action-add-labels@18f1af5e3544586314bbe15c0273249c770b2daf
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           labels: enhancement
@@ -85,7 +85,7 @@ jobs:
       - name: Label bugfix branches
         if: startsWith(github.event.pull_request.head.ref, 'fix') || startsWith(github.event.pull_request.head.ref,
           'patch')
-        uses: actions-ecosystem/action-add-labels@v1
+        uses: actions-ecosystem/action-add-labels@18f1af5e3544586314bbe15c0273249c770b2daf
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           labels: bug
@@ -95,8 +95,8 @@ jobs:
     needs: [labeler]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # Required to commit generated changelog fragments.
+      pull-requests: write # Required to update PR branch/changelog state.
     steps:
       - name: Changelog fragment
         uses: ansys/actions/doc-changelog@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
