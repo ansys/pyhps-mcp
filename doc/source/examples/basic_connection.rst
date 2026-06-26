@@ -35,6 +35,7 @@ Example Code
     # Apply the hybrid visibility gate
     app.enable(tags={"core"}, only=True, components={"tool"})
 
+
     async def main():
         client = Client(app)
         async with client:
@@ -42,6 +43,7 @@ Example Code
             print(f"Available tools: {len(tools)}")
             for tool in tools:
                 print(f"  - {tool.name}")
+
 
     if __name__ == "__main__":
         asyncio.run(main())

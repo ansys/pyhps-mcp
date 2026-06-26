@@ -28,6 +28,7 @@ Example
 
     app.enable(tags={"core"}, only=True, components={"tool"})
 
+
     async def main():
         client = Client(app)
         async with client:
@@ -38,6 +39,7 @@ Example
 
             tools = await client.list_tools()
             print(f"Tools after enable: {len(tools)}")
+
 
     if __name__ == "__main__":
         asyncio.run(main())

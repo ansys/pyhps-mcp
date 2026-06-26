@@ -36,6 +36,7 @@ Example Code
     # Apply the hybrid visibility gate
     app.enable(tags={"core"}, only=True, components={"tool"})
 
+
     async def main():
         client = Client(app)
 
@@ -45,13 +46,11 @@ Example Code
             print("Tools enabled")
 
             # Retrieve task definition templates
-            result = await client.call_tool(
-                "call_tool",
-                {"name": "get_templates"}
-            )
+            result = await client.call_tool("call_tool", {"name": "get_templates"})
 
             # Process results
             print(f"Retrieved templates: {result}")
+
 
     if __name__ == "__main__":
         asyncio.run(main())
@@ -193,6 +192,7 @@ Complete Example
     # Apply the hybrid visibility gate
     app.enable(tags={"core"}, only=True, components={"tool"})
 
+
     async def main():
         client = Client(app)
 
@@ -213,6 +213,7 @@ Complete Example
             print(f"\nAvailable tools after enabling: {len(tools)}")
             for tool in tools:
                 print(f"  - {tool.name}")
+
 
     if __name__ == "__main__":
         asyncio.run(main())

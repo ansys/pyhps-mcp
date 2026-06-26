@@ -123,10 +123,6 @@ ini_options.addopts = [
 run.omit = [ "*/__pycache__/*" ]
 run.source = [ "src" ]
 
-[tool.pydocstyle]
-convention = "numpy"
-add_ignore = [ "D100", "D104" ]
-
 [tool.towncrier]
 package = "ansys.hps.mcp"
 directory = "doc/changelog.d"
@@ -135,48 +131,18 @@ template = "doc/changelog.d/changelog_template.jinja"
 start_string = ".. towncrier release notes start\n"
 title_format = "`{version} <https://github.com/ansys-internal/pyhps-mcp/releases/tag/v{version}>`_ - {project_date}"
 issue_format = "`#{issue} <https://github.com/ansys-internal/pyhps-mcp/pull/{issue}>`_"
+type = [
+  { directory = "breaking", name = "Breaking", showcontent = true },
+  { directory = "added", name = "Added", showcontent = true },
+  { directory = "fixed", name = "Fixed", showcontent = true },
+  { directory = "documentation", name = "Documentation", showcontent = true },
+  { directory = "dependencies", name = "Dependencies", showcontent = true },
+  { directory = "maintenance", name = "Maintenance", showcontent = true },
+  { directory = "miscellaneous", name = "Miscellaneous", showcontent = true },
+  { directory = "test", name = "Test", showcontent = true },
+  { directory = "changed", name = "Changed", showcontent = true },
+]
 
-[[tool.towncrier.type]]
-directory = "breaking"
-name = "Breaking"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "added"
-name = "Added"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "fixed"
-name = "Fixed"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "documentation"
-name = "Documentation"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "dependencies"
-name = "Dependencies"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "maintenance"
-name = "Maintenance"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "miscellaneous"
-name = "Miscellaneous"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "test"
-name = "Test"
-showcontent = true
-
-[[tool.towncrier.type]]
-directory = "changed"
-name = "Changed"
-showcontent = true
+[tool.pydocstyle]
+convention = "numpy"
+add_ignore = [ "D100", "D104" ]

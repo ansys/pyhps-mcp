@@ -53,14 +53,16 @@ jobs:
           sync-labels: true
 
       - name: Label docs branches
-        if: startsWith(github.event.pull_request.head.ref, 'doc') || startsWith(github.event.pull_request.head.ref, 'docs')
+        if: startsWith(github.event.pull_request.head.ref, 'doc') || startsWith(github.event.pull_request.head.ref,
+          'docs')
         uses: actions-ecosystem/action-add-labels@v1
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           labels: documentation
 
       - name: Label CI branches
-        if: startsWith(github.event.pull_request.head.ref, 'ci') || startsWith(github.event.pull_request.head.ref, 'no-ci')
+        if: startsWith(github.event.pull_request.head.ref, 'ci') || startsWith(github.event.pull_request.head.ref,
+          'no-ci')
         uses: actions-ecosystem/action-add-labels@v1
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -81,7 +83,8 @@ jobs:
           labels: enhancement
 
       - name: Label bugfix branches
-        if: startsWith(github.event.pull_request.head.ref, 'fix') || startsWith(github.event.pull_request.head.ref, 'patch')
+        if: startsWith(github.event.pull_request.head.ref, 'fix') || startsWith(github.event.pull_request.head.ref,
+          'patch')
         uses: actions-ecosystem/action-add-labels@v1
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

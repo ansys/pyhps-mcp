@@ -1,19 +1,45 @@
-"""Example 3: Getting Task Definition Templates
+# Copyright (C) 2026 - 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: MIT
+#
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+"""Example 3: getting task definition templates.
 
 This example demonstrates how to retrieve task definition templates
 from the HPS server.
 
-Prerequisites:
-    - HPS server running at https://localhost:8443 (or set HPS_URL environment variable)
-    - Valid HPS credentials
-    - HPS server must have task definition templates configured
+Prerequisites
+-------------
+    - HPS server running at https://localhost:8443 (or set HPS_URL environment variable).
+    - Valid HPS credentials.
+    - HPS server must have task definition templates configured.
 
-Usage:
+Usage
+-----
     python examples/03_get_task_templates.py
 
-Note:
-    This example requires HPS to be properly configured and running.
-    If HPS is not available, an error will be displayed.
+Notes
+-----
+This example requires HPS to be properly configured and running.
+If HPS is not available, an error will be displayed.
+
 """
 
 import asyncio
@@ -59,7 +85,9 @@ async def main():
                 print(f"  {result}")
         except Exception as e:
             print(f"✗ Error retrieving templates: {e}")
-            print("  This may indicate HPS server is not available or get_templates tool is not available.")
+            print(
+                "  This may indicate HPS server is not available or get_templates tool is not available."
+            )
 
 
 if __name__ == "__main__":

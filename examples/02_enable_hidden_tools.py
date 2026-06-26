@@ -1,20 +1,47 @@
-"""Example 2: Enabling Hidden Tools
+# Copyright (C) 2026 - 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: MIT
+#
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+"""Example 2: enabling hidden tools.
 
 This example demonstrates the hybrid visibility pattern:
-  1. Only core tools are visible on startup
-  2. Call enable_tools() to unlock hidden tools
-  3. Use call_tool() to invoke them immediately
 
-Prerequisites:
-    - HPS server running at https://localhost:8443 (or set HPS_URL environment variable)
-    - Valid HPS credentials
+  1. Only core tools are visible on startup.
+  2. Call enable_tools() to unlock hidden tools.
+  3. Use call_tool() to invoke them immediately.
 
-Usage:
+Prerequisites
+-------------
+    - HPS server running at https://localhost:8443 (or set HPS_URL environment variable).
+    - Valid HPS credentials.
+
+Usage
+-----
     python examples/02_enable_hidden_tools.py
 
-Note:
-    The number of available tools depends on HPS server availability and
-    authentication status. If HPS is unavailable, only core tools will be shown.
+Notes
+-----
+The number of available tools depends on HPS server availability and
+authentication status. If HPS is unavailable, only core tools will be shown.
+
 """
 
 import asyncio
