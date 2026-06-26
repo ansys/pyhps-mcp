@@ -92,13 +92,19 @@ jobs:
 
   changelog-fragment:
     name: Create changelog fragment
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name
+      == github.repository
     needs: [labeler]
     runs-on: ubuntu-latest
     permissions:
       contents: write # Required to commit generated changelog fragments.
       pull-requests: write # Required to update PR branch/changelog state.
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+
       - name: Changelog fragment
         uses: ansys/actions/doc-changelog@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
         with:
