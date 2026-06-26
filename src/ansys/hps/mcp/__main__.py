@@ -102,7 +102,7 @@ def _run_with_reload(debounce_ms: int):
     a fresh one is started.
     """
     import pathlib
-    import subprocess
+    import subprocess  # nosec B404 - needed for supervised child-process restart in dev reload.
 
     import watchfiles
 
@@ -115,6 +115,7 @@ def _run_with_reload(debounce_ms: int):
     ]
     logger.info("Auto-reload enabled — watching %s (debounce %dms)", src_dir, debounce_ms)
 
+    # nosec B603: argv is controlled by this process (sys.executable + filtered CLI args).
     proc = subprocess.Popen(argv, stdout=sys.stdout, stderr=sys.stderr)
     try:
         for changes in watchfiles.watch(
@@ -126,6 +127,7 @@ def _run_with_reload(debounce_ms: int):
             logger.info("Reloading after changes in: %s", ", ".join(changed_files))
             proc.terminate()
             proc.wait()
+            # nosec B603: same controlled argv used for the restarted child process.
             proc = subprocess.Popen(argv, stdout=sys.stdout, stderr=sys.stderr)
     finally:
         proc.terminate()
