@@ -1,5 +1,5 @@
 PyHPS MCP |version|
-==================
+====================
 
 PyHPS MCP provides MCP tools for the PyAnsys ecosystem.
 
