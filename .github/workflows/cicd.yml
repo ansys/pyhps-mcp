@@ -85,6 +85,9 @@ jobs:
   code-style:
     name: Code style
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Write changelog fragment files to PR branch
+      pull-requests: write # Create changelog comments on PR
     steps:
       - uses: ansys/actions/code-style@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
         with:
