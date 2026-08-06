@@ -27,8 +27,14 @@ import ssl
 from typing import Optional
 
 from ansys.common.mcp.logging_config import get_logger
+from ansys.hps.client import RmsApi
 from ansys.hps.client.jms import ProjectApi
 from ansys.hps.client.monitor.api.monitor_api import ClientType, MonitorApi
+from ansys.hps.client.rms.models import (
+    AnalyzeRequiredSoftware,
+    AnalyzeRequirements,
+    AnalyzeResourceRequirements,
+)
 from pydantic import BaseModel, Field
 from fastmcp.server import Context
 
@@ -313,6 +319,207 @@ async def monitor_task_convergence(
 
 
 # ---------------------------------------------------------------------------
+# Pending task diagnosis
+# ---------------------------------------------------------------------------
+
+
+@app.tool(tags={"monitor"})
+def why_task_pending(
+    ctx: Context,
+    task_id: str,
+    project_id: str,
+) -> str:
+    """Diagnose why an HPS task has not been picked up by an evaluator.
+
+    Checks two sources:
+
+    1. **RMS analyze** — runs the task's software and resource requirements
+       against all registered evaluators and scalers to explain mismatches
+       (missing software, insufficient cores, wrong platform, not accessible).
+    2. **Scheduler job status** — queries the monitor for the latest
+       scheduler metrics (Slurm/LSF running/pending counts) for the task's
+       definition, showing the HPC queue's view of the work.
+
+    Args:
+        task_id: ID of the pending task to diagnose.
+        project_id: JMS project that owns the task.
+    """
+    if (client := get_client(ctx)) is None:
+        return CLIENT_NOT_CONNECTED
+
+    try:
+        project_api = ProjectApi(client, project_id)
+
+        # --- Step 1: resolve task → task_definition ---
+        tasks = project_api.get_tasks(
+            id=task_id,
+            fields=["id", "eval_status", "task_definition_id"],
+        )
+        if not tasks:
+            return f"Task {task_id} not found in project {project_id}."
+
+        task = tasks[0]
+        report: dict = {
+            "task_id": task_id,
+            "eval_status": task.eval_status,
+            "project_id": project_id,
+        }
+
+        task_def_id = task.task_definition_id
+        task_defs = project_api.get_task_definitions(
+            id=task_def_id,
+            fields=["id", "name", "resource_requirements", "software_requirements"],
+        )
+        if not task_defs:
+            return json.dumps(
+                {**report, "error": f"Task definition {task_def_id} not found."}, indent=2
+            )
+
+        td = task_defs[0]
+        report["task_definition"] = {"id": td.id, "name": td.name}
+
+        # --- Step 2: RMS analyze against registered evaluators/scalers ---
+        sw_reqs = None
+        if td.software_requirements:
+            sw_reqs = [
+                AnalyzeRequiredSoftware(name=s.name, version=s.version)
+                for s in td.software_requirements
+                if s.name
+            ]
+
+        res_reqs = None
+        rr = td.resource_requirements
+        if rr:
+            res_kwargs = {}
+            for attr in ("num_cores", "platform", "memory", "disk_space"):
+                val = getattr(rr, attr, None)
+                if val is not None:
+                    res_kwargs[attr] = val
+            if res_kwargs:
+                res_reqs = AnalyzeResourceRequirements(**res_kwargs)
+
+        requirements = AnalyzeRequirements(
+            software_requirements=sw_reqs,
+            resource_requirements=res_reqs,
+        )
+        analysis = RmsApi(client).analyze(requirements, analytics=True)
+
+        rms_section: dict = {}
+        if analysis.analytics:
+            a = analysis.analytics
+            rms_section["evaluator_counts"] = {
+                "matching_requirements": a.number_matching,
+                "accessible": a.number_accessible,
+                "assignable": a.number_assignable,
+                "ready_to_pick_up": a.number_accessible_assignable_and_matching,
+            }
+            if a.number_accessible_assignable_and_matching > 0:
+                rms_section["verdict"] = "At least one evaluator is ready — task should be picked up soon."
+            elif a.number_matching == 0:
+                rms_section["verdict"] = "No evaluators satisfy the software/hardware requirements."
+            elif a.number_accessible == 0:
+                rms_section["verdict"] = "Matching evaluators exist but none are accessible (offline or unreachable)."
+            elif a.number_assignable == 0:
+                rms_section["verdict"] = "Matching evaluators exist but are all busy (no free slots)."
+            else:
+                rms_section["verdict"] = "Requirements partially met — check per-evaluator details below."
+
+        if analysis.evaluators:
+            rms_section["evaluators"] = [
+                {
+                    "evaluator_id": e.evaluator_id,
+                    "has_software": e.requirements.has_applications,
+                    "has_hardware": e.requirements.has_hardware,
+                    "has_platform": e.requirements.has_platform,
+                    "accessible": e.requirements.accessible,
+                }
+                for e in analysis.evaluators
+            ]
+
+        if analysis.scalers:
+            rms_section["scalers"] = [
+                {"scaler_id": s.scaler_id, "compute_resource_set_id": s.compute_resource_set_id}
+                for s in analysis.scalers
+            ]
+
+        report["rms_analysis"] = rms_section
+
+        # --- Step 3: scheduler job status from monitor ---
+        sched_msgs: list = []
+        try:
+            monitor = _make_monitor(client)
+            sched_msgs = list(
+                monitor.stream_scheduler_job_status(
+                    task_definition_id=task_def_id,
+                    backlog=5,
+                    max_messages=5,
+                )
+            )
+            if sched_msgs:
+                report["scheduler_status"] = [
+                    msg if isinstance(msg, dict) else str(msg) for msg in sched_msgs
+                ]
+            else:
+                report["scheduler_status"] = "No scheduler metrics available for this task definition."
+        except Exception as e:
+            report["scheduler_status"] = f"Could not retrieve scheduler status: {e}"
+
+        # --- Step 4: if scheduler is active, check CRS busyness + alternatives ---
+        if sched_msgs:
+            rms_api = RmsApi(client)
+            crs_ids = list(
+                {s.compute_resource_set_id for s in (analysis.scalers or []) if s.compute_resource_set_id}
+            )
+
+            # Busyness for CRS sets already matched to this task
+            if crs_ids:
+                crs_busyness: dict = {}
+                for crs_id in crs_ids:
+                    try:
+                        ci = rms_api.get_cluster_info(crs_id)
+                        crs_busyness[crs_id] = _format_cluster_info(ci)
+                    except Exception as e:
+                        crs_busyness[crs_id] = {"error": str(e)}
+                report["crs_busyness"] = crs_busyness
+
+                # Compare against all other CRS sets to propose alternatives
+                try:
+                    all_crs = rms_api.get_compute_resource_sets()
+                    alternatives = []
+                    for crs in all_crs:
+                        if crs.id in crs_ids:
+                            continue
+                        alt: dict = {"id": crs.id, "name": crs.name}
+                        if crs.available_resources:
+                            ar = crs.available_resources
+                            alt["available_resources"] = {
+                                k: getattr(ar, k)
+                                for k in ("num_cores", "memory", "platform", "num_instances", "disk_space")
+                                if getattr(ar, k, None) is not None
+                            }
+                        if crs.available_applications:
+                            alt["available_applications"] = [
+                                a.name for a in crs.available_applications if a.name
+                            ]
+                        try:
+                            ci = rms_api.get_cluster_info(crs.id)
+                            alt["cluster_info"] = _format_cluster_info(ci)
+                        except Exception:
+                            pass
+                        alternatives.append(alt)
+                    if alternatives:
+                        report["alternative_crs"] = alternatives
+                except Exception as e:
+                    report["alternative_crs_error"] = str(e)
+
+        return json.dumps(report, indent=2, default=str)
+
+    except Exception as e:
+        logger.error("why_task_pending failed: %s", e)
+        return f"Error: {e}"
+
+
+# ---------------------------------------------------------------------------
 # Autonomous convergence orchestration
 # ---------------------------------------------------------------------------
 
@@ -337,6 +544,31 @@ def _get_active_task_ids(client, project_id: str) -> list[str]:
     project_api = ProjectApi(client, project_id)
     tasks = project_api.get_tasks(fields=["id", "eval_status"])
     return [t.id for t in tasks if t.eval_status in _ACTIVE_STATUSES]
+
+
+def _format_cluster_info(ci) -> dict:
+    """Summarise a ClusterInfo object into utilisation metrics."""
+    result: dict = {}
+    if ci.name:
+        result["name"] = ci.name
+    if ci.nodes:
+        total_cores = sum(n.total_cores or 0 for n in ci.nodes)
+        reserved_cores = sum(n.reserved_cores or 0 for n in ci.nodes)
+        total_mem = sum(n.total_memory_mb or 0 for n in ci.nodes)
+        used_mem = sum(n.used_memory_mb or 0 for n in ci.nodes)
+        result["nodes"] = {
+            "count": len(ci.nodes),
+            "total_cores": total_cores,
+            "reserved_cores": reserved_cores,
+            "free_cores": total_cores - reserved_cores,
+            "core_utilization_pct": round(100 * reserved_cores / total_cores, 1) if total_cores else None,
+            "total_memory_mb": total_mem,
+            "used_memory_mb": used_mem,
+            "memory_utilization_pct": round(100 * used_mem / total_mem, 1) if total_mem else None,
+        }
+    if ci.queues:
+        result["queues"] = [{"name": q.name} for q in ci.queues if q.name]
+    return result
 
 
 def _abort_task(client, task_id: str, project_id: str) -> None:
