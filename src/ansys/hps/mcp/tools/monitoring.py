@@ -62,6 +62,41 @@ def _to_json(msgs) -> str:
     return json.dumps(list(msgs), indent=2, default=str)
 
 
+def _stream_logs(
+    monitor: MonitorApi,
+    task_id: str,
+    backlog: int,
+    max_messages: int,
+    file_path: Optional[str] = None,
+):
+    """Stream task logs using the module tag (HPS tags log messages with module=task_<id>/monitor,
+    not task_id, so stream_task_logs() returns nothing against current HPS versions)."""
+    from ansys.hps.client.monitor.api.monitor_api import ClientType
+    topic: dict = {
+        "client_type": ClientType.FILE_TAIL,
+        "module": f"task_{task_id}/monitor",
+    }
+    if file_path is not None:
+        topic["file_path"] = file_path
+    cmd = monitor._subscribe_command(topics=[topic], backlog=backlog)
+    return monitor._stream_ws(cmd, max_messages)
+
+
+def _stream_process_tree(monitor: MonitorApi, task_id: str, backlog: int, max_messages: int):
+    """Stream process tree using module tag (same tag mismatch as log streams)."""
+    from ansys.hps.client.monitor.api.monitor_api import ClientType
+    cmd = monitor._subscribe_command(
+        topics=[{
+            "client_type": ClientType.EVALUATOR,
+            "module": f"task_{task_id}/monitor",
+            "type": "metric",
+            "statistic": "process_tree",
+        }],
+        backlog=backlog,
+    )
+    return monitor._stream_ws(cmd, max_messages)
+
+
 @app.tool(tags={"monitor"})
 def list_monitor_topics(ctx: Context) -> str:
     """List active tag keys and values on the HPS monitoring WebSocket bus.
@@ -98,12 +133,7 @@ def get_task_logs(
         return CLIENT_NOT_CONNECTED
     try:
         monitor = _make_monitor(client)
-        msgs = monitor.stream_task_logs(
-            task_id=task_id,
-            file_path=file_path,
-            backlog=lines,
-            max_messages=lines,
-        )
+        msgs = _stream_logs(monitor, task_id, backlog=lines, max_messages=lines, file_path=file_path)
         return _to_json(msgs)
     except Exception as e:
         logger.error("get_task_logs failed: %s", e)
@@ -149,11 +179,7 @@ def get_task_process_tree(ctx: Context, task_id: str) -> str:
         return CLIENT_NOT_CONNECTED
     try:
         monitor = _make_monitor(client)
-        msgs = monitor.stream_task_process_tree(
-            task_id=task_id,
-            backlog=1,
-            max_messages=1,
-        )
+        msgs = _stream_process_tree(monitor, task_id, backlog=1, max_messages=1)
         return _to_json(msgs)
     except Exception as e:
         logger.error("get_task_process_tree failed: %s", e)
@@ -183,13 +209,7 @@ async def get_task_snapshot(
 
         logs, resources, processes = await asyncio.gather(
             asyncio.to_thread(
-                lambda: list(
-                    monitor.stream_task_logs(
-                        task_id=task_id,
-                        backlog=log_lines,
-                        max_messages=log_lines,
-                    )
-                )
+                lambda: list(_stream_logs(monitor, task_id, backlog=log_lines, max_messages=log_lines))
             ),
             asyncio.to_thread(
                 lambda: list(
@@ -202,13 +222,7 @@ async def get_task_snapshot(
                 )
             ),
             asyncio.to_thread(
-                lambda: list(
-                    monitor.stream_task_process_tree(
-                        task_id=task_id,
-                        backlog=1,
-                        max_messages=1,
-                    )
-                )
+                lambda: list(_stream_process_tree(monitor, task_id, backlog=1, max_messages=1))
             ),
         )
 
@@ -303,14 +317,7 @@ async def monitor_task_convergence(
     try:
         monitor = _make_monitor(client)
         msgs = await asyncio.to_thread(
-            lambda: list(
-                monitor.stream_task_logs(
-                    task_id=task_id,
-                    file_path=file_path,
-                    backlog=0,
-                    max_messages=max_lines,
-                )
-            )
+            lambda: list(_stream_logs(monitor, task_id, backlog=0, max_messages=max_lines, file_path=file_path))
         )
         return _to_json(msgs)
     except Exception as e:
@@ -583,17 +590,19 @@ def _abort_task(client, task_id: str, project_id: str) -> None:
 
 
 def _format_log_line(msg) -> str:
-    if isinstance(msg, dict):
-        ts = msg.get("time") or msg.get("timestamp") or ""
-        text = msg.get("message") or ""
+    payload = msg.payload if hasattr(msg, "payload") else msg
+    if isinstance(payload, dict):
+        ts = payload.get("time") or payload.get("timestamp") or ""
+        text = payload.get("message") or ""
         return f"{ts} {text}".strip()
     return str(msg)
 
 
 def _format_resource_sample(msg) -> str:
-    if not isinstance(msg, dict):
+    payload = msg.payload if hasattr(msg, "payload") else msg
+    if not isinstance(payload, dict):
         return str(msg)
-    raw = msg.get("message") or msg
+    raw = payload.get("message") or payload
     if isinstance(raw, str):
         try:
             raw = json.loads(raw)
@@ -610,9 +619,10 @@ def _format_resource_sample(msg) -> str:
 
 def _format_process_tree(msg) -> str:
     """Summarise a process-tree snapshot: process count, top CPU consumers, non-running states."""
-    if not isinstance(msg, dict):
+    payload = msg.payload if hasattr(msg, "payload") else msg
+    if not isinstance(payload, dict):
         return str(msg)
-    raw = msg.get("message") or msg
+    raw = payload.get("message") or payload
     if isinstance(raw, str):
         try:
             raw = json.loads(raw)
@@ -736,11 +746,7 @@ async def orchestrate_convergence(
             try:
                 raw_logs = await asyncio.to_thread(
                     lambda: list(
-                        monitor.stream_task_logs(
-                            task_id=task_id,
-                            backlog=log_lines_per_check,
-                            max_messages=log_lines_per_check,
-                        )
+                        _stream_logs(monitor, task_id, backlog=log_lines_per_check, max_messages=log_lines_per_check)
                     )
                 )
                 new_lines = [_format_log_line(m) for m in raw_logs]
@@ -764,11 +770,7 @@ async def orchestrate_convergence(
                 )
                 proc_task = asyncio.to_thread(
                     lambda: list(
-                        monitor.stream_task_process_tree(
-                            task_id=task_id,
-                            backlog=1,
-                            max_messages=1,
-                        )
+                        _stream_process_tree(monitor, task_id, backlog=1, max_messages=1)
                     )
                 )
                 try:

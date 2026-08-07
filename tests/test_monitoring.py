@@ -52,9 +52,7 @@ def mock_monitor():
     """A pre-configured mock MonitorApi instance."""
     m = MagicMock()
     m.list_topics.return_value = []
-    m.stream_task_logs.return_value = iter([])
     m.stream_task_host_resources.return_value = iter([])
-    m.stream_task_process_tree.return_value = iter([])
     m.stream_scheduler_job_status.return_value = iter([])
     m.stream_service_logs.return_value = iter([])
     m.resolve_project_id_for_task.return_value = "proj-1"
@@ -91,28 +89,29 @@ class TestListMonitorTopics:
 
 
 class TestGetTaskLogs:
+    @patch("ansys.hps.mcp.tools.monitoring._stream_logs")
     @patch("ansys.hps.mcp.tools.monitoring._make_monitor")
-    def test_returns_log_lines(self, mock_make_monitor, mock_ctx, mock_monitor):
+    def test_returns_log_lines(self, mock_make_monitor, mock_stream_logs, mock_ctx, mock_monitor):
         mock_make_monitor.return_value = mock_monitor
-        mock_monitor.stream_task_logs.return_value = iter([{"line": "step 1 residual=0.1"}])
+        mock_stream_logs.return_value = iter([{"time": "t1", "message": "step 1 residual=0.1"}])
 
         result = get_task_logs(mock_ctx, task_id="t-1", lines=50)
 
         parsed = json.loads(result)
         assert len(parsed) == 1
-        assert "residual" in parsed[0]["line"]
+        assert "residual" in parsed[0]["message"]
 
+    @patch("ansys.hps.mcp.tools.monitoring._stream_logs")
     @patch("ansys.hps.mcp.tools.monitoring._make_monitor")
-    def test_passes_file_path(self, mock_make_monitor, mock_ctx, mock_monitor):
+    def test_passes_file_path(self, mock_make_monitor, mock_stream_logs, mock_ctx, mock_monitor):
         mock_make_monitor.return_value = mock_monitor
-        mock_monitor.stream_task_logs.return_value = iter([])
+        mock_stream_logs.return_value = iter([])
 
         get_task_logs(mock_ctx, task_id="t-1", file_path="output.log", lines=25)
 
-        call_kwargs = mock_monitor.stream_task_logs.call_args[1]
-        assert call_kwargs["file_path"] == "output.log"
-        assert call_kwargs["backlog"] == 25
-        assert call_kwargs["max_messages"] == 25
+        mock_stream_logs.assert_called_once_with(
+            mock_monitor, "t-1", backlog=25, max_messages=25, file_path="output.log"
+        )
 
     @patch("ansys.hps.mcp.tools.monitoring.get_client")
     def test_no_client(self, mock_get_client, mock_ctx):
@@ -156,16 +155,17 @@ class TestGetTaskHostResources:
 
 
 class TestGetTaskProcessTree:
+    @patch("ansys.hps.mcp.tools.monitoring._stream_process_tree")
     @patch("ansys.hps.mcp.tools.monitoring._make_monitor")
-    def test_requests_single_snapshot(self, mock_make_monitor, mock_ctx, mock_monitor):
+    def test_requests_single_snapshot(
+        self, mock_make_monitor, mock_stream_pt, mock_ctx, mock_monitor
+    ):
         mock_make_monitor.return_value = mock_monitor
-        mock_monitor.stream_task_process_tree.return_value = iter([{"processes": []}])
+        mock_stream_pt.return_value = iter([{"processes": []}])
 
         result = get_task_process_tree(mock_ctx, task_id="t-3")
 
-        call_kwargs = mock_monitor.stream_task_process_tree.call_args[1]
-        assert call_kwargs["backlog"] == 1
-        assert call_kwargs["max_messages"] == 1
+        mock_stream_pt.assert_called_once_with(mock_monitor, "t-3", backlog=1, max_messages=1)
         parsed = json.loads(result)
         assert isinstance(parsed, list)
 
@@ -177,18 +177,22 @@ class TestGetTaskProcessTree:
 
 class TestGetTaskSnapshot:
     @pytest.mark.asyncio
+    @patch("ansys.hps.mcp.tools.monitoring._stream_process_tree")
+    @patch("ansys.hps.mcp.tools.monitoring._stream_logs")
     @patch("ansys.hps.mcp.tools.monitoring._make_monitor")
-    async def test_combined_output(self, mock_make_monitor, mock_ctx, mock_monitor):
+    async def test_combined_output(
+        self, mock_make_monitor, mock_stream_logs, mock_stream_pt, mock_ctx, mock_monitor
+    ):
         mock_make_monitor.return_value = mock_monitor
-        mock_monitor.stream_task_logs.return_value = iter([{"line": "log"}])
+        mock_stream_logs.return_value = iter([{"time": "t1", "message": "log"}])
         mock_monitor.stream_task_host_resources.return_value = iter([{"cpu": 10.0}])
-        mock_monitor.stream_task_process_tree.return_value = iter([{"proc": "solver"}])
+        mock_stream_pt.return_value = iter([{"proc": "solver"}])
 
         result = await get_task_snapshot(mock_ctx, task_id="t-4")
 
         parsed = json.loads(result)
         assert parsed["task_id"] == "t-4"
-        assert parsed["logs"] == [{"line": "log"}]
+        assert parsed["logs"] == [{"time": "t1", "message": "log"}]
         assert parsed["resources"] == [{"cpu": 10.0}]
         assert parsed["processes"] == [{"proc": "solver"}]
 
@@ -256,29 +260,37 @@ class TestGetServiceLogs:
 
 class TestMonitorTaskConvergence:
     @pytest.mark.asyncio
+    @patch("ansys.hps.mcp.tools.monitoring._stream_logs")
     @patch("ansys.hps.mcp.tools.monitoring._make_monitor")
-    async def test_follows_to_completion(self, mock_make_monitor, mock_ctx, mock_monitor):
+    async def test_follows_to_completion(
+        self, mock_make_monitor, mock_stream_logs, mock_ctx, mock_monitor
+    ):
         mock_make_monitor.return_value = mock_monitor
-        lines = [{"line": f"iter {i}"} for i in range(3)]
-        mock_monitor.stream_task_logs.return_value = iter(lines)
+        lines = [{"time": f"t{i}", "message": f"iter {i}"} for i in range(3)]
+        mock_stream_logs.return_value = iter(lines)
 
         result = await monitor_task_convergence(mock_ctx, task_id="t-5")
 
-        call_kwargs = mock_monitor.stream_task_logs.call_args[1]
-        assert call_kwargs["backlog"] == 0
+        mock_stream_logs.assert_called_once_with(
+            mock_monitor, "t-5", backlog=0, max_messages=5000, file_path=None
+        )
         parsed = json.loads(result)
         assert len(parsed) == 3
 
     @pytest.mark.asyncio
+    @patch("ansys.hps.mcp.tools.monitoring._stream_logs")
     @patch("ansys.hps.mcp.tools.monitoring._make_monitor")
-    async def test_file_path_forwarded(self, mock_make_monitor, mock_ctx, mock_monitor):
+    async def test_file_path_forwarded(
+        self, mock_make_monitor, mock_stream_logs, mock_ctx, mock_monitor
+    ):
         mock_make_monitor.return_value = mock_monitor
-        mock_monitor.stream_task_logs.return_value = iter([])
+        mock_stream_logs.return_value = iter([])
 
         await monitor_task_convergence(mock_ctx, task_id="t-5", file_path="solver.log")
 
-        call_kwargs = mock_monitor.stream_task_logs.call_args[1]
-        assert call_kwargs["file_path"] == "solver.log"
+        mock_stream_logs.assert_called_once_with(
+            mock_monitor, "t-5", backlog=0, max_messages=5000, file_path="solver.log"
+        )
 
 
 # ---------------------------------------------------------------------------
