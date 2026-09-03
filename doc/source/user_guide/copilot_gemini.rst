@@ -11,7 +11,7 @@ Both clients launch the same MCP server command:
 
 .. code-block:: text
 
-    python -m ansys.hps.mcp
+    python -m ansys.hps.mcp --url <url> --username <username> --password <password>
 
 GitHub Copilot (VS Code)
 ------------------------

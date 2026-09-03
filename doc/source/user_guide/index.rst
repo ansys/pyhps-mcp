@@ -35,3 +35,4 @@ Guide contents
 
     supported_apis
     copilot_gemini
+    chat_usage
