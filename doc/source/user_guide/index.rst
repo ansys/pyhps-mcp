@@ -21,7 +21,7 @@ tasks using the registered tools.
 Runtime requirements
 --------------------
 
-- Python 3.10 or newer.
+- Python 3.12 or newer.
 - A working installation of ``ansys-product``.
 
 .. TODO: Add product-specific runtime requirements (e.g., Docker, license

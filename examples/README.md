@@ -85,7 +85,7 @@ To run examples with full HPS integration:
 
 ## Requirements
 
-- Python 3.10 or higher
+- Python 3.12 or higher
 - PyHPS MCP installed with development dependencies
 - (Optional) Access to an HPS server for full functionality
 
