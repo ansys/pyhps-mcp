@@ -55,7 +55,7 @@ A typical session
 -----------------
 
 The following prompts show the usual progression. The right-hand column is
-what runs behind the scenes, so you can recognise it in the client's tool log.
+what runs behind the scenes, so you can recognize it in the client's tool log.
 
 .. list-table::
    :header-rows: 1
@@ -67,7 +67,7 @@ what runs behind the scenes, so you can recognise it in the client's tool log.
      - ``get_hps_status``
    * - "What can you do with HPS?"
      - ``list_tools``
-   * - "List my projects."
+   * - "List the projects on HPS."
      - ``enable_tools``, then ``get_projects``
    * - "Show only the active projects, newest first."
      - ``get_projects`` with filters and sorting
@@ -80,7 +80,7 @@ what runs behind the scenes, so you can recognise it in the client's tool log.
 
 Because the tools accept filters directly, you can push detail into the
 request rather than post-processing the answer yourself. For example,
-"List the projects that have failed jobs, and only show me the id and name"
+"List the projects that have failed jobs, and return only the id and name"
 maps onto the ``eval_status`` and ``fields`` arguments of ``get_projects``.
 
 When there is no dedicated tool
@@ -99,8 +99,8 @@ This is powerful, so treat it accordingly:
 Tips
 ----
 
-- Name things exactly. Project and template names are matched as
-  case-insensitive substrings, so a vague name can match more than you expect.
+- Name things exactly. Project and template names are matched on partial text
+  and ignore case, so a vague name can match more than you expect.
 - Ask for a dry run first on destructive requests, then confirm.
 - If answers look stale, restart the MCP session in your client so the server
   reconnects to HPS.
