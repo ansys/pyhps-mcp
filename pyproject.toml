@@ -14,13 +14,10 @@ keywords = [
   "mcp",
   "model-context-protocol",
 ]
-license = "MIT"
-maintainers = [
-  { name = "ANSYS, Inc.", email = "pyansys.core@ansys.com" },
-]
-authors = [
-  { name = "ANSYS, Inc.", email = "pyansys.core@ansys.com" },
-]
+license = "Apache-2.0"
+license-files = [ "LICENSE" ]
+maintainers = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
+authors = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
 requires-python = ">=3.12,<4"
 classifiers = [
   "Development Status :: 3 - Alpha",

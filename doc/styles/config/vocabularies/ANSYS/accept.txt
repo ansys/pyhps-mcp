@@ -5,3 +5,4 @@ args
 docstring
 docstrings
 pytest
+synopsys
