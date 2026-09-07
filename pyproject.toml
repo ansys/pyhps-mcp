@@ -57,23 +57,6 @@ urls.Issues = "https://github.com/ansys-internal/pyhps-mcp/issues"
 urls.Repository = "https://github.com/ansys-internal/pyhps-mcp"
 scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
 
-[dependency-groups]
-doc = [
-  "ansys-sphinx-theme>=0.14",
-  "pypdf>=4.0",
-  "sphinx>=7.0",
-  "sphinx-click>=5.0",
-  "sphinx-copybutton>=0.5",
-  "sphinx-design>=0.5",
-  "sphinx-jinja>=0.2",
-]
-tests = [
-  "pytest>=7.0",
-  "pytest-asyncio>=0.21",
-  "pytest-cov>=4.0",
-  "pytest-mock>=3.10",
-]
-
 [tool.hatch]
 build.targets.editable.packages = [ "src/ansys/hps/mcp" ]
 build.targets.editable.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"

@@ -1,13 +1,15 @@
 Retrieving Task Definition Templates
 =====================================
 
-This example demonstrates how to retrieve task definition templates from the HPS server.
+This example demonstrates how to discover and inspect task definition templates
+from a chat assistant connected to the HPS MCP server.
 
 Overview
 --------
 
 Task definition templates define the structure and requirements for tasks in HPS.
-This example shows how to fetch and work with these templates.
+The assistant can find the templates, explain their fields, and help prepare the
+next request without requiring a Python MCP client script.
 
 Prerequisites
 -------------
@@ -18,64 +20,56 @@ To use this example, you need:
 - Valid HPS credentials configured
 - The server must have task definition templates available
 
-Connecting and Retrieving Templates
-------------------------------------
+Prompt Workflow
+---------------
 
-Example Code
-~~~~~~~~~~~~
+Ask the assistant to find the available templates:
 
-.. code-block:: python
+.. code-block:: text
 
-    import asyncio
-    from fastmcp import Client
-    from ansys.hps.mcp import app
+    Enable the templates tools and list the task definition templates available
+    in HPS. For each one, show its name, version, software requirements, and
+    required input files. Include the description when HPS provides one.
 
-    # Register all tools
-    import ansys.hps.mcp.tools
+The assistant enables the ``templates`` group and calls
+``get_task_definition_templates``.
 
-    # Apply the hybrid visibility gate
-    app.enable(tags={"core"}, only=True, components={"tool"})
+To inspect one template in more detail, continue with:
 
+.. code-block:: text
 
-    async def main():
-        client = Client(app)
+    For the template named <template-name>, explain the required inputs, optional
+    fields, expected outputs, and any constraints. Do not create or submit a task.
 
-        async with client:
-            # Enable all tools
-            await client.call_tool("enable_tools", {})
-            print("Tools enabled")
+Once you know the required fields, ask for a draft without changing HPS:
 
-            # Retrieve task definition templates
-            result = await client.call_tool("call_tool", {"name": "get_templates"})
+.. code-block:: text
 
-            # Process results
-            print(f"Retrieved templates: {result}")
-
-
-    if __name__ == "__main__":
-        asyncio.run(main())
+    Based on the <template-name> requirements, draft a task definition for <brief
+    description>. Show me the proposed definition and identify missing values;
+    do not submit it.
 
 Understanding the Response
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The response from ``get_templates`` will contain template definitions. Each template
-typically includes:
+The response from ``get_task_definition_templates`` contains template
+definitions. Depending on the template and the HPS data, it may include:
 
-- Template name
-- Description
-- Input parameters
-- Output structure
-- Requirements and constraints
+- Template ID, name, and version
+- Software requirements and supported versions
+- Required input files, including their names and descriptions
+- Resource, execution-context, and environment parameters
+- A description, when one is defined by HPS
 
 Working with Templates
 ----------------------
 
-Once you have the templates, you can:
+Once you have the templates, you can ask the assistant to:
 
 1. **List available templates** - See what templates exist
-2. **Examine template structure** - Understand required fields
-3. **Create tasks from templates** - Use templates to define tasks
-4. **Validate task definitions** - Ensure tasks match template requirements
+2. **Explain a template** - Understand required fields
+3. **Draft a task definition** - Prepare values without submitting anything
+4. **Validate task definitions** - Check that the definition matches requirements
 
 Error Handling
 ~~~~~~~~~~~~~~
@@ -90,164 +84,12 @@ If HPS is not available or configured, you may see:
 In this case:
 
 - The MCP server will still function with core tools
-- Template retrieval won't be available
+- Template retrieval will not be available
 - Configure HPS credentials to enable full functionality
-
-Configuration
--------------
-
-Set HPS connection details via environment variables:
-
-**Linux/macOS:**
-
-.. code-block:: bash
-
-    export HPS_URL=https://localhost:8443
-    export HPS_USERNAME=your_username
-    export HPS_PASSWORD=your_password
-
-**Windows PowerShell:**
-
-.. code-block:: powershell
-
-    $env:HPS_URL = "https://localhost:8443"
-    $env:HPS_USERNAME = "your_username"
-    $env:HPS_PASSWORD = "your_password"
 
 See Also
 --------
 
 - :doc:`tool_management` - Learn about tool management
-- :doc:`basic_connection` - Basic server connection
+- :doc:`basic_connection` - Verify the server connection
 - `HPS Documentation <https://hps.docs.pyansys.com/>`_
-
-
-Tool Management
-===============
-
-This example demonstrates the hybrid visibility pattern for managing tools.
-
-Overview
---------
-
-PyHPS MCP uses a "hybrid visibility" pattern to manage tool availability:
-
-- **On startup**: Only core tools are visible (minimal set)
-- **After enabling**: Additional tools become available
-- **Immediate invocation**: Tools can be called immediately without waiting for refreshes
-
-Why This Pattern?
-~~~~~~~~~~~~~~~~~
-
-This design provides:
-
-- **Fast startup**: Quick initialization with essential tools
-- **On-demand features**: Advanced tools only available when needed
-- **Clean interface**: Reduces clutter when not needed
-- **Immediate use**: No turn-boundary delays for tool invocation
-
-The Hybrid Visibility Pattern
------------------------------
-
-Step 1: List Core Tools
-~~~~~~~~~~~~~~~~~~~~~~~~
-
-When you first connect, only core tools are available:
-
-.. code-block:: python
-
-    tools = await client.list_tools()
-    # Returns: [list_docs, get_doc, list_tools, enable_tools, call_tool, ...]
-
-Step 2: Enable Hidden Tools
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Call the ``enable_tools()`` function to unlock additional tools:
-
-.. code-block:: python
-
-    await client.call_tool("enable_tools", {})
-    # Now hidden tools become available
-
-Step 3: Use All Tools
-~~~~~~~~~~~~~~~~~~~~~
-
-All tools are now available for immediate use:
-
-.. code-block:: python
-
-    result = await client.call_tool("call_tool", {"name": "get_templates"})
-    # Hidden tools can now be invoked immediately
-
-Complete Example
-----------------
-
-.. code-block:: python
-
-    import asyncio
-    from fastmcp import Client
-    from ansys.hps.mcp import app
-
-    # Register all tools
-    import ansys.hps.mcp.tools
-
-    # Apply the hybrid visibility gate
-    app.enable(tags={"core"}, only=True, components={"tool"})
-
-
-    async def main():
-        client = Client(app)
-
-        async with client:
-            # Step 1: See core tools
-            tools = await client.list_tools()
-            print(f"Startup tools: {len(tools)}")
-            for tool in tools:
-                print(f"  - {tool.name}")
-
-            # Step 2: Enable hidden tools
-            print("\nEnabling tools...")
-            await client.call_tool("enable_tools", {})
-            print("Tools enabled!")
-
-            # Step 3: List all tools
-            tools = await client.list_tools()
-            print(f"\nAvailable tools after enabling: {len(tools)}")
-            for tool in tools:
-                print(f"  - {tool.name}")
-
-
-    if __name__ == "__main__":
-        asyncio.run(main())
-
-Core Tools Always Available
----------------------------
-
-These tools are always available on startup:
-
-``list_docs``
-    List available documentation topics
-
-``get_doc``
-    Retrieve documentation for a specific topic
-
-``list_tools``
-    List available tools
-
-``enable_tools``
-    Enable additional hidden tools
-
-``call_tool``
-    Call any registered tool by name
-
-``execute_python_code``
-    Execute arbitrary Python code
-
-``get_hps_status``
-    Get the status of the HPS connection
-
-See Also
---------
-
-- :doc:`basic_connection` - How to connect to the server
-- :doc:`task_templates` - Retrieve task definition templates

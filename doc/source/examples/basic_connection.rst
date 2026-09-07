@@ -1,69 +1,51 @@
 Basic Connection
 ================
 
-This example demonstrates how to connect to the PyHPS MCP server and list available tools.
+This example demonstrates how to verify a PyHPS MCP connection from an assistant
+such as GitHub Copilot or Gemini.
 
 Overview
 --------
 
 The PyHPS MCP server provides a Model Context Protocol interface to interact with
-Ansys HPS (HPC Platform Services). When you start the server, a set of core tools
-are immediately available, and additional tools can be enabled as needed.
+Ansys HPS (HPC Platform Services). After the server is configured in your MCP
+client, describe the operation you want in a chat message. The assistant selects
+and calls the appropriate tools.
 
-Connecting to the Server
-------------------------
+Verify the Connection
+---------------------
 
-To connect to the MCP server, you need to:
+Send this prompt after configuring and starting the MCP server:
 
-1. Import the necessary modules
-2. Create a client instance
-3. Register the tools
-4. Use the client to interact with the server
+.. code-block:: text
 
-Example Code
-~~~~~~~~~~~~
+    Check whether the HPS server is reachable. Report the connected username,
+    JMS, RMS, Data Transfer Service, and authentication status, including the
+    version and build date for each service.
 
-.. code-block:: python
+The assistant calls ``get_hps_status`` and reports the live response. A healthy
+response includes the HPS URL, authenticated user, service versions, build dates,
+and readiness information.
 
-    import asyncio
-    from fastmcp import Client
-    from ansys.hps.mcp import app
+Discover Capabilities
+---------------------
 
-    # Register all tools
-    import ansys.hps.mcp.tools
+To see what the server can do, send:
 
-    # Apply the hybrid visibility gate
-    app.enable(tags={"core"}, only=True, components={"tool"})
+.. code-block:: text
 
+    Use the HPS MCP server to list the available tools. Group them by capability
+    and tell me which tools are currently hidden.
 
-    async def main():
-        client = Client(app)
-        async with client:
-            tools = await client.list_tools()
-            print(f"Available tools: {len(tools)}")
-            for tool in tools:
-                print(f"  - {tool.name}")
+The assistant calls ``list_tools``. If you want to use a hidden capability, ask
+it to enable the relevant group, for example:
 
+.. code-block:: text
 
-    if __name__ == "__main__":
-        asyncio.run(main())
+    Enable the project tools, then list the first ten HPS projects with their IDs,
+    names, and active status.
 
-What You'll See
-~~~~~~~~~~~~~~~
-
-When you run this example, you'll see output like::
-
-    Available tools: 7
-      - list_docs
-      - get_doc
-      - list_tools
-      - enable_tools
-      - call_tool
-      - execute_python_code
-      - get_hps_status
-
-These are the core tools that are always available. Additional tools can be enabled
-by calling the ``enable_tools()`` function (see :doc:`tool_management`).
+This causes the assistant to call ``enable_tools`` and then ``get_projects``.
 
 Next Steps
 ----------
