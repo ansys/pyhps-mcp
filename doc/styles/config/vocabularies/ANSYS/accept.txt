@@ -1,1 +1,8 @@
 (?i)Ansys
+API
+APIs
+args
+docstring
+docstrings
+pytest
+synopsys

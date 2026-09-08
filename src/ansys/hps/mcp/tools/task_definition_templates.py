@@ -99,8 +99,9 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
                 default_val = v.get("default")
             else:
                 default_val = v
-            # Skip marshmallow.missing sentinel and None — the param has no usable default
-            if default_val is _MISSING or default_val is None:
+            # Skip marshmallow.missing sentinel — the param has no usable default.
+            # None is preserved: it is a valid explicit default.
+            if default_val is _MISSING:
                 continue
             merged[k] = default_val
     if overrides:

@@ -14,14 +14,11 @@ keywords = [
   "mcp",
   "model-context-protocol",
 ]
-license = "MIT"
-maintainers = [
-  { name = "ANSYS, Inc.", email = "pyansys.core@ansys.com" },
-]
-authors = [
-  { name = "ANSYS, Inc.", email = "pyansys.core@ansys.com" },
-]
-requires-python = ">=3.10,<4"
+license = "Apache-2.0"
+license-files = [ "LICENSE" ]
+maintainers = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
+authors = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
+requires-python = ">=3.12,<4"
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
@@ -29,8 +26,6 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
@@ -61,23 +56,6 @@ urls.Homepage = "https://github.com/ansys-internal/pyhps-mcp"
 urls.Issues = "https://github.com/ansys-internal/pyhps-mcp/issues"
 urls.Repository = "https://github.com/ansys-internal/pyhps-mcp"
 scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
-
-[dependency-groups]
-doc = [
-  "ansys-sphinx-theme>=0.14",
-  "pypdf>=4.0",
-  "sphinx>=7.0",
-  "sphinx-click>=5.0",
-  "sphinx-copybutton>=0.5",
-  "sphinx-design>=0.5",
-  "sphinx-jinja>=0.2",
-]
-tests = [
-  "pytest>=7.0",
-  "pytest-asyncio>=0.21",
-  "pytest-cov>=4.0",
-  "pytest-mock>=3.10",
-]
 
 [tool.hatch]
 build.targets.editable.packages = [ "src/ansys/hps/mcp" ]
@@ -122,6 +100,26 @@ ini_options.addopts = [
 [tool.coverage]
 run.omit = [ "*/__pycache__/*" ]
 run.source = [ "src" ]
+
+[tool.towncrier]
+package = "ansys.hps.mcp"
+directory = "doc/changelog.d"
+filename = "doc/source/changelog.rst"
+template = "doc/changelog.d/changelog_template.jinja"
+start_string = ".. towncrier release notes start\n"
+title_format = "`{version} <https://github.com/ansys-internal/pyhps-mcp/releases/tag/v{version}>`_ - {project_date}"
+issue_format = "`#{issue} <https://github.com/ansys-internal/pyhps-mcp/pull/{issue}>`_"
+type = [
+  { directory = "breaking", name = "Breaking", showcontent = true },
+  { directory = "added", name = "Added", showcontent = true },
+  { directory = "fixed", name = "Fixed", showcontent = true },
+  { directory = "documentation", name = "Documentation", showcontent = true },
+  { directory = "dependencies", name = "Dependencies", showcontent = true },
+  { directory = "maintenance", name = "Maintenance", showcontent = true },
+  { directory = "miscellaneous", name = "Miscellaneous", showcontent = true },
+  { directory = "test", name = "Test", showcontent = true },
+  { directory = "changed", name = "Changed", showcontent = true },
+]
 
 [tool.pydocstyle]
 convention = "numpy"

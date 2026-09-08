@@ -92,7 +92,11 @@ def get_hps_status(ctx: Context) -> str:
         keycloak_base = re.sub(r"/realms/.*", "", client.auth_url)
         realm_match = re.search(r"/realms/([^/]+)", client.auth_url)
         realm_name = realm_match.group(1) if realm_match else "rep"
-        r = requests.get(f"{keycloak_base}/realms/{realm_name}", verify=client.verify)
+        r = requests.get(
+            f"{keycloak_base}/realms/{realm_name}",
+            verify=client.verify,
+            timeout=10,
+        )
         if r.ok and "realm" in r.json():
             lines.append(f"Auth ✓  Keycloak realm '{realm_name}' is reachable ({keycloak_base})")
         else:

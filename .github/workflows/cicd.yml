@@ -5,15 +5,16 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - '*'
+      - 'v*'
     branches:
       - main
+  schedule:
+    - cron: '30 4 * * *'
 
 env:
   PACKAGE_NAME: pyhps-mcp
   MAIN_PYTHON_VERSION: '3.13'
-  # TODO: Update the documentation CNAME to the correct URL for your project.
-  # DOCUMENTATION_CNAME: https://pyhps-mcp.docs.pyansys.com/
+  DOCUMENTATION_CNAME: pyhps-mcp.docs.pyansys.com
   PIP_EXTRA_INDEX_URL: 'https://${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
   UV_EXTRA_INDEX_URL: 'https://${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
 
@@ -26,23 +27,85 @@ concurrency:
 
 jobs:
 
+  update-changelog:
+    name: Update CHANGELOG (on release)
+    if: github.event_name == 'push' && contains(github.ref, 'refs/tags')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Write CHANGELOG file on release
+      pull-requests: write # Create and update release PR
+    steps:
+      - uses: ansys/actions/doc-deploy-changelog@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        with:
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
+          bot-email: ${{ secrets.PYANSYS_CI_BOT_EMAIL }}
+
+  pr-title:
+    name: PR title check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # Read PR info for title validation
+    steps:
+      - name: Check PR title
+        uses: ansys/actions/check-pr-title@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  actions-security:
+    name: Actions security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check actions security
+        uses: ansys/actions/check-actions-security@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        with:
+          generate-summary: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+          auditing-level: 'high'
+
+  vulnerabilities:
+    name: Vulnerabilities
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check vulnerabilities
+        uses: ansys/actions/check-vulnerabilities@d946b24b9a765f4169bcc94afdb27bd1a0533741 # v10.3.2
+        with:
+          python-version: ${{ env.MAIN_PYTHON_VERSION }}
+          python-package-name: ${{ env.PACKAGE_NAME }}
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          dev-mode: ${{ github.ref != 'refs/heads/main' }}
+          hide-log: false
+
   code-style:
     name: Code style
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Write changelog fragment files to PR branch
+      pull-requests: write # Create changelog comments on PR
     steps:
       - uses: ansys/actions/code-style@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
 
+  style:
+    name: Style checks
+    uses: ./.github/workflows/style.yml
+
   wheelhouse:
     name: Wheelhouse / ${{ matrix.os }} / ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    needs: code-style
+    needs: [code-style, style, actions-security, vulnerabilities]
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python: ['3.10', '3.11', '3.12', '3.13']
+        python: ['3.12', '3.13']
     steps:
       - uses: ansys/actions/build-wheelhouse@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
         with:
@@ -58,17 +121,33 @@ jobs:
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
           check-links: false
-          group-dependencies-name: doc
 
   build-library:
     name: Build library
     runs-on: ubuntu-latest
-    needs: [doc-build]
+    needs: [doc-build, wheelhouse]
     steps:
       - uses: ansys/actions/build-library@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
         with:
           library-name: ${{ env.PACKAGE_NAME }}
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
+
+  doc-deploy-pr:
+    name: Deploy PR docs
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name,
+      'pr-preview')
+    runs-on: ubuntu-latest
+    needs: [doc-build]
+    permissions:
+      contents: write # Deploy preview documentation for PR
+    steps:
+      - uses: ansys/actions/doc-deploy-pr@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        with:
+          cname: ${{ env.DOCUMENTATION_CNAME }}
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
+          bot-email: ${{ secrets.PYANSYS_CI_BOT_EMAIL }}
+          maximum-pr-doc-deployments: 10
 
   doc-deploy-dev:
     name: Deploy dev docs
@@ -80,5 +159,61 @@ jobs:
         with:
           cname: ${{ env.DOCUMENTATION_CNAME }}
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
+          bot-email: ${{ secrets.PYANSYS_CI_BOT_EMAIL }}
+
+  release:
+    name: Release project to GitHub
+    if: github.event_name == 'push' && contains(github.ref, 'refs/tags')
+    runs-on: ubuntu-latest
+    needs: [build-library, doc-build, update-changelog]
+    permissions:
+      id-token: write # Obtain OIDC token for PyPI publishing
+      contents: write # Create GitHub release and tag
+    steps:
+      - name: Release to GitHub
+        uses: ansys/actions/release-github@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          library-name: ${{ env.PACKAGE_NAME }}
+          add-artifact-attestation-notes: true
+          changelog-release-notes: true
+
+  release-pypi:
+    name: Release project to PyPI
+    if: github.event_name == 'push' && contains(github.ref, 'refs/tags')
+    needs: [release]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Obtain OIDC token for PyPI publishing
+      contents: write # Read release artifacts
+    steps:
+      - name: Download built artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ env.PACKAGE_NAME }}-artifacts
+          path: ${{ env.PACKAGE_NAME }}-artifacts
+
+      - name: Upload artifacts to PyPI
+        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b
+        with:
+          repository-url: 'https://upload.pypi.org/legacy/'
+          print-hash: true
+          packages-dir: ${{ env.PACKAGE_NAME }}-artifacts
+          skip-existing: false
+
+  doc-deploy-stable:
+    name: Deploy stable docs
+    if: github.event_name == 'push' && contains(github.ref, 'refs/tags')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Deploy stable documentation
+    needs: [release-pypi]
+    steps:
+      - uses: ansys/actions/doc-deploy-stable@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        with:
+          cname: ${{ env.DOCUMENTATION_CNAME }}
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          render-last: '5'
           bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
           bot-email: ${{ secrets.PYANSYS_CI_BOT_EMAIL }}
