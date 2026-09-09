@@ -97,10 +97,15 @@ jobs:
     name: Style checks
     uses: ./.github/workflows/style.yml
 
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+    secrets: inherit
+
   wheelhouse:
     name: Wheelhouse / ${{ matrix.os }} / ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    needs: [code-style, style, actions-security, vulnerabilities]
+    needs: [code-style, style, tests, actions-security, vulnerabilities]
     strategy:
       fail-fast: false
       matrix:
