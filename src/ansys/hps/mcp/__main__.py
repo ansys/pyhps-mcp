@@ -51,7 +51,15 @@ def _build_stdio_server(args) -> dict:
     ]
 
     if args.mode == "production":
-        return {"command": "uvx", "args": ["pyhps-mcp", *cred_args]}
+        return {
+            "command": "uvx",
+            "args": [
+                "--from",
+                "git+https://github.com/ansys-internal/pyhps-mcp",
+                "pyhps-mcp",
+                *cred_args,
+            ],
+        }
     else:
         import pathlib
 
@@ -180,8 +188,8 @@ def main():
     config_parser.add_argument(
         "--mode",
         choices=["dev", "production"],
-        default="dev",
-        help="dev: uv run from local checkout (default). production: uvx from published package.",
+        default="production",
+        help="production: uvx from GitHub (default). dev: uv run from local checkout.",
     )
     config_parser.add_argument(
         "--client",

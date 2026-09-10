@@ -30,20 +30,21 @@ run these commands:
 Client setup (Copilot and Gemini)
 ----------------------------------
 
-After installing the package, configure your MCP client to launch the server
-with:
+You can launch PyHPS MCP without installing it into a virtual environment.
+Configure your MCP client to use ``uvx`` and retrieve the server from GitHub:
 
 .. code:: text
 
-    python -m ansys.hps.mcp
+    uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp
 
 GitHub Copilot (VS Code)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 1. Open or create ``.vscode/mcp.json`` in your workspace.
 2. Add a server entry for ``pyhps-mcp``.
-3. Point ``command`` to your Python executable and set ``args`` to
-   ``["-m", "ansys.hps.mcp"]``.
+3. Set ``command`` to ``uvx`` and ``args`` to
+  ``["--from", "git+https://github.com/ansys-internal/pyhps-mcp",
+  "pyhps-mcp"]``.
 
 Example:
 
@@ -53,8 +54,12 @@ Example:
       "servers": {
         "pyhps-mcp": {
           "type": "stdio",
-          "command": "<path-to-python>",
-          "args": ["-m", "ansys.hps.mcp"]
+          "command": "uvx",
+          "args": [
+            "--from",
+            "git+https://github.com/ansys-internal/pyhps-mcp",
+            "pyhps-mcp"
+          ]
         }
       },
       "inputs": []
@@ -65,7 +70,7 @@ Gemini
 
 1. Open or create ``.gemini/settings.json``.
 2. Add an MCP server entry named ``pyhps-mcp``.
-3. Use the same command and args as Copilot.
+3. Use ``uvx`` with the same arguments as Copilot.
 
 Example:
 
@@ -74,8 +79,12 @@ Example:
     {
       "mcpServers": {
         "pyhps-mcp": {
-          "command": "<path-to-python>",
-          "args": ["-m", "ansys.hps.mcp"],
+          "command": "uvx",
+          "args": [
+            "--from",
+            "git+https://github.com/ansys-internal/pyhps-mcp",
+            "pyhps-mcp"
+          ],
           "trust": true
         }
       }
