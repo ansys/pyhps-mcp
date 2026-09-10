@@ -22,6 +22,7 @@
 """Tests for task definition template tools."""
 
 import json
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -30,6 +31,10 @@ import ansys.hps.mcp.tools.task_definition_templates as template_tools
 from ansys.hps.mcp.tools.task_definition_templates import (
     _build_elicit_model,
     _build_files_model,
+    _fmt_param,
+    _fmt_param_group,
+    _fmt_task_definition_template,
+    _get_param_attr,
     _merge,
     get_task_definition_templates,
 )
@@ -200,6 +205,29 @@ class TestBuildElicitModel:
         m = M()
         assert m.double_precision is True
 
+    def test_integer_field_is_inferred_from_default(self):
+        """Integer defaults produce integer fields when metadata is absent."""
+        M = _build_elicit_model({"num_cores": {"default": 4}})
+
+        assert M is not None
+        assert M.model_fields["num_cores"].annotation is int
+        assert M().num_cores == 4
+
+    def test_float_field_is_inferred_from_default(self):
+        """Float defaults produce float fields when metadata is absent."""
+        M = _build_elicit_model({"tolerance": {"default": 0.001}})
+
+        assert M is not None
+        assert M.model_fields["tolerance"].annotation is float
+        assert M().tolerance == 0.001
+
+    def test_choices_supply_a_description_when_one_is_missing(self):
+        """Value lists describe valid choices without requiring a base description."""
+        M = _build_elicit_model({"mode": {"default": "solve", "value_list": ["solve", "mesh"]}})
+
+        assert M is not None
+        assert M.model_fields["mode"].description == "Valid values: solve, mesh."
+
     def test_enum_field_from_value_list(self):
         """Params with value_list include choices in the description instead of using Literal."""
         raw = {
@@ -267,6 +295,118 @@ class TestBuildElicitModel:
         M = _build_elicit_model(raw)
         assert M is not None
         json.dumps(M().model_dump())  # must not raise
+
+
+def test_format_parameter_dict_removes_empty_values():
+    """Dict parameter metadata excludes values that cannot be used by callers."""
+    result = _fmt_param({"default": "solve", "description": None, "type": ""})
+
+    assert result == {"default": "solve"}
+
+
+def test_format_parameter_group_accepts_dicts():
+    """Dict parameter groups preserve each parameter's usable metadata."""
+    result = _fmt_param_group({"num_cores": {"default": 4, "type": "int"}})
+
+    assert result == {"num_cores": {"default": 4, "type": "int"}}
+
+
+def test_parameter_attribute_ignores_marshmallow_missing():
+    """Missing metadata is normalized to None before model generation."""
+    from marshmallow import missing
+
+    class Param:
+        description = "Solver mode"
+        type = missing
+
+    assert _get_param_attr(Param(), "type") is None
+    assert _get_param_attr(Param(), "description") == "Solver mode"
+
+
+def test_format_task_definition_template_returns_minimal_metadata():
+    """Templates without optional fields return only their core metadata."""
+    template = MagicMock()
+    template.id = "template-1"
+    template.name = "Fluent"
+    template.version = "2025 R1"
+    template.software_requirements = []
+    template.description = None
+    template.use_execution_script = False
+    template.input_files = []
+    template.resource_requirements = None
+    template.execution_context = None
+    template.environment = None
+
+    result = _fmt_task_definition_template(template)
+
+    assert result == {
+        "id": "template-1",
+        "name": "Fluent",
+        "version": "2025 R1",
+        "use_execution_script": False,
+    }
+
+
+def test_format_task_definition_template_includes_software_and_input_files():
+    """Optional software and input-file metadata is preserved when supplied."""
+    software = SimpleNamespace(name="Fluent", versions=["2025 R1"])
+    input_file = SimpleNamespace(
+        name="case.cas",
+        evaluation_path="input/case.cas",
+        type="application/octet-stream",
+        description="Fluent case file",
+        required=True,
+    )
+    template = SimpleNamespace(
+        id="template-1",
+        name="Fluent",
+        version="2025 R1",
+        software_requirements=[software],
+        description="Run Fluent",
+        use_execution_script=True,
+        input_files=[input_file],
+        resource_requirements=None,
+        execution_context=None,
+        environment=None,
+    )
+
+    result = _fmt_task_definition_template(template)
+
+    assert result["software_requirements"] == [{"name": "Fluent", "versions": ["2025 R1"]}]
+    assert result["input_files"] == [
+        {
+            "name": "case.cas",
+            "evaluation_path": "input/case.cas",
+            "type": "application/octet-stream",
+            "description": "Fluent case file",
+            "required": True,
+        }
+    ]
+
+
+def test_format_task_definition_template_includes_schema_parameter_groups():
+    """Schema objects are formatted into resource and execution parameter groups."""
+    resource_param = SimpleNamespace(default=4, description=None, type="int", value_list=None)
+    execution_param = SimpleNamespace(
+        default="solve", description="Solver mode", type="string", value_list=["solve", "mesh"]
+    )
+    template = SimpleNamespace(
+        id="template-1",
+        name="Fluent",
+        version="2025 R1",
+        software_requirements=[],
+        description=None,
+        use_execution_script=False,
+        input_files=[],
+        resource_requirements=SimpleNamespace(num_cores=resource_param),
+        execution_context=SimpleNamespace(mode=execution_param),
+        environment=None,
+    )
+
+    result = _fmt_task_definition_template(template)
+
+    assert result["resource_requirements_params"] == {"num_cores": {"default": 4, "type": "int"}}
+    assert result["execution_context_params"]["mode"]["choices"] == ["solve", "mesh"]
 
 
 class TestBuildFilesModel:
