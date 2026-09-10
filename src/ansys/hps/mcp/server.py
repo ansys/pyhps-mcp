@@ -45,6 +45,12 @@ class PyHPSMCP(PyAnsysBaseMCP):
     hps_url: Optional[str] = "https://localhost:8443/hps"
     hps_username: Optional[str] = None
     hps_password: Optional[str] = None
+    hps_access_token: Optional[str] = None
+    hps_refresh_token: Optional[str] = None
+    hps_api_key: Optional[str] = None
+    hps_client_id: str = "rep-cli"
+    hps_client_secret: Optional[str] = None
+    hps_token_storage: str = "keyring"
 
     def create_context(self) -> PyHPSContext:
         """Create product-specific context.
@@ -63,6 +69,16 @@ class PyHPSMCP(PyAnsysBaseMCP):
                 parts.append(f"username={self.hps_username!r}")
             if self.hps_password:
                 parts.append(f"password={self.hps_password!r}")
+            if self.hps_access_token:
+                parts.append(f"access_token={self.hps_access_token!r}")
+            if self.hps_refresh_token:
+                parts.append(f"refresh_token={self.hps_refresh_token!r}")
+            if self.hps_api_key:
+                parts.append(f"api_key={self.hps_api_key!r}")
+            if self.hps_client_secret:
+                parts.append(f"client_secret={self.hps_client_secret!r}")
+            parts.append(f"client_id={self.hps_client_id!r}")
+            parts.append(f"token_storage={self.hps_token_storage!r}")
             startup_lines.append(f"client = Client({', '.join(parts)})")
             startup_lines.append(
                 'print(f"HPS client connected to {client.url} as {client.username}")'
@@ -105,6 +121,12 @@ class PyHPSMCP(PyAnsysBaseMCP):
                 url=url,
                 username=username,
                 password=password,
+                access_token=self.hps_access_token,
+                refresh_token=self.hps_refresh_token,
+                api_key=self.hps_api_key,
+                client_id=self.hps_client_id,
+                client_secret=self.hps_client_secret,
+                token_storage=self.hps_token_storage,
             )
             logger.info(
                 "HPS client connected successfully (user: %s).",
