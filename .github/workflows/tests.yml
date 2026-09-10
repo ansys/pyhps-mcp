@@ -11,10 +11,6 @@ on:
         required: false
       PYANSYS_PYPI_PRIVATE_PAT:
         required: false
-  pull_request:
-  push:
-    branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
