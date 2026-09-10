@@ -42,9 +42,11 @@ GitHub Copilot (VS Code)
 
 1. Open or create ``.vscode/mcp.json`` in your workspace.
 2. Add a server entry for ``pyhps-mcp``.
-3. Set ``command`` to ``uvx`` and ``args`` to
-  ``["--from", "git+https://github.com/ansys-internal/pyhps-mcp",
-  "pyhps-mcp"]``.
+3. Set ``command`` to ``uvx`` and use these arguments:
+
+  .. code-block:: text
+
+    ["--from", "git+https://github.com/ansys-internal/pyhps-mcp", "pyhps-mcp"]
 
 Example:
 
