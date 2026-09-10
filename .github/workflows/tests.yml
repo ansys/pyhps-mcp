@@ -5,8 +5,6 @@ on:
     secrets:
       CODECOV_TOKEN:
         required: false
-      PYANSYS_CI_BOT_PACKAGE_TOKEN:
-        required: false
       PYANSYS_CI_BOT_TOKEN:
         required: false
       PYANSYS_CI_BOT_USERNAME:
@@ -98,11 +96,11 @@ jobs:
 
       - name: Start HPS services
         id: hps-services
-        uses: ansys/pyhps/.github/actions/hps_services@55e93592951edd7d9940d7d6f47eb8dd847ecc6f
+        uses: ansys/pyhps/.github/actions/hps_services@8682299535c8b04ec6b5193f593925e886afce76 # v0.14.dev0
         with:
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           ghcr-username: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
-          ghcr-token: ${{ secrets.PYANSYS_CI_BOT_PACKAGE_TOKEN }}
+          ghcr-token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           version: latest-dev
 
       - name: Run integration tests
