@@ -2,6 +2,17 @@ name: Tests
 
 on:
   workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
+      PYANSYS_CI_BOT_PACKAGE_TOKEN:
+        required: false
+      PYANSYS_CI_BOT_TOKEN:
+        required: false
+      PYANSYS_CI_BOT_USERNAME:
+        required: false
+      PYANSYS_PYPI_PRIVATE_PAT:
+        required: false
   pull_request:
   push:
     branches: [main]
@@ -87,7 +98,7 @@ jobs:
 
       - name: Start HPS services
         id: hps-services
-        uses: ansys/pyhps/.github/actions/hps_services@main
+        uses: ansys/pyhps/.github/actions/hps_services@55e93592951edd7d9940d7d6f47eb8dd847ecc6f
         with:
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           ghcr-username: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
