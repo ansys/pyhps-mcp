@@ -21,7 +21,19 @@
 
 """Tests for tool search and discovery."""
 
-from ansys.hps.mcp.tools.discovery import _matches_query, _matches_tags, _tool_info
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import ansys.hps.mcp.tools.discovery as discovery_tools
+from ansys.hps.mcp.tools.discovery import (
+    _matches_query,
+    _matches_tags,
+    _tool_info,
+    call_tool,
+    enable_tools,
+    list_tools,
+)
 
 
 class _FakeTool:
@@ -147,3 +159,88 @@ class TestToolTagAssignment:
         assert "call_tool" in core_tools
         assert "get_hps_status" in core_tools
         assert "list_docs" in core_tools
+
+
+async def test_list_tools_filters_by_query_and_tag():
+    """Matching tools are grouped by their capability tag."""
+    project = _FakeTool("get_projects", "List HPS projects", {"projects"})
+    evaluator = _FakeTool("get_evaluators", "List evaluators", {"evaluators"})
+    mock_log_visibility = AsyncMock()
+    mock_transforms = AsyncMock(return_value=[project])
+    mock_get_tools = AsyncMock(return_value=[project, evaluator])
+    original_log_visibility = discovery_tools._log_visibility
+    original_transforms = discovery_tools.apply_session_transforms
+    original_get_tools = discovery_tools._get_all_tools
+    original_is_enabled = discovery_tools.is_enabled
+    discovery_tools._log_visibility = mock_log_visibility
+    discovery_tools.apply_session_transforms = mock_transforms
+    discovery_tools._get_all_tools = mock_get_tools
+    discovery_tools.is_enabled = MagicMock(return_value=False)
+    try:
+        result = json.loads(await list_tools(MagicMock(), query="projects", tags="projects"))
+    finally:
+        discovery_tools._log_visibility = original_log_visibility
+        discovery_tools.apply_session_transforms = original_transforms
+        discovery_tools._get_all_tools = original_get_tools
+        discovery_tools.is_enabled = original_is_enabled
+
+    assert result["tools_by_tag"]["projects"][0]["name"] == "get_projects"
+    assert result["tools_by_tag"]["projects"][0]["enabled"] is False
+    mock_log_visibility.assert_awaited_once()
+
+
+async def test_enable_tools_activates_selected_tag():
+    """Only requested tool groups are enabled."""
+    project = _FakeTool("get_projects", tags={"projects"})
+    template = _FakeTool("get_templates", tags={"templates"})
+    mock_get_tools = AsyncMock(side_effect=[[project, template], [project, template]])
+    ctx = MagicMock()
+    ctx.enable_components = AsyncMock()
+
+    original_get_tools = discovery_tools._get_all_tools
+    original_log_visibility = discovery_tools._log_visibility
+    discovery_tools._get_all_tools = mock_get_tools
+    discovery_tools._log_visibility = AsyncMock()
+    try:
+        result = json.loads(await enable_tools(ctx, tags="projects"))
+    finally:
+        discovery_tools._get_all_tools = original_get_tools
+        discovery_tools._log_visibility = original_log_visibility
+
+    assert result["enabled_tools"] == ["get_projects"]
+    ctx.enable_components.assert_awaited_once_with(names={"get_projects"}, components={"tool"})
+
+
+async def test_enable_tools_rejects_unknown_tags():
+    """Unknown tags do not enable any tools."""
+    original_get_tools = discovery_tools._get_all_tools
+    discovery_tools._get_all_tools = AsyncMock(
+        return_value=[_FakeTool("get_projects", tags={"projects"})]
+    )
+    try:
+        result = json.loads(await enable_tools(MagicMock(), tags="unknown"))
+    finally:
+        discovery_tools._get_all_tools = original_get_tools
+
+    assert result["enabled"] == []
+    assert "No tools found" in result["error"]
+
+
+async def test_call_tool_returns_text_content():
+    """Fallback invocation enables the tool and returns its text content."""
+    tool = SimpleNamespace(name="get_projects", tags={"projects"})
+    tool.run = AsyncMock(
+        return_value=SimpleNamespace(content=[SimpleNamespace(text="project results")])
+    )
+    ctx = MagicMock()
+    ctx.enable_components = AsyncMock()
+
+    original_get_tools = discovery_tools._get_all_tools
+    discovery_tools._get_all_tools = AsyncMock(return_value=[tool])
+    try:
+        result = await call_tool(ctx, "get_projects", {"limit": 1})
+    finally:
+        discovery_tools._get_all_tools = original_get_tools
+
+    assert result == "project results"
+    tool.run.assert_awaited_once_with({"limit": 1})
