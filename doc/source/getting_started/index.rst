@@ -38,7 +38,7 @@ GitHub Copilot (VS Code)
 1. Open or create ``.vscode/mcp.json`` in your workspace.
 2. Add a server entry for ``pyhps-mcp``.
 3. Point ``command`` to your Python executable and set ``args`` to
-   ``["-m", "ansys.hps.mcp"]``.
+  ``["-m", "ansys.hps.mcp"]``.
 
 Example:
 
@@ -82,42 +82,60 @@ Authenticate with HPS
 OIDC browser login
 ^^^^^^^^^^^^^^^^^^
 
-The recommended first-time setup is an OIDC browser login. In GitHub Copilot
-Chat, use a prompt such as:
+Authentication is performed once before the MCP server starts. The login command
+opens a browser for the OIDC authorization-code and
+PKCE flow; you complete SSO in the browser, and pyhps stores the refresh token.
+
+Run the login command directly, replacing the example URL with your HPS
+deployment URL:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage keyring
+
+The ``keyring`` backend uses the operating system credential manager (Windows
+Credential Manager, macOS Keychain, or Linux Secret Service). PyHPS stores
+refresh-token data, never the password, and the MCP server loads the saved
+credentials on startup.
+
+As an optional convenience, GitHub Copilot can run the login command for you
+if it has permission to run terminal commands. For example, ask Copilot:
 
 .. code:: text
 
-  Help me authenticate with HPS at https://hps.example.com/hps using the
-  keyring backend. Replace the URL with my HPS deployment URL if needed.
-  Open the browser-based OIDC login and wait for me to complete SSO. Do not
-  ask me to provide or paste my password or tokens.
+  Run the PyHPS MCP OIDC login command for
+  https://hps.example.com/hps using the keyring backend. Wait for me to
+  complete SSO in the browser. Do not ask me to provide or paste my password
+  or tokens.
 
-Copilot can run the one-time login command for you with the selected backend.
-The login opens the HPS sign-in page and uses authorization code + PKCE.
-PyHPS stores only the refresh-token data, never the password. ``keyring`` is
-the default storage backend and uses the operating system credential manager
-(Windows Credential Manager, macOS Keychain, or Linux Secret Service).
+The prompt is only an instruction to Copilot to launch the CLI command. It is
+not an MCP tool, and the user must still complete the browser sign-in.
 
-For a local HPS server with a development certificate, use a prompt such as:
+For a local HPS server with a self-signed certificate, use a prompt such as:
 
 .. code:: text
 
-  Help me authenticate with local HPS at https://localhost:8443/hps using
-  the keyring backend. This is a development server with a self-signed
-  certificate, so use the insecure TLS option. Open the browser-based OIDC
-  login and wait for me to complete SSO.
+    Run the PyHPS MCP OIDC login command for https://localhost:8443/hps using
+    the keyring backend and the insecure TLS option for this local development
+    certificate. Wait for me to complete SSO in the browser.
 
 Alternative token storage
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-For environments without a usable keyring, ask Copilot to use pyhps's
+For environments without a usable keyring, run the login command with pyhps's
 encrypted or permission-protected disk backend:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage disk
+
+Alternatively, ask Copilot:
 
 .. code:: text
 
-  Help me authenticate with HPS at https://hps.example.com/hps using the
-  disk backend. Open the browser-based OIDC login and wait for me to
-  complete SSO. Do not ask me to provide or paste my password or tokens.
+    Run the PyHPS MCP OIDC login command for https://hps.example.com/hps using
+    the disk backend. Wait for me to complete SSO in the browser. Do not ask
+    me to provide or paste my password or tokens.
 
 The disk location is managed by pyhps (``%USERPROFILE%\\.ansys\\hps`` on
 Windows and ``~/.ansys/hps`` on Unix-like systems). To use a non-default OIDC

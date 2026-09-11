@@ -274,15 +274,7 @@ def main():
         token_storage=args.token_storage,
         keyring_service=args.keyring_service,
     )
-    app.hps_url = credentials.url
-    app.hps_username = credentials.username
-    app.hps_password = credentials.password
-    app.hps_access_token = credentials.access_token
-    app.hps_refresh_token = credentials.refresh_token
-    app.hps_api_key = credentials.api_key
-    app.hps_client_id = credentials.client_id
-    app.hps_client_secret = credentials.client_secret
-    app.hps_token_storage = credentials.token_storage
+    app.credentials = credentials
     app.transport_type = args.transport
     app.http_host = args.host
     app.http_port = args.port
