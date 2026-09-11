@@ -1,10 +1,16 @@
 name: Tests
 
 on:
-  pull_request:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
+      PYANSYS_CI_BOT_TOKEN:
+        required: false
+      PYANSYS_CI_BOT_USERNAME:
+        required: false
+      PYANSYS_PYPI_PRIVATE_PAT:
+        required: false
 
 permissions:
   contents: read
@@ -45,7 +51,8 @@ jobs:
         run: uv sync --extra tests
 
       - name: Run tests
-        run: uv run pytest --cov=ansys.hps.mcp --cov-report=xml --cov-report=html
+        run: uv run pytest -m "not integration" --cov=ansys.hps.mcp --cov-report=xml
+          --cov-report=html
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238
@@ -53,4 +60,56 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           flags: unittests
           name: codecov-umbrella
+          fail_ci_if_error: false
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      UV_EXTRA_INDEX_URL: 'https://PAT:${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          python-version: '3.13'
+
+      - name: Configure private repo access
+        run: |
+          echo "machine github.com login PAT password ${GH_TOKEN}" > ~/.netrc
+          chmod 600 ~/.netrc
+        env:
+          GH_TOKEN: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+
+      - name: Install dependencies
+        run: |
+          uv sync --extra tests
+          mkdir docker-compose-artifact
+
+      - name: Start HPS services
+        id: hps-services
+        uses: ansys/pyhps/.github/actions/hps_services@8682299535c8b04ec6b5193f593925e886afce76 # v0.14.dev0
+        with:
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          ghcr-username: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
+          ghcr-token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          version: latest-dev
+
+      - name: Run integration tests
+        run: uv run pytest -m integration --cov=ansys.hps.mcp --cov-report=xml --cov-report=html
+        env:
+          HPS_TEST_URL: ${{ steps.hps-services.outputs.url }}
+          HPS_TEST_USERNAME: repadmin
+          HPS_TEST_PASSWORD: repadmin
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: integration
+          name: codecov-integration
           fail_ci_if_error: false
