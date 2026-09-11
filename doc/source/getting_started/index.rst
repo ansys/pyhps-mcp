@@ -37,8 +37,7 @@ GitHub Copilot (VS Code)
 
 1. Open or create ``.vscode/mcp.json`` in your workspace.
 2. Add a server entry for ``pyhps-mcp``.
-3. Point ``command`` to your Python executable and set ``args`` to
-  ``["-m", "ansys.hps.mcp"]``.
+3. Point ``command`` to your Python executable and use ``-m ansys.hps.mcp`` as the arguments.
 
 Example:
 
