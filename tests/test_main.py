@@ -35,7 +35,11 @@ def test_builds_production_and_http_server_configurations():
     http = __main__._build_http_server(_args(transport="sse", host="0.0.0.0", port=9000))
 
     assert stdio["command"] == "uvx"
-    assert stdio["args"] == ["pyhps-mcp"]
+    assert stdio["args"] == [
+        "--from",
+        "git+https://github.com/ansys-internal/pyhps-mcp",
+        "pyhps-mcp",
+    ]
     assert http == {"url": "http://0.0.0.0:9000/sse"}
 
 
