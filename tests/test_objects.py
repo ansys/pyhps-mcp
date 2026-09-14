@@ -21,6 +21,8 @@
 
 """Tests for the object type registry and generic CRUD tool helpers."""
 
+from unittest.mock import MagicMock
+
 from ansys.hps.client.jms import (
     Algorithm,
     BoolParameterDefinition,
@@ -43,6 +45,16 @@ from ansys.hps.mcp.tools._registry import (
     get_type_info,
     resolve_model_class,
 )
+import ansys.hps.mcp.tools.objects as objects_tools
+from ansys.hps.mcp.tools.objects import create_objects, delete_objects, get_objects, update_objects
+
+
+@pytest.fixture()
+def mock_ctx():
+    """Create a mock MCP context with a fake HPS client."""
+    ctx = MagicMock()
+    ctx.fastmcp._lifespan_result.client = MagicMock()
+    return ctx
 
 
 class TestObjectTypeRegistry:
@@ -231,3 +243,172 @@ class TestDictsToModels:
         assert result[0].default == 1.5
         assert isinstance(result[1], IntParameterDefinition)
         assert result[1].name == "param_b"
+
+
+def test_get_objects_forwards_query_options(mock_ctx):
+    """Fields, pagination, and custom filters are forwarded to HPS."""
+    mock_project_api_cls = MagicMock()
+    mock_fmt = MagicMock(return_value="formatted")
+    mock_project_api_cls.return_value.get_jobs.return_value = [MagicMock()]
+
+    original_project_api = objects_tools.ProjectApi
+    original_fmt_list = objects_tools.fmt_list
+    objects_tools.ProjectApi = mock_project_api_cls
+    objects_tools.fmt_list = mock_fmt
+    try:
+        result = get_objects(
+            mock_ctx,
+            "project-1",
+            "jobs",
+            fields="id, name",
+            limit=10,
+            offset=5,
+            query_params={"eval_status": "running"},
+        )
+    finally:
+        objects_tools.ProjectApi = original_project_api
+        objects_tools.fmt_list = original_fmt_list
+
+    assert result == "formatted"
+    mock_project_api_cls.return_value.get_jobs.assert_called_once_with(
+        eval_status="running", fields=["id", "name"], limit=10, offset=5
+    )
+    mock_fmt.assert_called_once()
+
+
+def test_create_objects_reports_api_failures(mock_ctx):
+    """HPS creation failures are returned without raising from the tool."""
+    mock_project_api_cls = MagicMock()
+    mock_project_api_cls.return_value.create_jobs.side_effect = RuntimeError("HPS unavailable")
+
+    original_project_api = objects_tools.ProjectApi
+    objects_tools.ProjectApi = mock_project_api_cls
+    try:
+        result = create_objects(
+            mock_ctx,
+            "project-1",
+            "jobs",
+            [{"name": "job-1", "eval_status": "pending"}],
+        )
+    finally:
+        objects_tools.ProjectApi = original_project_api
+
+    assert result == "Error: HPS unavailable"
+
+
+def test_create_objects_creates_and_formats_models(mock_ctx):
+    """Create requests send HPS models and format the returned objects."""
+    mock_project_api_cls = MagicMock()
+    mock_fmt_list = MagicMock(return_value="created")
+    mock_project_api_cls.return_value.create_jobs.return_value = [MagicMock()]
+
+    original_project_api = objects_tools.ProjectApi
+    original_fmt_list = objects_tools.fmt_list
+    objects_tools.ProjectApi = mock_project_api_cls
+    objects_tools.fmt_list = mock_fmt_list
+    try:
+        result = create_objects(
+            mock_ctx,
+            "project-1",
+            "jobs",
+            [{"name": "job-1", "eval_status": "pending"}],
+        )
+    finally:
+        objects_tools.ProjectApi = original_project_api
+        objects_tools.fmt_list = original_fmt_list
+
+    assert result == "created"
+    created = mock_project_api_cls.return_value.create_jobs.call_args.args[0]
+    assert created[0].name == "job-1"
+
+
+def test_update_objects_updates_and_formats_models(mock_ctx):
+    """Update requests require IDs and send the corresponding HPS models."""
+    mock_project_api_cls = MagicMock()
+    mock_fmt_list = MagicMock(return_value="updated")
+    mock_project_api_cls.return_value.update_jobs.return_value = [MagicMock()]
+
+    original_project_api = objects_tools.ProjectApi
+    original_fmt_list = objects_tools.fmt_list
+    objects_tools.ProjectApi = mock_project_api_cls
+    objects_tools.fmt_list = mock_fmt_list
+    try:
+        result = update_objects(
+            mock_ctx,
+            "project-1",
+            "jobs",
+            [{"id": "job-1", "name": "renamed", "eval_status": "pending"}],
+        )
+    finally:
+        objects_tools.ProjectApi = original_project_api
+        objects_tools.fmt_list = original_fmt_list
+
+    assert result == "updated"
+    updated = mock_project_api_cls.return_value.update_jobs.call_args.args[0]
+    assert updated[0].id == "job-1"
+
+
+def test_object_tools_reject_unsupported_operations(mock_ctx):
+    """Object types expose only their registered operations."""
+    assert "'create' operation is not available" in create_objects(
+        mock_ctx, "project-1", "tasks", [{}]
+    )
+    assert "'delete' operation is not available" in delete_objects(
+        mock_ctx, "project-1", "tasks", ["task-1"]
+    )
+
+
+def test_object_tools_require_an_hps_connection():
+    """Object operations report a disconnected HPS client before issuing requests."""
+    ctx = MagicMock()
+    ctx.fastmcp._lifespan_result.client = None
+
+    assert "HPS client not connected" in get_objects(ctx, "project-1", "jobs")
+    assert "HPS client not connected" in create_objects(ctx, "project-1", "jobs", [])
+    assert "HPS client not connected" in update_objects(ctx, "project-1", "jobs", [])
+    assert "HPS client not connected" in delete_objects(ctx, "project-1", "jobs", [])
+
+
+def test_update_objects_validates_payload_before_calling_hps(mock_ctx):
+    """Updates reject empty payloads and objects without IDs."""
+    assert update_objects(mock_ctx, "project-1", "jobs", []) == "No objects provided."
+    assert (
+        update_objects(mock_ctx, "project-1", "jobs", [{"name": "job-1"}])
+        == "Each object must include an 'id' field for updates."
+    )
+
+
+def test_object_tools_validate_create_payload_and_object_type(mock_ctx):
+    """Create and query requests return validation errors before calling HPS."""
+    assert create_objects(mock_ctx, "project-1", "jobs", []) == "No objects provided."
+    assert "Unknown object_type 'unknown'" in get_objects(mock_ctx, "project-1", "unknown")
+
+
+def test_delete_objects_builds_id_only_models(mock_ctx):
+    """Deletion uses HPS models containing the requested IDs."""
+    mock_project_api_cls = MagicMock()
+    original_project_api = objects_tools.ProjectApi
+    objects_tools.ProjectApi = mock_project_api_cls
+    try:
+        result = delete_objects(mock_ctx, "project-1", "jobs", ["job-1"])
+    finally:
+        objects_tools.ProjectApi = original_project_api
+
+    assert result == "Deleted 1 jobs: job-1"
+    deleted = mock_project_api_cls.return_value.delete_jobs.call_args.args[0]
+    assert deleted[0].id == "job-1"
+
+
+def test_delete_objects_reports_api_failures(mock_ctx):
+    """HPS deletion failures are returned without raising from the tool."""
+    mock_project_api_cls = MagicMock()
+    mock_project_api_cls.return_value.delete_jobs.side_effect = RuntimeError("HPS unavailable")
+
+    original_project_api = objects_tools.ProjectApi
+    objects_tools.ProjectApi = mock_project_api_cls
+    try:
+        result = delete_objects(mock_ctx, "project-1", "jobs", ["job-1"])
+    finally:
+        objects_tools.ProjectApi = original_project_api
+
+    assert result == "Error: HPS unavailable"

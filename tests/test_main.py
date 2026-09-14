@@ -1,0 +1,197 @@
+# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: MIT
+#
+
+"""Tests for the PyHPS MCP command-line entry point."""
+
+import json
+import logging
+import sys
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from ansys.hps.mcp import __main__
+
+
+def _args(**overrides):
+    """Create command-line arguments for configuration helpers."""
+    args = {
+        "url": "https://hps.example",
+        "username": "test-user",
+        "password": "test-password",
+        "mode": "production",
+        "transport": "stdio",
+        "host": "127.0.0.1",
+        "port": 8000,
+        "client": "vscode",
+    }
+    args.update(overrides)
+    return SimpleNamespace(**args)
+
+
+def test_builds_production_and_http_server_configurations():
+    """Client configurations contain the expected commands and endpoints."""
+    stdio = __main__._build_stdio_server(_args())
+    http = __main__._build_http_server(_args(transport="sse", host="0.0.0.0", port=9000))
+
+    assert stdio["command"] == "uvx"
+    assert stdio["args"] == [
+        "--from",
+        "git+https://github.com/ansys-internal/pyhps-mcp",
+        "pyhps-mcp",
+        "--url",
+        "https://hps.example",
+        "--username",
+        "test-user",
+        "--password",
+        "test-password",
+    ]
+    assert http == {"url": "http://0.0.0.0:9000/sse"}
+
+
+def test_dumps_opencode_http_config(capsys):
+    """OpenCode receives its remote-server configuration schema."""
+    __main__._dump_config(_args(client="opencode", transport="http"))
+
+    assert json.loads(capsys.readouterr().out) == {
+        "mcp": {"pyhps": {"type": "remote", "url": "http://127.0.0.1:8000/mcp"}}
+    }
+
+
+def test_builds_development_and_opencode_stdio_config(capsys):
+    """Development configurations use uv and OpenCode receives a local command."""
+    args = _args(mode="dev", client="opencode")
+
+    stdio = __main__._build_stdio_server(args)
+    __main__._dump_config(args)
+
+    config = json.loads(capsys.readouterr().out)
+    assert stdio["command"] == "uv"
+    assert stdio["args"][:2] == ["run", "--directory"]
+    assert config["mcp"]["pyhps"]["type"] == "local"
+    assert config["mcp"]["pyhps"]["command"][:2] == ["uv", "run"]
+
+
+def test_main_starts_http_server_with_command_line_options():
+    """CLI options configure and start the requested network transport."""
+    mock_app = MagicMock()
+    mock_setup_logging = MagicMock()
+    original_app = __main__.app
+    original_setup_logging = __main__.setup_logging
+    original_argv = sys.argv
+    __main__.app = mock_app
+    __main__.setup_logging = mock_setup_logging
+    sys.argv = [
+        "pyhps-mcp",
+        "run",
+        "--transport",
+        "http",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "9000",
+        "--url",
+        "https://hps.example",
+        "--username",
+        "test-user",
+        "--password",
+        "test-password",
+    ]
+    try:
+        result = __main__.main()
+    finally:
+        __main__.app = original_app
+        __main__.setup_logging = original_setup_logging
+        sys.argv = original_argv
+
+    assert result == 0
+    assert mock_app.hps_url == "https://hps.example"
+    assert mock_app.hps_username == "test-user"
+    assert mock_app.hps_password == "test-password"
+    mock_app.run.assert_called_once_with(transport="http", host="0.0.0.0", port=9000)
+
+
+def test_main_defaults_to_stdio_transport():
+    """CLI options without a subcommand start the stdio transport."""
+    mock_app = MagicMock()
+    original_app = __main__.app
+    original_setup_logging = __main__.setup_logging
+    original_argv = sys.argv
+    __main__.app = mock_app
+    __main__.setup_logging = MagicMock()
+    sys.argv = ["pyhps-mcp", "--url", "https://hps.example"]
+    try:
+        result = __main__.main()
+    finally:
+        __main__.app = original_app
+        __main__.setup_logging = original_setup_logging
+        sys.argv = original_argv
+
+    assert result == 0
+    assert mock_app.hps_url == "https://hps.example"
+    mock_app.run.assert_called_once_with(transport="stdio")
+
+
+def test_main_delegates_reload_to_supervisor():
+    """Reload mode invokes the supervisor instead of starting FastMCP directly."""
+    mock_reload = MagicMock()
+    original_reload = __main__._run_with_reload
+    original_setup_logging = __main__.setup_logging
+    original_argv = sys.argv
+    __main__._run_with_reload = mock_reload
+    __main__.setup_logging = MagicMock()
+    sys.argv = ["pyhps-mcp", "run", "--reload", "--reload-debounce", "50"]
+    try:
+        result = __main__.main()
+    finally:
+        __main__._run_with_reload = original_reload
+        __main__.setup_logging = original_setup_logging
+        sys.argv = original_argv
+
+    assert result == 0
+    mock_reload.assert_called_once_with(50)
+
+
+def test_main_outputs_config_without_starting_server():
+    """The config command delegates to the configuration formatter only."""
+    mock_dump_config = MagicMock()
+    original_dump_config = __main__._dump_config
+    original_argv = sys.argv
+    __main__._dump_config = mock_dump_config
+    sys.argv = ["pyhps-mcp", "config", "--client", "vscode", "--mode", "production"]
+    try:
+        result = __main__.main()
+    finally:
+        __main__._dump_config = original_dump_config
+        sys.argv = original_argv
+
+    assert result == 0
+    assert mock_dump_config.call_args.args[0].mode == "production"
+
+
+def test_main_debug_mode_adds_ansys_log_filter():
+    """Debug mode suppresses third-party debug messages on root handlers."""
+    mock_app = MagicMock()
+    mock_handler = MagicMock()
+    mock_root_logger = MagicMock(handlers=[mock_handler])
+    original_app = __main__.app
+    original_setup_logging = __main__.setup_logging
+    original_get_logger = logging.getLogger
+    original_argv = sys.argv
+    __main__.app = mock_app
+    __main__.setup_logging = MagicMock()
+    logging.getLogger = lambda: mock_root_logger
+    sys.argv = ["pyhps-mcp", "run", "--debug"]
+    try:
+        result = __main__.main()
+    finally:
+        __main__.app = original_app
+        __main__.setup_logging = original_setup_logging
+        logging.getLogger = original_get_logger
+        sys.argv = original_argv
+
+    debug_filter = mock_handler.addFilter.call_args.args[0]
+    assert result == 0
+    assert debug_filter.filter(logging.LogRecord("ansys.hps", logging.DEBUG, "", 0, "", (), None))
+    assert not debug_filter.filter(logging.LogRecord("httpx", logging.DEBUG, "", 0, "", (), None))
+    assert debug_filter.filter(logging.LogRecord("httpx", logging.INFO, "", 0, "", (), None))
