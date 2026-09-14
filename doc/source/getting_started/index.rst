@@ -30,7 +30,23 @@ run these commands:
 Client setup (Copilot and Gemini)
 ----------------------------------
 
-You can launch PyHPS MCP without installing it into a virtual environment.
+The no-clone setup uses ``uvx``, which is included with the `uv
+<https://docs.astral.sh/uv/>`_ tool. Install uv first if it is not already
+available:
+
+.. code-block:: powershell
+
+  winget install --id=astral-sh.uv -e
+
+Alternatively, install it with PowerShell:
+
+.. code-block:: powershell
+
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+Restart the terminal after installation and verify that ``uvx --version``
+works. You can then launch PyHPS MCP without installing it into a virtual
+environment.
 Configure your MCP client to use ``uvx`` and retrieve the server from GitHub:
 
 .. code:: text

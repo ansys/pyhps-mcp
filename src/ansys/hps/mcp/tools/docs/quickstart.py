@@ -54,7 +54,7 @@ Enable the groups you need (or omit `tags` to enable everything):
     enable_tools(tags=["projects", "evaluators"])
 
 Available tags: `projects`, `templates`, `evaluators`, `execute`, `docs`,
-`status`.
+`status`, `objects`, `monitor`.
 
 ## 3. Create a Project from a Template (Recommended)
 

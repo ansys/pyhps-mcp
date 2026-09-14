@@ -119,7 +119,7 @@ async def list_tools(
     This is read-only — it does NOT enable anything.
     Call ``enable_tools`` to activate tools before using them.
     Known tags: ``projects``, ``templates``, ``evaluators``, ``execute``,
-    ``docs``, ``status``, ``objects``.
+    ``docs``, ``status``, ``objects``, ``monitor``.
 
     """
     all_tools = await _get_all_tools(ctx)
@@ -159,7 +159,7 @@ async def enable_tools(
     Call with no arguments to enable ALL tools.
     Call with specific tags to enable only those groups.
     Known tags: ``projects``, ``templates``, ``evaluators``, ``execute``,
-    ``docs``, ``status``, ``objects``.
+    ``docs``, ``status``, ``objects``, ``monitor``.
 
     """
     all_tools = await _get_all_tools(ctx)
@@ -180,7 +180,8 @@ async def enable_tools(
             {
                 "enabled": [],
                 "error": f"No tools found for tags: {tags}. "
-                f"Known tags: projects, templates, evaluators, execute, docs, status, objects.",
+                "Known tags: projects, templates, evaluators, execute, docs, status, objects, "
+                "monitor.",
             }
         )
 
