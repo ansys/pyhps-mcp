@@ -19,7 +19,4 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""Tests for PyHPS MCP.
-
-TODO: Add tests for your MCP tools here.
-"""
+"""Tests for PyHPS MCP."""

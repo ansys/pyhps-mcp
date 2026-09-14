@@ -22,13 +22,19 @@
 """Tests for task definition template tools."""
 
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+import ansys.hps.mcp.tools.task_definition_templates as template_tools
 from ansys.hps.mcp.tools.task_definition_templates import (
     _build_elicit_model,
     _build_files_model,
+    _fmt_param,
+    _fmt_param_group,
+    _fmt_task_definition_template,
+    _get_param_attr,
     _merge,
     get_task_definition_templates,
 )
@@ -40,6 +46,16 @@ def mock_ctx():
     ctx = MagicMock()
     ctx.fastmcp._lifespan_result.client = MagicMock()
     return ctx
+
+
+@pytest.fixture()
+def mock_jms_cls():
+    """Replace the JMS API with a local mock for a single test."""
+    original = template_tools.JmsApi
+    mock = MagicMock()
+    template_tools.JmsApi = mock
+    yield mock
+    template_tools.JmsApi = original
 
 
 class TestMerge:
@@ -126,7 +142,6 @@ class TestMerge:
 class TestGetTaskDefinitionTemplates:
     """Verify that query_params are forwarded to JmsApi.get_task_definition_templates."""
 
-    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
     def test_query_params_forwarded(self, mock_jms_cls, mock_ctx):
         """Arbitrary query_params are merged into the API call."""
         mock_jms_cls.return_value.get_task_definition_templates.return_value = []
@@ -147,6 +162,29 @@ class TestGetTaskDefinitionTemplates:
         assert call_kwargs["limit"] == 10
         assert call_kwargs["active"] is True
 
+    def test_template_response_includes_template_metadata(self, mock_jms_cls, mock_ctx):
+        """Template results provide metadata for follow-on creation workflows."""
+        template = MagicMock()
+        template.id = "template-1"
+        template.name = "Fluent"
+        template.version = "2025 R1"
+        template.description = "Run Fluent"
+        template.software_requirements = []
+        template.use_execution_script = True
+        template.input_files = []
+        template.resource_requirements = None
+        template.execution_context = None
+        template.environment = None
+        mock_jms_cls.return_value.get_task_definition_templates.return_value = [template]
+
+        result = json.loads(get_task_definition_templates(mock_ctx, name="Fluent", limit=1))
+
+        assert result["templates"][0]["name"] == "Fluent"
+        assert result["templates"][0]["description"] == "Run Fluent"
+        mock_jms_cls.return_value.get_task_definition_templates.assert_called_once_with(
+            **{"name.icontains": "Fluent", "limit": 1}
+        )
+
 
 class TestBuildElicitModel:
     """Tests for _build_elicit_model."""
@@ -166,6 +204,29 @@ class TestBuildElicitModel:
         assert M is not None
         m = M()
         assert m.double_precision is True
+
+    def test_integer_field_is_inferred_from_default(self):
+        """Integer defaults produce integer fields when metadata is absent."""
+        M = _build_elicit_model({"num_cores": {"default": 4}})
+
+        assert M is not None
+        assert M.model_fields["num_cores"].annotation is int
+        assert M().num_cores == 4
+
+    def test_float_field_is_inferred_from_default(self):
+        """Float defaults produce float fields when metadata is absent."""
+        M = _build_elicit_model({"tolerance": {"default": 0.001}})
+
+        assert M is not None
+        assert M.model_fields["tolerance"].annotation is float
+        assert M().tolerance == 0.001
+
+    def test_choices_supply_a_description_when_one_is_missing(self):
+        """Value lists describe valid choices without requiring a base description."""
+        M = _build_elicit_model({"mode": {"default": "solve", "value_list": ["solve", "mesh"]}})
+
+        assert M is not None
+        assert M.model_fields["mode"].description == "Valid values: solve, mesh."
 
     def test_enum_field_from_value_list(self):
         """Params with value_list include choices in the description instead of using Literal."""
@@ -236,6 +297,118 @@ class TestBuildElicitModel:
         json.dumps(M().model_dump())  # must not raise
 
 
+def test_format_parameter_dict_removes_empty_values():
+    """Dict parameter metadata excludes values that cannot be used by callers."""
+    result = _fmt_param({"default": "solve", "description": None, "type": ""})
+
+    assert result == {"default": "solve"}
+
+
+def test_format_parameter_group_accepts_dicts():
+    """Dict parameter groups preserve each parameter's usable metadata."""
+    result = _fmt_param_group({"num_cores": {"default": 4, "type": "int"}})
+
+    assert result == {"num_cores": {"default": 4, "type": "int"}}
+
+
+def test_parameter_attribute_ignores_marshmallow_missing():
+    """Missing metadata is normalized to None before model generation."""
+    from marshmallow import missing
+
+    class Param:
+        description = "Solver mode"
+        type = missing
+
+    assert _get_param_attr(Param(), "type") is None
+    assert _get_param_attr(Param(), "description") == "Solver mode"
+
+
+def test_format_task_definition_template_returns_minimal_metadata():
+    """Templates without optional fields return only their core metadata."""
+    template = MagicMock()
+    template.id = "template-1"
+    template.name = "Fluent"
+    template.version = "2025 R1"
+    template.software_requirements = []
+    template.description = None
+    template.use_execution_script = False
+    template.input_files = []
+    template.resource_requirements = None
+    template.execution_context = None
+    template.environment = None
+
+    result = _fmt_task_definition_template(template)
+
+    assert result == {
+        "id": "template-1",
+        "name": "Fluent",
+        "version": "2025 R1",
+        "use_execution_script": False,
+    }
+
+
+def test_format_task_definition_template_includes_software_and_input_files():
+    """Optional software and input-file metadata is preserved when supplied."""
+    software = SimpleNamespace(name="Fluent", versions=["2025 R1"])
+    input_file = SimpleNamespace(
+        name="case.cas",
+        evaluation_path="input/case.cas",
+        type="application/octet-stream",
+        description="Fluent case file",
+        required=True,
+    )
+    template = SimpleNamespace(
+        id="template-1",
+        name="Fluent",
+        version="2025 R1",
+        software_requirements=[software],
+        description="Run Fluent",
+        use_execution_script=True,
+        input_files=[input_file],
+        resource_requirements=None,
+        execution_context=None,
+        environment=None,
+    )
+
+    result = _fmt_task_definition_template(template)
+
+    assert result["software_requirements"] == [{"name": "Fluent", "versions": ["2025 R1"]}]
+    assert result["input_files"] == [
+        {
+            "name": "case.cas",
+            "evaluation_path": "input/case.cas",
+            "type": "application/octet-stream",
+            "description": "Fluent case file",
+            "required": True,
+        }
+    ]
+
+
+def test_format_task_definition_template_includes_schema_parameter_groups():
+    """Schema objects are formatted into resource and execution parameter groups."""
+    resource_param = SimpleNamespace(default=4, description=None, type="int", value_list=None)
+    execution_param = SimpleNamespace(
+        default="solve", description="Solver mode", type="string", value_list=["solve", "mesh"]
+    )
+    template = SimpleNamespace(
+        id="template-1",
+        name="Fluent",
+        version="2025 R1",
+        software_requirements=[],
+        description=None,
+        use_execution_script=False,
+        input_files=[],
+        resource_requirements=SimpleNamespace(num_cores=resource_param),
+        execution_context=SimpleNamespace(mode=execution_param),
+        environment=None,
+    )
+
+    result = _fmt_task_definition_template(template)
+
+    assert result["resource_requirements_params"] == {"num_cores": {"default": 4, "type": "int"}}
+    assert result["execution_context_params"]["mode"]["choices"] == ["solve", "mesh"]
+
+
 class TestBuildFilesModel:
     """Tests for _build_files_model."""
 
@@ -257,7 +430,6 @@ class TestBuildFilesModel:
 class TestApplyTaskDefinitionTemplateElicitation:
     """Verify the elicitation flow in apply_task_definition_template."""
 
-    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
     async def test_cancel_aborts_project_creation(self, mock_jms_cls, mock_ctx):
         """Cancelling the num_cores elicitation aborts without creating a project."""
         from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
@@ -280,7 +452,6 @@ class TestApplyTaskDefinitionTemplateElicitation:
         assert "cancelled" in result.lower()
         mock_jms_cls.return_value.create_project.assert_not_called()
 
-    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
     async def test_accept_uses_elicited_num_cores(self, mock_jms_cls, mock_ctx):
         """Accepting the num_cores elicitation uses the returned value for the task definition."""
         from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
@@ -323,11 +494,12 @@ class TestApplyTaskDefinitionTemplateElicitation:
         mock_project_api.create_task_definitions.return_value = [mock_task_def]
         mock_project_api.create_job_definitions.return_value = [mock_job_def]
 
-        with patch(
-            "ansys.hps.mcp.tools.task_definition_templates.ProjectApi",
-            return_value=mock_project_api,
-        ):
+        original_project_api = template_tools.ProjectApi
+        template_tools.ProjectApi = MagicMock(return_value=mock_project_api)
+        try:
             result = await apply_task_definition_template(mock_ctx, "tmpl-1", "My Project")
+        finally:
+            template_tools.ProjectApi = original_project_api
 
         assert "Project created" in result
         td_call = mock_project_api.create_task_definitions.call_args[0][0][0]
@@ -335,7 +507,6 @@ class TestApplyTaskDefinitionTemplateElicitation:
         # Execution context uses template defaults (not elicited)
         assert td_call.execution_context == {"mode": "solution"}
 
-    @patch("ansys.hps.mcp.tools.task_definition_templates.JmsApi")
     async def test_provided_input_files_skip_elicitation(self, mock_jms_cls, mock_ctx):
         """Input files provided via the tool param are not prompted for interactively."""
         from ansys.hps.mcp.tools.task_definition_templates import apply_task_definition_template
@@ -377,16 +548,17 @@ class TestApplyTaskDefinitionTemplateElicitation:
         mock_project_api.create_task_definitions.return_value = [mock_task_def]
         mock_project_api.create_job_definitions.return_value = [mock_job_def]
 
-        with patch(
-            "ansys.hps.mcp.tools.task_definition_templates.ProjectApi",
-            return_value=mock_project_api,
-        ):
+        original_project_api = template_tools.ProjectApi
+        template_tools.ProjectApi = MagicMock(return_value=mock_project_api)
+        try:
             result = await apply_task_definition_template(
                 mock_ctx,
                 "tmpl-1",
                 "My Project",
                 input_files={"input.dat": "/home/user/input.dat"},
             )
+        finally:
+            template_tools.ProjectApi = original_project_api
 
         assert "Project created" in result
         # elicit was called exactly once (num_cores only)
