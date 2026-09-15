@@ -137,7 +137,7 @@ The available tags are ``core``, ``projects``, ``templates``, ``evaluators``,
 Usage patterns
 --------------
 
-Discovery and enablement
+Discovery and activation
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 Start with ``get_hps_status`` to confirm that the configured HPS server is

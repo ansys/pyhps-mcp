@@ -110,10 +110,10 @@ For example:
 
 - "Check whether HPS is reachable."
 - "List the available HPS MCP tools."
-- "Enable the project tools and list my active projects."
+- "Enable the project tools and list active projects."
 - "Enable the evaluator tools and show available evaluator resources."
 - "Find task definition templates related to Fluent."
-- "Create a project from the selected task definition template and ask me for
+- "Create a project from the selected task definition template and ask for
   any missing inputs."
 - "Enable the monitor tools and show the latest logs for task <task-id>."
 
