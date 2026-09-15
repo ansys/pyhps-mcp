@@ -219,7 +219,7 @@ jobs:
       contents: write # Deploy stable documentation
     needs: [release-pypi]
     steps:
-      - uses: ansys/actions/doc-deploy-stable@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+      - uses: ansys/actions/doc-deploy-stable@7410037bfb276c79ae91eb3617b9f5d2876f0c94 # v11.0.8
         with:
           cname: ${{ env.DOCUMENTATION_CNAME }}
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
