@@ -1,0 +1,51 @@
+name: Feature request
+description: Suggest an improvement or new capability for PyHPS MCP.
+title: "Feature: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to request new tools, documentation improvements, MCP client support, or workflow enhancements.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do with PyHPS MCP?
+      placeholder: Describe the workflow, limitation, or user need.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, tool, documentation, or integration you
+        would like to see.
+      placeholder: Explain the proposed change.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any workarounds or alternative approaches you have tried.
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add links, examples, prompts, or sanitized MCP configuration snippets
+        that clarify the request.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I have searched existing issues and did not find a duplicate.
+          required: true
+        - label: I have removed credentials, tokens, and other secrets from this request.
+          required: true
