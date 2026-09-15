@@ -8,7 +8,7 @@ with this guide before attempting to contribute to PyHPS MCP.
 ## Additional Resources
 
 Additional information specific to PyHPS MCP can be found in the
-[Contributing](https://hps-mcp.docs.pyansys.com/contribute.html) section of
+[Contributing](https://pyhps-mcp.docs.pyansys.com/contribute.html) section of
 the PyHPS MCP documentation.
 
 ## Development Setup
