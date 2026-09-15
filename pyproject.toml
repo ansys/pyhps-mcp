@@ -75,10 +75,19 @@ format.docstring-code-line-length = "dynamic"
 format.docstring-code-format = true
 lint.select = [
   "D",   # pydocstyle
+  "E",   # pycodestyle
+  "F",   # pyflakes
   "I",   # isort
+  "N",   # pep8-naming
   "PTH", # flake8-use-pathlib
   "TD",  # flake8-todos
 ]
+lint.ignore = [
+  "TD002", # Missing author in TODO comments
+]
+lint.per-file-ignores."!src/**.py" = [ "D" ]
+lint.per-file-ignores."__init__.py" = [ "F401" ]
+lint.per-file-ignores."tests/**.py" = [ "D", "E501", "N806" ]
 lint.isort.combine-as-imports = true
 lint.isort.force-sort-within-sections = true
 lint.isort.known-first-party = [ "ansys.hps.mcp" ]

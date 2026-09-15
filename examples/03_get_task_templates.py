@@ -86,7 +86,8 @@ async def main():
         except Exception as e:
             print(f"✗ Error retrieving templates: {e}")
             print(
-                "  This may indicate HPS server is not available or get_templates tool is not available."
+                "  This may indicate HPS server is not available or the "
+                "get_templates tool is not available."
             )
 
 

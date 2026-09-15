@@ -73,11 +73,11 @@ def _build_registry() -> dict[str, ObjectTypeInfo]:
     parameter definitions) automatically.
     """
     # Get the Object base from any concrete model's MRO
-    Object = _jms.Job.__mro__[1]  # ansys.hps.client.common.base_resource.Object
+    object_base = _jms.Job.__mro__[1]  # ansys.hps.client.common.base_resource.Object
 
     # Collect all concrete subclasses grouped by rest_name
     rest_name_to_classes: dict[str, list[type]] = {}
-    for cls in _all_subclasses(Object):
+    for cls in _all_subclasses(object_base):
         meta = getattr(cls, "Meta", None)
         rest_name = getattr(meta, "rest_name", None) if meta else None
         if rest_name and rest_name not in _EXCLUDED_REST_NAMES:

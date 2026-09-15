@@ -34,7 +34,11 @@ Common parameters are explicit top-level arguments on all `get_*` MCP tools:
 
 Use `query_params` only for advanced filter operators not covered by explicit args:
 
-    get_objects(project_id="<id>", object_type="jobs", query_params={"eval_status.in": "evaluated,failed"})
+    get_objects(
+        project_id="<id>",
+        object_type="jobs",
+        query_params={"eval_status.in": "evaluated,failed"},
+    )
     get_projects(query_params={"creation_time.gt": "2025-01-01", "sort": "-creation_time"})
 
 ## Filter Operators (for query_params)

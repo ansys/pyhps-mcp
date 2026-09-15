@@ -35,7 +35,6 @@ from fastmcp.server import Context
 
 from ansys.hps.mcp import app
 from ansys.hps.mcp.tools._registry import (
-    OBJECT_TYPE_REGISTRY,
     describe_fields,
     get_type_info,
     resolve_model_class,

@@ -28,7 +28,6 @@ that ``enable_tools`` actually makes tools visible to the client.
 import json
 
 from fastmcp import Client
-from fastmcp.server.transforms.visibility import Visibility
 import pytest
 
 from ansys.hps.mcp import app

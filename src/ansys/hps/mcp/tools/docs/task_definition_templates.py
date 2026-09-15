@@ -55,9 +55,12 @@ for t in templates:
 
 ### Applying a Template
 
-The templates can be applied using the apply_task_definition_templates tool, it might have to be enabled first with `enable_tools(tags="templates")`.
+The templates can be applied using the apply_task_definition_templates tool. It might
+have to be enabled first with `enable_tools(tags="templates")`.
 
-As a fallback the task definition templates can be applied directly through the JmsApi by copying the template's execution script into the project and then creating a task definition that references that execution script:
+As a fallback, the task definition templates can be applied directly through the JmsApi
+by copying the template's execution script into the project and then creating a task
+definition that references that execution script:
 
 ```python
 from ansys.hps.client.jms import (
