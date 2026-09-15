@@ -21,6 +21,14 @@ cd pyhps-mcp
 pip install -e ".[dev]"
 ```
 
+Or use `uv`:
+
+```bash
+git clone https://github.com/ansys/pyhps-mcp.git
+cd pyhps-mcp
+uv sync --extra dev
+```
+
 ## Pre-commit Hooks
 
 This project uses pre-commit hooks for code quality checks. Install them with:
@@ -48,11 +56,10 @@ pytest --cov=ansys.hps.mcp
 Build documentation locally using:
 
 ```bash
-cd doc
-make html
+sphinx-build -d .tox/doc_doctree doc/source doc/_build/html --color -j auto -W
 ```
 
-The built documentation will be in `doc/build/html/`.
+The built documentation will be in `doc/_build/html/`.
 
 ## Code Style
 
