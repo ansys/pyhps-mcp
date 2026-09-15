@@ -126,7 +126,7 @@ jobs:
     name: Build documentation
     runs-on: ubuntu-latest
     steps:
-      - uses: ansys/actions/doc-build@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+      - uses: ansys/actions/doc-build@7410037bfb276c79ae91eb3617b9f5d2876f0c94 # v11.0.8
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
           check-links: false
