@@ -35,6 +35,7 @@ classifiers = [
 dependencies = [
   "ansys-common-mcp",
   "ansys-hps-client",
+  "fastmcp>=3.0.0,<4.0",
 ]
 optional-dependencies.dev = [
   "pre-commit>=4.0",
