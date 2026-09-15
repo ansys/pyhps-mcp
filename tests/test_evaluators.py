@@ -1,5 +1,5 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
 #
 
 """Tests for evaluator tools."""
