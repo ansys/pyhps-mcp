@@ -40,6 +40,14 @@ from ansys.hps.mcp.tools.task_definition_templates import (
 )
 
 
+def _assert_elicitation_schema_is_non_nullable(model):
+    """Ensure generated elicitation fields use MCP-compatible primitive schemas."""
+    schema = model.model_json_schema()
+    for field_schema in schema["properties"].values():
+        assert "anyOf" not in field_schema
+        assert field_schema.get("type") in {"boolean", "integer", "number", "string"}
+
+
 @pytest.fixture()
 def mock_ctx():
     """Create a mock MCP context with a fake HPS client."""
@@ -252,20 +260,16 @@ class TestBuildElicitModel:
         Optional/anyOf types are rejected by MCP elicitation schema validation, so
         null-defaulted params use str with default="" instead.
         """
-        from mcp.server.elicitation import _validate_elicitation_schema
-
         raw = {"additional_args": {"default": None, "type": "string"}}
         M = _build_elicit_model(raw)
         assert M is not None
         m = M()
         assert m.additional_args == ""
-        # Must pass MCP elicitation schema validation (no anyOf/nullable)
-        _validate_elicitation_schema(M)
+        _assert_elicitation_schema_is_non_nullable(M)
 
     def test_marshmallow_missing_default_becomes_empty_str(self):
         """Params whose default is marshmallow.missing become str fields with empty-string default."""
         from marshmallow import missing
-        from mcp.server.elicitation import _validate_elicitation_schema
 
         class Param:
             def __init__(self, default):
@@ -277,8 +281,7 @@ class TestBuildElicitModel:
         assert "mode" in M.model_fields
         assert "unset" in M.model_fields
         assert M().unset == ""
-        # Both must pass MCP elicitation schema validation
-        _validate_elicitation_schema(M)
+        _assert_elicitation_schema_is_non_nullable(M)
 
     def test_empty_raw_returns_none(self):
         """Empty or missing raw returns None."""
