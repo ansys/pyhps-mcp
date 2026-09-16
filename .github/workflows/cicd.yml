@@ -35,7 +35,7 @@ jobs:
       contents: write # Write CHANGELOG file on release
       pull-requests: write # Create and update release PR
     steps:
-      - uses: ansys/actions/doc-deploy-changelog@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+      - uses: ansys/actions/doc-deploy-changelog@7410037bfb276c79ae91eb3617b9f5d2876f0c94 # v11.0.8
         with:
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
@@ -150,7 +150,7 @@ jobs:
     permissions:
       contents: write # Deploy preview documentation for PR
     steps:
-      - uses: ansys/actions/doc-deploy-pr@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+      - uses: ansys/actions/doc-deploy-pr@7410037bfb276c79ae91eb3617b9f5d2876f0c94 # v11.0.8
         with:
           cname: ${{ env.DOCUMENTATION_CNAME }}
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
@@ -181,7 +181,7 @@ jobs:
       contents: write # Create GitHub release and tag
     steps:
       - name: Release to GitHub
-        uses: ansys/actions/release-github@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+        uses: ansys/actions/release-github@7410037bfb276c79ae91eb3617b9f5d2876f0c94 # v11.0.8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           library-name: ${{ env.PACKAGE_NAME }}
@@ -204,7 +204,7 @@ jobs:
           path: ${{ env.PACKAGE_NAME }}-artifacts
 
       - name: Upload artifacts to PyPI
-        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # v1.14.0
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
         with:
           repository-url: 'https://upload.pypi.org/legacy/'
           print-hash: true
@@ -219,7 +219,7 @@ jobs:
       contents: write # Deploy stable documentation
     needs: [release-pypi]
     steps:
-      - uses: ansys/actions/doc-deploy-stable@22d03f365874cc55ffb84705f5f635f055b6f2b8 # v10.2.8
+      - uses: ansys/actions/doc-deploy-stable@7410037bfb276c79ae91eb3617b9f5d2876f0c94 # v11.0.8
         with:
           cname: ${{ env.DOCUMENTATION_CNAME }}
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
