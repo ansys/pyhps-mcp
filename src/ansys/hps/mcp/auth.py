@@ -5,7 +5,6 @@
 """Resolve HPS credentials using the authentication APIs provided by pyhps."""
 
 from dataclasses import dataclass
-import os
 
 from ansys.hps.client.auth.api.oidc_login import browser_login, load_tokens, save_tokens
 
@@ -38,37 +37,27 @@ def resolve_credentials(
     token_storage: str = "keyring",
     keyring_service: str | None = None,
 ) -> HPSCredentials:
-    """Resolve explicit, environment, and pyhps-persisted credentials.
+    """Resolve explicit values and saved pyhps credentials.
 
-    Explicit values take precedence over environment variables. Persisted pyhps
-    tokens are used only when no explicit token or password was supplied.
+    Explicit values take precedence. Persisted pyhps tokens are used only when
+    no explicit token or password was supplied.
     """
-    resolved_url = url or os.getenv("HPS_URL")
-    resolved_username = username or os.getenv("HPS_USERNAME")
-    resolved_password = password or os.getenv("HPS_PASSWORD")
-    resolved_access_token = access_token or os.getenv("HPS_ACCESS_TOKEN")
-    resolved_refresh_token = refresh_token or os.getenv("HPS_REFRESH_TOKEN")
-    resolved_api_key = api_key or os.getenv("HPS_API_KEY")
-    resolved_client_secret = client_secret or os.getenv("HPS_CLIENT_SECRET")
-
-    if not any(
-        (resolved_access_token, resolved_refresh_token, resolved_password, resolved_api_key)
-    ):
+    if not any((access_token, refresh_token, password, api_key)):
         tokens = load_tokens(storage=token_storage, service_name=keyring_service)
         if tokens:
-            resolved_url = resolved_url or tokens.get("hps_url")
-            resolved_access_token = tokens.get("access_token")
-            resolved_refresh_token = tokens.get("refresh_token")
+            url = url or tokens.get("hps_url")
+            access_token = tokens.get("access_token")
+            refresh_token = tokens.get("refresh_token")
 
     return HPSCredentials(
-        url=resolved_url,
-        username=resolved_username,
-        password=resolved_password,
-        access_token=resolved_access_token,
-        refresh_token=resolved_refresh_token,
-        api_key=resolved_api_key,
+        url=url,
+        username=username,
+        password=password,
+        access_token=access_token,
+        refresh_token=refresh_token,
+        api_key=api_key,
         client_id=client_id,
-        client_secret=resolved_client_secret,
+        client_secret=client_secret,
         token_storage=token_storage,
     )
 
