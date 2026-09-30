@@ -30,6 +30,10 @@ run these commands:
 Client setup (Copilot and Gemini)
 ---------------------------------
 
+After authentication, you can let your MCP client launch PyHPS MCP over stdio.
+You can also run it as a local HTTP server; see
+:ref:`getting_started_http` for that workflow.
+
 You can launch PyHPS MCP without installing it into a virtual environment.
 Configure your MCP client to use ``uvx`` and retrieve the server from GitHub:
 
@@ -109,6 +113,13 @@ deployment URL:
 
   python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage keyring
 
+For a local HPS deployment that uses a self-signed certificate, disable TLS
+verification explicitly for the login command:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://localhost:8443/hps --storage keyring --insecure
+
 The ``keyring`` backend uses the operating system credential manager (Windows
 Credential Manager, macOS Keychain, or Linux Secret Service). PyHPS stores
 refresh-token data, never the password, and the MCP server loads the saved
@@ -126,14 +137,6 @@ if it has permission to run terminal commands. For example, ask Copilot:
 
 The prompt is only an instruction to Copilot to launch the CLI command. It is
 not an MCP tool, and the user must still complete the browser sign-in.
-
-For a local HPS server with a self-signed certificate, use a prompt such as:
-
-.. code:: text
-
-    Run the PyHPS MCP OIDC login command for https://localhost:8443/hps using
-    the keyring backend and the insecure TLS option for this local development
-    certificate. Wait for me to complete SSO in the browser.
 
 Alternative token storage
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -161,11 +164,34 @@ issuer or client, ask Copilot to include the appropriate ``--issuer`` or
 Automation and compatibility
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The following inputs remain available for automation and non-OIDC deployments:
+For automation and non-OIDC deployments, the server accepts explicit
 ``--username``/``--password``, ``--access-token``, ``--refresh-token``,
-``--api-key``, ``--client-secret``, and the corresponding ``HPS_*`` environment
-variables. Explicit command-line values take precedence over environment
-variables, which take precedence over saved pyhps tokens.
+``--api-key``, and ``--client-secret`` options. These values should be
+provided through the execution environment's secret-management mechanism;
+do not commit them to an MCP configuration file.
+
+HTTP server
+-----------
+
+.. _getting_started_http:
+
+To run PyHPS MCP as a local HTTP server, first complete OIDC login and then
+start the server. The saved keyring token supplies the HPS URL and credentials:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp run --transport http --host 127.0.0.1 --port 8080 --token-storage keyring
+
+Configure the client to connect to:
+
+.. code:: text
+
+  http://127.0.0.1:8080/mcp
+
+The HTTP server must remain running while the client uses it. The HPS URL and
+the MCP URL are separate: the former identifies the HPS backend, while the
+latter identifies the local MCP server. Use ``/sse`` only with the ``sse``
+transport; the ``http`` transport uses ``/mcp``.
 
 Verification
 ------------
