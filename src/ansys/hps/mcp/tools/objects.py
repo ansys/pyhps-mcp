@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -35,7 +36,6 @@ from fastmcp.server import Context
 
 from ansys.hps.mcp import app
 from ansys.hps.mcp.tools._registry import (
-    OBJECT_TYPE_REGISTRY,
     describe_fields,
     get_type_info,
     resolve_model_class,

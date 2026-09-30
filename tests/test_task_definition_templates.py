@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -38,6 +39,13 @@ from ansys.hps.mcp.tools.task_definition_templates import (
     _merge,
     get_task_definition_templates,
 )
+
+
+def _assert_elicitation_schema_is_non_nullable(model: type) -> None:
+    """Assert a generated elicitation model avoids nullable/anyOf schema fields."""
+    schema_json = json.dumps(model.model_json_schema())
+    assert '"anyOf"' not in schema_json
+    assert '"null"' not in schema_json
 
 
 @pytest.fixture()
@@ -252,20 +260,17 @@ class TestBuildElicitModel:
         Optional/anyOf types are rejected by MCP elicitation schema validation, so
         null-defaulted params use str with default="" instead.
         """
-        from mcp.server.elicitation import _validate_elicitation_schema
-
         raw = {"additional_args": {"default": None, "type": "string"}}
         M = _build_elicit_model(raw)
         assert M is not None
         m = M()
         assert m.additional_args == ""
-        # Must pass MCP elicitation schema validation (no anyOf/nullable)
-        _validate_elicitation_schema(M)
+        assert M.model_fields["additional_args"].annotation is str
+        _assert_elicitation_schema_is_non_nullable(M)
 
     def test_marshmallow_missing_default_becomes_empty_str(self):
         """Params whose default is marshmallow.missing become str fields with empty-string default."""
         from marshmallow import missing
-        from mcp.server.elicitation import _validate_elicitation_schema
 
         class Param:
             def __init__(self, default):
@@ -277,8 +282,8 @@ class TestBuildElicitModel:
         assert "mode" in M.model_fields
         assert "unset" in M.model_fields
         assert M().unset == ""
-        # Both must pass MCP elicitation schema validation
-        _validate_elicitation_schema(M)
+        assert M.model_fields["unset"].annotation is str
+        _assert_elicitation_schema_is_non_nullable(M)
 
     def test_empty_raw_returns_none(self):
         """Empty or missing raw returns None."""

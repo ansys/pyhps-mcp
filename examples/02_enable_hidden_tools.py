@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -73,7 +74,7 @@ async def main():
             print("  (No tools available - HPS server may not be configured)")
 
         # Step 2: Enable all hidden tools
-        print(f"\n[Step 2] Calling enable_tools()...")
+        print("\n[Step 2] Calling enable_tools()...")
         print("-" * 50)
         try:
             result = await client.call_tool("enable_tools", {})
