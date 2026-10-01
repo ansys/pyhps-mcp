@@ -14,7 +14,7 @@ What this server provides
 --------------------------
 
 PyHPS MCP exposes workflows from
-``ansys-product`` through MCP tools.
+Ansys HPC Platform Services (HPS) through MCP tools.
 When connected to an MCP-capable assistant, you can ask the AI to perform
 tasks using the registered tools.
 
@@ -22,10 +22,12 @@ Runtime requirements
 --------------------
 
 - Python 3.12 or newer.
-- A working installation of ``ansys-product``.
-
-.. TODO: Add product-specific runtime requirements (e.g., Docker, license
-   server, etc.) here.
+- Access to a running HPS deployment.
+- Valid HPS credentials for the workflows you want to run.
+- Network access from the MCP server process to the HPS URL.
+- An MCP-capable client, such as GitHub Copilot in VS Code or Gemini.
+- ``uv`` for the no-clone ``uvx`` workflow, or a local Python environment with
+   PyHPS MCP installed.
 
 Guide contents
 --------------

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -55,9 +56,12 @@ for t in templates:
 
 ### Applying a Template
 
-The templates can be applied using the apply_task_definition_templates tool, it might have to be enabled first with `enable_tools(tags="templates")`.
+The templates can be applied using the apply_task_definition_templates tool. It might
+have to be enabled first with `enable_tools(tags="templates")`.
 
-As a fallback the task definition templates can be applied directly through the JmsApi by copying the template's execution script into the project and then creating a task definition that references that execution script:
+As a fallback, the task definition templates can be applied directly through the JmsApi
+by copying the template's execution script into the project and then creating a task
+definition that references that execution script:
 
 ```python
 from ansys.hps.client.jms import (

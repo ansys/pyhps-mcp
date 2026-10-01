@@ -32,6 +32,12 @@ The command launched by either client is:
 
   python -m ansys.hps.mcp run --token-storage keyring
 
+You can also run without cloning the repository by using ``uvx``:
+
+.. code-block:: text
+
+  uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp --url <hps-url> --username <username> --password <password>
+
 GitHub Copilot (VS Code)
 ------------------------
 
@@ -91,10 +97,20 @@ How to use from chat
 
 After the MCP server is connected, ask the assistant to call tools.
 
-.. TODO: Add example prompts specific to your product tools. For example:
-..
-.. - "Run <tool_name> with parameter X."
-.. - "Get the current state of the model."
+For example:
+
+- "Check whether HPS is reachable."
+- "List the available HPS MCP tools."
+- "Enable the project tools and list active projects."
+- "Enable the evaluator tools and show available evaluator resources."
+- "Find task definition templates related to Fluent."
+- "Create a project from the selected task definition template and ask for
+  any missing inputs."
+- "Enable the monitor tools and show the latest logs for task <task-id>."
+
+Most non-core tools are hidden when the server starts. If the assistant cannot
+find a capability, ask it to call ``list_tools`` and then enable the relevant
+tool group with ``enable_tools``.
 
 Troubleshooting
 ---------------
@@ -103,11 +119,16 @@ Server does not respond
 ^^^^^^^^^^^^^^^^^^^^^^^
 
 - Confirm all product prerequisites are met (licenses, services, etc.).
-- Confirm ``ansys-product`` is installed in the selected environment.
-- Confirm the Python path in your MCP configuration points to the correct virtual environment.
+- Confirm the HPS URL is reachable from the machine running the MCP server.
+- Confirm the HPS username and password are valid.
+- Confirm ``uvx`` is available on ``PATH`` or use an absolute path to the
+  executable in the MCP configuration.
+- For local development, confirm the ``uv run --directory`` path points to the
+  PyHPS MCP checkout.
 
 Tool returns a startup/connection error
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- Check that the product backend launched successfully by reviewing server logs.
+- Check that the HPS deployment is running and accepting requests.
+- Confirm that TLS/certificate settings are appropriate for your HPS deployment.
 - Restart the MCP client session so the server relaunches.

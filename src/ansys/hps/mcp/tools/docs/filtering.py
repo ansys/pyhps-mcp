@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -34,7 +35,11 @@ Common parameters are explicit top-level arguments on all `get_*` MCP tools:
 
 Use `query_params` only for advanced filter operators not covered by explicit args:
 
-    get_objects(project_id="<id>", object_type="jobs", query_params={"eval_status.in": "evaluated,failed"})
+    get_objects(
+        project_id="<id>",
+        object_type="jobs",
+        query_params={"eval_status.in": "evaluated,failed"},
+    )
     get_projects(query_params={"creation_time.gt": "2025-01-01", "sort": "-creation_time"})
 
 ## Filter Operators (for query_params)

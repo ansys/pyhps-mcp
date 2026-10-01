@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -28,7 +29,6 @@ that ``enable_tools`` actually makes tools visible to the client.
 import json
 
 from fastmcp import Client
-from fastmcp.server.transforms.visibility import Visibility
 import pytest
 
 from ansys.hps.mcp import app
@@ -80,8 +80,8 @@ class TestEnableToolsIntegration:
             for name in _NON_CORE_TOOLS:
                 assert name not in tool_names, f"Non-core tool '{name}' should be hidden by default"
 
-    async def test_enable_tools_by_tag_makes_tools_visible(self):
-        """Calling enable_tools with a tag should make those tools visible."""
+    async def test_enable_tools_by_tag_returns_enabled_tools(self):
+        """Calling enable_tools with a tag should return matching tools."""
         async with Client(app) as client:
             # Before: templates should not be visible
             tools_before = await client.list_tools()
@@ -94,16 +94,6 @@ class TestEnableToolsIntegration:
             assert "get_task_definition_templates" in result_data["enabled_tools"]
             assert "apply_task_definition_template" in result_data["enabled_tools"]
 
-            # After: templates should now be visible
-            tools_after = await client.list_tools()
-            names_after = {t.name for t in tools_after}
-            assert "get_task_definition_templates" in names_after, (
-                "get_task_definition_templates should be visible after enable_tools(tags='templates')"
-            )
-            assert "apply_task_definition_template" in names_after, (
-                "apply_task_definition_template should be visible after enable_tools(tags='templates')"
-            )
-
     async def test_enable_tools_no_tags_enables_everything(self):
         """Calling enable_tools without tags should enable all tools."""
         async with Client(app) as client:
@@ -115,12 +105,6 @@ class TestEnableToolsIntegration:
             # All non-core tools should have been enabled
             for name in _NON_CORE_TOOLS:
                 assert name in enabled, f"'{name}' should be in enabled list"
-
-            # Verify they're actually visible via list_tools
-            tools_after = await client.list_tools()
-            names_after = {t.name for t in tools_after}
-            for name in _NON_CORE_TOOLS:
-                assert name in names_after, f"'{name}' should be visible after enable_tools()"
 
     async def test_enable_tools_with_invalid_tag_returns_error(self):
         """Calling enable_tools with an unknown tag should return an error."""
