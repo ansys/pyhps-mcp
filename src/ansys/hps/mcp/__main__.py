@@ -29,6 +29,7 @@ import sys
 from ansys.common.mcp.logging_config import get_logger, setup_logging
 
 from ansys.hps.mcp import app
+from ansys.hps.mcp.auth import login, resolve_credentials
 
 # Import tools package to register all @app.tool() decorators with the server.
 import ansys.hps.mcp.tools  # noqa: F401
@@ -42,14 +43,7 @@ logger = get_logger(__name__)
 
 def _build_stdio_server(args) -> dict:
     """Build the stdio server entry (command + args) for the given mode."""
-    cred_args = [
-        "--url",
-        args.url,
-        "--username",
-        args.username,
-        "--password",
-        args.password,
-    ]
+    cred_args = []
 
     if args.mode == "production":
         return {
@@ -157,9 +151,21 @@ def main():
     global_parser.add_argument(
         "--port", type=int, default=8000, help="Port to bind to (HTTP transports only)"
     )
-    global_parser.add_argument("--url", default="https://localhost:8443/hps", help="HPS server URL")
-    global_parser.add_argument("--username", default="repuser", help="HPS username")
-    global_parser.add_argument("--password", default="repuser", help="HPS password")
+    global_parser.add_argument("--url", help="HPS server URL")
+    global_parser.add_argument("--username", help="HPS username (legacy password flow)")
+    global_parser.add_argument("--password", help="HPS password (legacy password flow)")
+    global_parser.add_argument("--access-token", help="HPS OIDC access token")
+    global_parser.add_argument("--refresh-token", help="HPS OIDC refresh token")
+    global_parser.add_argument("--api-key", help="HPS API key")
+    global_parser.add_argument("--client-id", default="rep-cli", help="OIDC client ID")
+    global_parser.add_argument("--client-secret", help="OIDC client secret")
+    global_parser.add_argument(
+        "--token-storage",
+        choices=["keyring", "disk", "memory"],
+        default="keyring",
+        help="pyhps refresh-token storage backend (default: keyring)",
+    )
+    global_parser.add_argument("--keyring-service", help="pyhps keyring service name")
 
     parser = argparse.ArgumentParser(description="PyHPS MCP server")
     subparsers = parser.add_subparsers(dest="command")
@@ -192,6 +198,22 @@ def main():
         default="production",
         help="production: uvx from GitHub (default). dev: uv run from local checkout.",
     )
+
+    login_parser = subparsers.add_parser("login", help="Authenticate with HPS using OIDC")
+    login_parser.add_argument("--url", required=True, help="HPS server URL")
+    login_parser.add_argument(
+        "--storage",
+        choices=["keyring", "disk", "memory"],
+        default="keyring",
+        help="pyhps token storage backend (default: keyring)",
+    )
+    login_parser.add_argument("--keyring-service", help="pyhps keyring service name")
+    login_parser.add_argument("--no-browser", action="store_true", help="Print the login URL")
+    login_parser.add_argument("--issuer", help="OIDC issuer URL")
+    login_parser.add_argument("--client-id", default="rep-cli", help="OIDC client ID")
+    login_parser.add_argument(
+        "--insecure", action="store_true", help="Disable TLS certificate verification"
+    )
     config_parser.add_argument(
         "--client",
         choices=["lmstudio", "vscode", "opencode"],
@@ -205,13 +227,26 @@ def main():
     import sys
 
     argv = sys.argv[1:]
-    if not any(a in {"run", "config"} for a in argv):
+    if not any(a in {"run", "config", "login"} for a in argv):
         argv = ["run"] + argv
 
     args = parser.parse_args(argv)
 
     if args.command == "config":
         _dump_config(args)
+        return 0
+
+    if args.command == "login":
+        login(
+            args.url,
+            storage=args.storage,
+            keyring_service=args.keyring_service,
+            open_browser=not args.no_browser,
+            issuer=args.issuer,
+            client_id=args.client_id,
+            verify_ssl=not args.insecure,
+        )
+        logger.info("HPS OIDC login succeeded and token was saved using %s storage.", args.storage)
         return 0
 
     # 'run' subcommand
@@ -236,9 +271,19 @@ def main():
         _run_with_reload(args.reload_debounce)
         return 0
 
-    app.hps_url = args.url
-    app.hps_username = args.username
-    app.hps_password = args.password
+    credentials = resolve_credentials(
+        url=args.url,
+        username=args.username,
+        password=args.password,
+        access_token=args.access_token,
+        refresh_token=args.refresh_token,
+        api_key=args.api_key,
+        client_id=args.client_id,
+        client_secret=args.client_secret,
+        token_storage=args.token_storage,
+        keyring_service=args.keyring_service,
+    )
+    app.credentials = credentials
     app.transport_type = args.transport
     app.http_host = args.host
     app.http_port = args.port

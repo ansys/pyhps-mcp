@@ -1,0 +1,83 @@
+# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: MIT
+#
+
+"""Resolve HPS credentials using the authentication APIs provided by pyhps."""
+
+from dataclasses import dataclass
+
+from ansys.hps.client.auth.api.oidc_login import browser_login, load_tokens, save_tokens
+
+
+@dataclass
+class HPSCredentials:
+    """Credentials accepted by :class:`ansys.hps.client.Client`."""
+
+    url: str | None = None
+    username: str | None = None
+    password: str | None = None
+    access_token: str | None = None
+    refresh_token: str | None = None
+    api_key: str | None = None
+    client_id: str = "rep-cli"
+    client_secret: str | None = None
+    token_storage: str = "keyring"
+
+
+def resolve_credentials(
+    *,
+    url: str | None = None,
+    username: str | None = None,
+    password: str | None = None,
+    access_token: str | None = None,
+    refresh_token: str | None = None,
+    api_key: str | None = None,
+    client_id: str = "rep-cli",
+    client_secret: str | None = None,
+    token_storage: str = "keyring",
+    keyring_service: str | None = None,
+) -> HPSCredentials:
+    """Resolve explicit values and saved pyhps credentials.
+
+    Explicit values take precedence. Persisted pyhps tokens are used only when
+    no explicit token or password was supplied.
+    """
+    if not any((access_token, refresh_token, password, api_key)):
+        tokens = load_tokens(storage=token_storage, service_name=keyring_service)
+        if tokens:
+            url = url or tokens.get("hps_url")
+            access_token = tokens.get("access_token")
+            refresh_token = tokens.get("refresh_token")
+
+    return HPSCredentials(
+        url=url,
+        username=username,
+        password=password,
+        access_token=access_token,
+        refresh_token=refresh_token,
+        api_key=api_key,
+        client_id=client_id,
+        client_secret=client_secret,
+        token_storage=token_storage,
+    )
+
+
+def login(
+    hps_url: str,
+    *,
+    storage: str = "keyring",
+    keyring_service: str | None = None,
+    open_browser: bool = True,
+    issuer: str | None = None,
+    client_id: str = "rep-cli",
+    verify_ssl: bool | str = True,
+) -> None:
+    """Authenticate through OIDC and persist the pyhps refresh token."""
+    tokens = browser_login(
+        hps_url,
+        open_browser=open_browser,
+        issuer=issuer,
+        client_id=client_id,
+        verify_ssl=verify_ssl,
+    )
+    save_tokens(tokens, hps_url, storage=storage, service_name=keyring_service)

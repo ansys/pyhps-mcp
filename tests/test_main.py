@@ -40,12 +40,6 @@ def test_builds_production_and_http_server_configurations():
         "--from",
         "git+https://github.com/ansys-internal/pyhps-mcp",
         "pyhps-mcp",
-        "--url",
-        "https://hps.example",
-        "--username",
-        "test-user",
-        "--password",
-        "test-password",
     ]
     assert http == {"url": "http://0.0.0.0:9000/sse"}
 
@@ -106,9 +100,9 @@ def test_main_starts_http_server_with_command_line_options():
         sys.argv = original_argv
 
     assert result == 0
-    assert mock_app.hps_url == "https://hps.example"
-    assert mock_app.hps_username == "test-user"
-    assert mock_app.hps_password == "test-password"
+    assert mock_app.credentials.url == "https://hps.example"
+    assert mock_app.credentials.username == "test-user"
+    assert mock_app.credentials.password == "test-password"
     mock_app.run.assert_called_once_with(transport="http", host="0.0.0.0", port=9000)
 
 
@@ -129,7 +123,7 @@ def test_main_defaults_to_stdio_transport():
         sys.argv = original_argv
 
     assert result == 0
-    assert mock_app.hps_url == "https://hps.example"
+    assert mock_app.credentials.url == "https://hps.example"
     mock_app.run.assert_called_once_with(transport="stdio")
 
 

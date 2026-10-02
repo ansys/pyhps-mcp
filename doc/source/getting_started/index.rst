@@ -28,7 +28,11 @@ run these commands:
     pip install .
 
 Client setup (Copilot and Gemini)
-----------------------------------
+---------------------------------
+
+After authentication, you can let your MCP client launch PyHPS MCP over stdio.
+You can also run it as a local HTTP server; see
+:ref:`getting_started_http` for that workflow.
 
 You can launch PyHPS MCP without installing it into a virtual environment.
 Configure your MCP client to use ``uvx`` and retrieve the server from GitHub:
@@ -92,9 +96,124 @@ Example:
       }
     }
 
+Authenticate with HPS
+---------------------
+
+OIDC browser login
+^^^^^^^^^^^^^^^^^^
+
+Authentication is performed once before the MCP server starts. The login command
+opens a browser for the OIDC authorization-code and
+PKCE flow; you complete SSO in the browser, and pyhps stores the refresh token.
+
+Run the login command directly, replacing the example URL with your HPS
+deployment URL:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage keyring
+
+For a local HPS deployment that uses a self-signed certificate, disable TLS
+verification explicitly for the login command:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://localhost:8443/hps --storage keyring --insecure
+
+The ``keyring`` backend uses the operating system credential manager (Windows
+Credential Manager, macOS Keychain, or Linux Secret Service). PyHPS stores
+refresh-token data, never the password, and the MCP server loads the saved
+credentials on startup.
+
+As an optional convenience, GitHub Copilot can run the login command for you
+if it has permission to run terminal commands. For example, ask Copilot:
+
+.. code:: text
+
+  Run the PyHPS MCP OIDC login command for
+  https://hps.example.com/hps using the keyring backend. Wait for me to
+  complete SSO in the browser. Do not ask me to provide or paste my password
+  or tokens.
+
+The prompt is only an instruction to Copilot to launch the CLI command. It is
+not an MCP tool, and the user must still complete the browser sign-in.
+
+Alternative token storage
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For environments without a usable keyring, run the login command with pyhps's
+encrypted or permission-protected disk backend:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage disk
+
+Alternatively, ask Copilot:
+
+.. code:: text
+
+    Run the PyHPS MCP OIDC login command for https://hps.example.com/hps using
+    the disk backend. Wait for me to complete SSO in the browser. Do not ask
+    me to provide or paste my password or tokens.
+
+The disk location is managed by pyhps (``%USERPROFILE%\\.ansys\\hps`` on
+Windows and ``~/.ansys/hps`` on Unix-like systems). To use a non-default OIDC
+issuer or client, ask Copilot to include the appropriate ``--issuer`` or
+``--client-id`` option.
+
+Automation and compatibility
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For automation and non-OIDC deployments, the server accepts explicit
+``--username``/``--password``, ``--access-token``, ``--refresh-token``,
+``--api-key``, and ``--client-secret`` options. These values should be
+provided through the execution environment's secret-management mechanism;
+do not commit them to an MCP configuration file.
+
+.. _getting_started_http:
+
+HTTP server
+-----------
+
+To run PyHPS MCP as a local HTTP server, first complete OIDC login and then
+start the server. The saved keyring token supplies the HPS URL and credentials:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp run --transport http --host 127.0.0.1 --port 8080 --token-storage keyring
+
+Configure the client to connect to:
+
+.. code:: text
+
+  http://127.0.0.1:8080/mcp
+
+The HTTP server must remain running while the client uses it. The HPS URL and
+the MCP URL are separate: the former identifies the HPS backend, while the
+latter identifies the local MCP server. Use ``/sse`` only with the ``sse``
+transport; the ``http`` transport uses ``/mcp``.
+
 Verification
-^^^^^^^^^^^^
+------------
 
 After configuration, start a chat in your client and ask it to call one of
 the available tools. If the product backend is still starting, retry after
 a few seconds.
+
+Use HPS with prompts
+--------------------
+
+After login, the server loads the saved token and lets the pyhps client refresh
+it as needed. You can work with HPS by describing the task in natural language
+instead of writing authentication or HPS client code. For example, ask your
+MCP client:
+
+* ``Check whether I am connected to HPS and show the authenticated user.``
+* ``Explain which HPS projects and tools are available to me.``
+* ``Help me find the project I should use for this analysis.``
+* ``Show me how to submit a job for this project, but do not run it yet.``
+
+The assistant can guide you through the next steps and use the available HPS
+tools once the server is authenticated. It cannot enter your SSO credentials
+or approve the browser login on your behalf; complete that one-time sign-in in
+the browser opened by the login flow.

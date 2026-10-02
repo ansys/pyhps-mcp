@@ -34,8 +34,9 @@ classifiers = [
 ]
 dependencies = [
   "ansys-common-mcp",
-  "ansys-hps-client",
+  "ansys-hps-client>=0.13.0",
   "fastmcp>=3.0.0,<4.0",
+  "keyring>=25.0",
 ]
 optional-dependencies.dev = [
   "pre-commit>=4.0",
@@ -71,7 +72,6 @@ build.targets.wheel.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"
 
 [tool.uv]
 sources.ansys-common-mcp = { git = "https://github.com/ansys/pyansys-common-mcp" }
-sources.ansys-hps-client = { git = "https://github.com/ansys/pyhps" }
 
 [tool.ruff]
 line-length = 100
