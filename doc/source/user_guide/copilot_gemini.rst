@@ -7,15 +7,19 @@ GitHub Copilot and Gemini clients.
 Authentication and startup
 --------------------------
 
-Complete the OIDC browser login before starting the MCP server:
+Start the MCP server without HPS credentials. After the client connects, ask
+the assistant to connect to HPS:
 
 .. code-block:: text
 
-  python -m ansys.hps.mcp login --url <hps-url> --storage keyring
+  Connect me to https://hps.example.com/hps
 
-The login stores a refresh token in the operating-system keyring. The MCP
-server loads that token when it starts, so passwords and tokens do not belong
+The ``connect_to_hps`` tool reuses a saved refresh token or opens the browser
+for OIDC login when no saved token exists. Passwords and tokens do not belong
 in the client configuration.
+
+If TLS verification fails, the assistant explains that the certificate is not
+trusted and asks for confirmation before retrying with verification disabled.
 
 For automation or non-OIDC deployments, explicit credential options such as
 ``--username`` and ``--password`` are also supported.
@@ -36,7 +40,7 @@ You can also run without cloning the repository by using ``uvx``:
 
 .. code-block:: text
 
-  uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp --url <hps-url> --username <username> --password <password>
+  uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp
 
 GitHub Copilot (VS Code)
 ------------------------
@@ -77,7 +81,7 @@ HTTP transport
 --------------
 
 With HTTP, you start the MCP server separately and the client connects to it.
-Start it after OIDC login:
+Start it before connecting to HPS:
 
 .. code-block:: text
 
@@ -91,6 +95,13 @@ Configure the client with the MCP endpoint:
 
 Keep the server process running while using the client. The ``http`` transport
 uses ``/mcp``; the ``sse`` transport uses ``/sse``.
+
+Manual CLI login remains available for automation and clients that do not
+expose the ``connect_to_hps`` tool:
+
+.. code-block:: text
+
+  python -m ansys.hps.mcp login --url <hps-url> --storage keyring
 
 How to use from chat
 ---------------------
