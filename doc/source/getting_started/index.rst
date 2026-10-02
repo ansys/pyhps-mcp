@@ -170,10 +170,10 @@ For automation and non-OIDC deployments, the server accepts explicit
 provided through the execution environment's secret-management mechanism;
 do not commit them to an MCP configuration file.
 
+.. _getting_started_http:
+
 HTTP server
 -----------
-
-.. _getting_started_http:
 
 To run PyHPS MCP as a local HTTP server, first complete OIDC login and then
 start the server. The saved keyring token supplies the HPS URL and credentials:

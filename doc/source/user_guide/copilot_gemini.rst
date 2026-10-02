@@ -73,24 +73,24 @@ Add this configuration to ``.gemini/settings.json``:
       }
     }
 
-  HTTP transport
-  --------------
+HTTP transport
+--------------
 
-  With HTTP, you start the MCP server separately and the client connects to it.
-  Start it after OIDC login:
+With HTTP, you start the MCP server separately and the client connects to it.
+Start it after OIDC login:
 
-  .. code-block:: text
+.. code-block:: text
 
-    python -m ansys.hps.mcp run --transport http --host 127.0.0.1 --port 8080 --token-storage keyring
+  python -m ansys.hps.mcp run --transport http --host 127.0.0.1 --port 8080 --token-storage keyring
 
-  Configure the client with the MCP endpoint:
+Configure the client with the MCP endpoint:
 
-  .. code-block:: text
+.. code-block:: text
 
-    http://127.0.0.1:8080/mcp
+  http://127.0.0.1:8080/mcp
 
-  Keep the server process running while using the client. The ``http`` transport
-  uses ``/mcp``; the ``sse`` transport uses ``/sse``.
+Keep the server process running while using the client. The ``http`` transport
+uses ``/mcp``; the ``sse`` transport uses ``/sse``.
 
 How to use from chat
 ---------------------
