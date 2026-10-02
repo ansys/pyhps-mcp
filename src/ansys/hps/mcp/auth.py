@@ -18,6 +18,7 @@ class HPSCredentials:
     password: str | None = None
     access_token: str | None = None
     refresh_token: str | None = None
+    token_metadata: dict[str, int | float] | None = None
     api_key: str | None = None
     client_id: str = "rep-cli"
     client_secret: str | None = None
@@ -48,6 +49,15 @@ def resolve_credentials(
             url = url or tokens.get("hps_url")
             access_token = tokens.get("access_token")
             refresh_token = tokens.get("refresh_token")
+            token_metadata = {
+                name: tokens[name]
+                for name in ("expires_in", "refresh_expires_in", "saved_at")
+                if name in tokens
+            }
+        else:
+            token_metadata = None
+    else:
+        token_metadata = None
 
     return HPSCredentials(
         url=url,
@@ -55,6 +65,7 @@ def resolve_credentials(
         password=password,
         access_token=access_token,
         refresh_token=refresh_token,
+        token_metadata=token_metadata,
         api_key=api_key,
         client_id=client_id,
         client_secret=client_secret,
