@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -21,12 +22,11 @@
 
 """MCP server for PyHPS MCP."""
 
-from typing import Optional
-
 from ansys.common.mcp import PersistentPythonSession, PyAnsysBaseMCP
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import Client
 
+from ansys.hps.mcp.auth import HPSCredentials
 from ansys.hps.mcp.context import PyHPSContext
 
 logger = get_logger(__name__)
@@ -42,9 +42,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
     transport_type: str = "stdio"
     http_host: str = "127.0.0.1"
     http_port: int = 8080
-    hps_url: Optional[str] = "https://localhost:8443/hps"
-    hps_username: Optional[str] = None
-    hps_password: Optional[str] = None
+    credentials: HPSCredentials = HPSCredentials()
 
     def create_context(self) -> PyHPSContext:
         """Create product-specific context.
@@ -57,12 +55,21 @@ class PyHPSMCP(PyAnsysBaseMCP):
         """
         # Build startup code that creates the HPS client in the subprocess
         startup_lines = ["from ansys.hps.client import Client"]
-        if self.hps_url:
-            parts = [f"url={self.hps_url!r}"]
-            if self.hps_username:
-                parts.append(f"username={self.hps_username!r}")
-            if self.hps_password:
-                parts.append(f"password={self.hps_password!r}")
+        credentials = self.credentials
+        if credentials.url:
+            parts = [f"url={credentials.url!r}"]
+            for name in (
+                "username",
+                "password",
+                "access_token",
+                "refresh_token",
+                "api_key",
+                "client_secret",
+            ):
+                if value := getattr(credentials, name):
+                    parts.append(f"{name}={value!r}")
+            parts.append(f"client_id={credentials.client_id!r}")
+            parts.append(f"token_storage={credentials.token_storage!r}")
             startup_lines.append(f"client = Client({', '.join(parts)})")
             startup_lines.append(
                 'print(f"HPS client connected to {client.url} as {client.username}")'
@@ -91,20 +98,24 @@ class PyHPSMCP(PyAnsysBaseMCP):
         """
         logger.info("Starting PyHPS MCP backend...")
 
-        url = self.hps_url
-        username = self.hps_username
-        password = self.hps_password
+        credentials = self.credentials
 
-        if not url:
+        if not credentials.url:
             logger.warning("No HPS URL configured. The HPS client will not be created.")
             return
 
         try:
-            logger.info("Connecting to HPS at %s ...", url)
+            logger.info("Connecting to HPS at %s ...", credentials.url)
             self.context.client = Client(
-                url=url,
-                username=username,
-                password=password,
+                url=credentials.url,
+                username=credentials.username,
+                password=credentials.password,
+                access_token=credentials.access_token,
+                refresh_token=credentials.refresh_token,
+                api_key=credentials.api_key,
+                client_id=credentials.client_id,
+                client_secret=credentials.client_secret,
+                token_storage=credentials.token_storage,
             )
             logger.info(
                 "HPS client connected successfully (user: %s).",

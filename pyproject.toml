@@ -34,7 +34,14 @@ classifiers = [
 ]
 dependencies = [
   "ansys-common-mcp",
-  "ansys-hps-client",
+  "ansys-hps-client>=0.13.0",
+  "fastmcp>=3.0.0,<4.0",
+  "keyring>=25.0",
+]
+optional-dependencies.dev = [
+  "pre-commit>=4.0",
+  "pyhps-mcp[doc,tests]",
+  "ruff>=0.11.0",
 ]
 optional-dependencies.doc = [
   "ansys-sphinx-theme>=0.14",
@@ -65,7 +72,6 @@ build.targets.wheel.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"
 
 [tool.uv]
 sources.ansys-common-mcp = { git = "https://github.com/ansys/pyansys-common-mcp" }
-sources.ansys-hps-client = { git = "https://github.com/ansys/pyhps" }
 
 [tool.ruff]
 line-length = 100
@@ -75,10 +81,19 @@ format.docstring-code-line-length = "dynamic"
 format.docstring-code-format = true
 lint.select = [
   "D",   # pydocstyle
+  "E",   # pycodestyle
+  "F",   # pyflakes
   "I",   # isort
+  "N",   # pep8-naming
   "PTH", # flake8-use-pathlib
   "TD",  # flake8-todos
 ]
+lint.ignore = [
+  "TD002", # Missing author in TODO comments
+]
+lint.per-file-ignores."!src/**.py" = [ "D" ]
+lint.per-file-ignores."__init__.py" = [ "F401" ]
+lint.per-file-ignores."tests/**.py" = [ "D", "E501", "N806" ]
 lint.isort.combine-as-imports = true
 lint.isort.force-sort-within-sections = true
 lint.isort.known-first-party = [ "ansys.hps.mcp" ]

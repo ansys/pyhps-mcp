@@ -79,13 +79,13 @@ If HPS is not available or configured, you may see:
 .. code-block:: text
 
     Failed to create HPS client: 400 Client Error: invalid_request
-    The server will start without an HPS connection.
+    The server starts without an HPS connection.
 
 In this case:
 
-- The MCP server will still function with core tools
-- Template retrieval will not be available
-- Configure HPS credentials to enable full functionality
+- The MCP server starts with core tools only
+- Template retrieval is not available
+- Configure HPS credentials to enable full capability
 
 See Also
 --------
