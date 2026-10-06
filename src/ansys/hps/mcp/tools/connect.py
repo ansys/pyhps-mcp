@@ -33,7 +33,7 @@ from ansys.hps.mcp.auth import login
 
 logger = get_logger(__name__)
 
-_TOKEN_STORAGE = "keyring"
+_STORAGE_BACKEND = "keyring"
 _CLIENT_ID = "rep-cli"
 
 
@@ -62,7 +62,7 @@ def _try_build_client(
             access_token=access_token,
             refresh_token=refresh_token,
             client_id=_CLIENT_ID,
-            token_storage=_TOKEN_STORAGE,
+            token_storage=_STORAGE_BACKEND,
             verify=verify,
         )
         return client, None
@@ -100,7 +100,7 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
     url = _normalize_url(url)
     verify = not insecure
 
-    tokens = load_tokens(storage=_TOKEN_STORAGE)
+    tokens = load_tokens(storage=_STORAGE_BACKEND)
     has_matching_token = bool(tokens) and _normalize_url(tokens.get("hps_url") or "") == url
 
     if has_matching_token:
@@ -116,14 +116,18 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
 
     try:
         login(
-            url, storage=_TOKEN_STORAGE, open_browser=True, client_id=_CLIENT_ID, verify_ssl=verify
+            url,
+            storage=_STORAGE_BACKEND,
+            open_browser=True,
+            client_id=_CLIENT_ID,
+            verify_ssl=verify,
         )
     except requests.exceptions.SSLError:
         return _certificate_message(url)
     except Exception as e:
         return f"OIDC login to {url} failed: {e}"
 
-    tokens = load_tokens(storage=_TOKEN_STORAGE)
+    tokens = load_tokens(storage=_STORAGE_BACKEND)
     if not tokens:
         return f"Login to {url} did not return any tokens. Please try again."
 
