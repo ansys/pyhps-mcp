@@ -30,8 +30,8 @@ run these commands:
 Client setup (Copilot and Gemini)
 ---------------------------------
 
-After authentication, you can let your MCP client launch PyHPS MCP over stdio.
-You can also run it as a local HTTP server; see
+After configuring your MCP client, start PyHPS MCP over stdio or as a local
+HTTP server. The server can start before HPS authentication; see
 :ref:`getting_started_http` for that workflow.
 
 The no-clone setup uses ``uvx``, which is included with the `uv
@@ -112,8 +112,38 @@ Example:
       }
     }
 
-Authenticate with HPS
----------------------
+Connect to HPS from chat
+------------------------
+
+Once the MCP server is connected to your client, ask the assistant to connect
+to your HPS deployment:
+
+.. code:: text
+
+  Connect me to https://hps.example.com/hps
+
+The ``connect_to_hps`` tool reuses a saved keyring token for that HPS URL. If
+there is no saved token, it opens the browser for OIDC sign-in and saves the
+refresh token in the keyring. You do not need to run a separate login command
+first.
+
+For a local or development deployment, use the normal prompt first. If the
+certificate cannot be verified, the assistant will explain the problem and ask
+you to confirm before retrying with certificate verification disabled:
+
+.. code:: text
+
+  Connect me to https://localhost:8443/hps
+
+Only confirm insecure TLS for a server you trust, such as a local development
+instance with a self-signed certificate.
+
+Manual OIDC login
+-----------------
+
+The CLI login command is available when you want to authenticate before
+starting the server, automate the setup, or use a client without the
+``connect_to_hps`` tool.
 
 OIDC browser login
 ^^^^^^^^^^^^^^^^^^
@@ -219,8 +249,8 @@ a few seconds.
 Use HPS with prompts
 --------------------
 
-After login, the server loads the saved token and lets the pyhps client refresh
-it as needed. You can work with HPS by describing the task in natural language
+After connection, the server loads the saved token and lets the pyhps client
+refresh it as needed. You can work with HPS by describing the task in natural language
 instead of writing authentication or HPS client code. For example, ask your
 MCP client:
 
