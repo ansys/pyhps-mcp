@@ -9,6 +9,8 @@ on:
         required: false
       PYANSYS_CI_BOT_USERNAME:
         required: false
+      PYANSYS_CI_BOT_PACKAGE_TOKEN:
+        required: false
       PYANSYS_PYPI_PRIVATE_PAT:
         required: false
 
