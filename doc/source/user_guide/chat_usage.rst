@@ -46,7 +46,7 @@ what runs behind the scenes, so you can recognize it in the client's tool log.
 
    * - What you ask
      - What the assistant calls
-  * - "Connect to https://hps.example.com/hps."
+   * - "Connect to https://hps.example.com/hps."
      - ``connect_to_hps``; browser login if needed
    * - "Is the HPS server reachable?"
      - ``get_hps_status``
