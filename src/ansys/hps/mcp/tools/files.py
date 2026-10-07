@@ -1,4 +1,4 @@
-# Copyright (C) 2026 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
 # SPDX-License-Identifier: Apache-2.0
 
 """Download HPS files using the authenticated data-transfer client."""
