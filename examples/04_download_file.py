@@ -1,3 +1,6 @@
+# Copyright (C) 2026 - 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: Apache-2.0
+
 """Download one file through a running PyHPS MCP server.
 
 Usage: python examples/04_download_file.py PROJECT_ID FILE_ID TARGET_DIRECTORY
