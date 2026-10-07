@@ -65,6 +65,7 @@ urls.Repository = "https://github.com/ansys-internal/pyhps-mcp"
 scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
 
 [tool.hatch]
+metadata.allow-direct-references = true
 build.targets.editable.packages = [ "src/ansys/hps/mcp" ]
 build.targets.editable.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"
 build.targets.wheel.packages = [ "src/ansys/hps/mcp" ]
