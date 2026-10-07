@@ -5,6 +5,8 @@
 """Tests for HPS monitor tools."""
 
 import json
+import ssl
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -25,11 +27,32 @@ def mock_ctx():
     return ctx
 
 
+@pytest.mark.parametrize(
+    ("verify", "expected"),
+    [
+        (True, {"cert_reqs": ssl.CERT_REQUIRED}),
+        (None, {"cert_reqs": ssl.CERT_REQUIRED}),
+        (False, {"cert_reqs": ssl.CERT_NONE}),
+        ("corporate-ca.pem", {"cert_reqs": ssl.CERT_REQUIRED, "ca_certs": "corporate-ca.pem"}),
+    ],
+)
+def test_get_monitor_inherits_client_tls_policy(mock_ctx, verify, expected):
+    """WebSocket options preserve the connected client's TLS policy."""
+    client = SimpleNamespace(verify=verify)
+    mock_ctx.fastmcp._lifespan_result.client = client
+
+    api = monitor_tools._get_monitor(mock_ctx)
+
+    assert api.client is client
+    assert api.ws_connection_options == {"sslopt": expected}
+
+
 def test_monitor_tools_report_disconnected_client():
     """Monitor tools use the standard disconnected-client response."""
     ctx = MagicMock()
     ctx.fastmcp._lifespan_result.client = None
 
+    assert monitor_tools._get_monitor(ctx) is None
     expected = "HPS client not connected. Check configuration and credentials."
     assert get_monitor_build_info(ctx) == expected
     assert list_monitor_topics(ctx) == expected

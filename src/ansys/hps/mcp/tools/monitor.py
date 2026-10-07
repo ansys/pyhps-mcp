@@ -5,6 +5,7 @@
 """HPS monitor tools for logs and task metrics."""
 
 import json
+import ssl
 from typing import Optional
 
 from ansys.hps.client.monitor import MonitorApi
@@ -17,7 +18,16 @@ from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
 def _get_monitor(ctx: Context) -> MonitorApi | None:
     """Return a monitor API for the authenticated client."""
     client = get_client(ctx)
-    return MonitorApi(client) if client is not None else None
+    if client is None:
+        return None
+
+    verify = client.verify
+    ssl_options = {"cert_reqs": ssl.CERT_REQUIRED}
+    if verify is False:
+        ssl_options["cert_reqs"] = ssl.CERT_NONE
+    elif isinstance(verify, str):
+        ssl_options["ca_certs"] = verify
+    return MonitorApi(client, ws_connection_options={"sslopt": ssl_options})
 
 
 def _json_messages(messages) -> str:

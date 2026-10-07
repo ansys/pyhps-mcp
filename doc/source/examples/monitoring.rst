@@ -14,6 +14,14 @@ To use this example, you need:
 - Valid HPS credentials configured
 - A task, task definition, or service with monitor messages available
 
+Monitor WebSocket connections inherit the active HPS client's TLS settings.
+If you explicitly approve insecure TLS when connecting to a trusted HPS
+deployment, monitoring also uses that setting for the active connection.
+Verified connections retain certificate verification, including any configured
+CA bundle. Monitoring does not automatically bypass certificate errors.
+The ``login --insecure`` command alone does not save this preference for later
+connections.
+
 Discover Monitor Capabilities
 -----------------------------
 
