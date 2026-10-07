@@ -68,6 +68,8 @@ class PyHPSMCP(PyAnsysBaseMCP):
             ):
                 if value := getattr(credentials, name):
                     parts.append(f"{name}={value!r}")
+            if credentials.token_metadata:
+                parts.append(f"token_metadata={credentials.token_metadata!r}")
             parts.append(f"client_id={credentials.client_id!r}")
             parts.append(f"token_storage={credentials.token_storage!r}")
             startup_lines.append(f"client = Client({', '.join(parts)})")
@@ -112,6 +114,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
                 password=credentials.password,
                 access_token=credentials.access_token,
                 refresh_token=credentials.refresh_token,
+                token_metadata=credentials.token_metadata,
                 api_key=credentials.api_key,
                 client_id=credentials.client_id,
                 client_secret=credentials.client_secret,
