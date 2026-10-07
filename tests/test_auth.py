@@ -11,13 +11,24 @@ from ansys.hps.mcp.auth import login, resolve_credentials
 
 def test_resolve_credentials_uses_pyhps_tokens_when_no_explicit_credentials():
     """Load the URL and refresh token from pyhps storage."""
-    tokens = {"hps_url": "https://hps.example/hps", "refresh_token": "refresh"}
+    tokens = {
+        "hps_url": "https://hps.example/hps",
+        "refresh_token": "refresh",
+        "expires_in": 3600,
+        "refresh_expires_in": 1800,
+        "saved_at": 1234.5,
+    }
 
     with patch("ansys.hps.mcp.auth.load_tokens", return_value=tokens) as load:
         credentials = resolve_credentials()
 
     assert credentials.url == tokens["hps_url"]
     assert credentials.refresh_token == tokens["refresh_token"]
+    assert credentials.token_metadata == {
+        "expires_in": 3600,
+        "refresh_expires_in": 1800,
+        "saved_at": 1234.5,
+    }
     load.assert_called_once_with(storage="keyring", service_name=None)
 
 
