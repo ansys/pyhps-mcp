@@ -128,8 +128,8 @@ refresh token in the keyring. You do not need to run a separate login command
 first.
 
 For a local or development deployment, use the normal prompt first. If the
-certificate cannot be verified, the assistant will explain the problem and ask
-you to confirm before retrying with certificate verification disabled:
+certificate cannot be verified, the assistant explains the problem and asks
+you to confirm before retrying with certificate verification turned off:
 
 .. code:: text
 
@@ -141,7 +141,7 @@ instance with a self-signed certificate.
 Manual OIDC login
 -----------------
 
-The CLI login command is available when you want to authenticate before
+The command-line tool provides a login command when you want to authenticate before
 starting the server, automate the setup, or use a client without the
 ``connect_to_hps`` tool.
 
@@ -159,7 +159,7 @@ deployment URL:
 
   python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage keyring
 
-For a local HPS deployment that uses a self-signed certificate, disable TLS
+For a local HPS deployment that uses a self-signed certificate, turn off TLS
 verification explicitly for the login command:
 
 .. code:: bash
@@ -181,7 +181,7 @@ if it has permission to run terminal commands. For example, ask Copilot:
   complete SSO in the browser. Do not ask me to provide or paste my password
   or tokens.
 
-The prompt is only an instruction to Copilot to launch the CLI command. It is
+The prompt is only an instruction to Copilot to launch the login command. It is
 not an MCP tool, and the user must still complete the browser sign-in.
 
 Alternative token storage
@@ -221,8 +221,9 @@ do not commit them to an MCP configuration file.
 HTTP server
 -----------
 
-To run PyHPS MCP as a local HTTP server, first complete OIDC login and then
-start the server. The saved keyring token supplies the HPS URL and credentials:
+To run PyHPS MCP as a local HTTP server with saved credentials, complete OIDC
+login first. Then start the server. The saved keyring token supplies the HPS
+URL and credentials:
 
 .. code:: bash
 

@@ -51,7 +51,7 @@ Ask for recent output from a task:
    Show me the 20 most recent messages from task <task-id>. Restrict the
    results to console_output.txt and summarize any errors or warnings.
 
-The assistant calls ``get_task_logs`` with the task ID, optional file name,
+The assistant calls ``get_task_logs`` with the task ID, optional filename,
 backlog, and message limit.
 
 Inspect Task Activity
