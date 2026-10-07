@@ -9,5 +9,6 @@ This section provides detailed examples of how to use the PyHPS MCP server.
    basic_connection
    tool_management
    task_templates
+   file_downloads
 
 For executable Python examples, see the `examples/ <../../../examples/README.html>`_ directory.
