@@ -1,0 +1,82 @@
+name: Bug report
+description: Report a reproducible problem in PyHPS MCP.
+title: "Bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve PyHPS MCP. Do not include passwords, tokens, private URLs, or other secrets in this issue.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen?
+      placeholder: Describe the problem and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest sequence of steps, commands, or prompts that
+        reproduces the problem.
+      placeholder: |
+        1. Configure the MCP server with ...
+        2. Ask the client to ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: mcp-client
+    attributes:
+      label: MCP client and configuration
+      description: Which MCP client are you using? Include sanitized configuration
+        if relevant.
+      placeholder: VS Code Copilot, Claude Desktop, Gemini, Cursor, or another MCP-compatible
+        client.
+    validations:
+      required: false
+  - type: input
+    id: pyhps-mcp-version
+    attributes:
+      label: PyHPS MCP version
+      placeholder: 0.1.0, main, or commit SHA
+    validations:
+      required: true
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      placeholder: 3.12.0
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Share relevant operating system, HPS deployment, and installation
+        details. Remove sensitive values.
+      placeholder: Windows 11, Linux, macOS, uvx, pip, editable install, HPS version,
+        etc.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and traceback
+      description: Paste relevant logs or tracebacks. Remove secrets and private hostnames
+        if needed.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I have searched existing issues and did not find a duplicate.
+          required: true
+        - label: I have removed credentials, tokens, and other secrets from this report.
+          required: true

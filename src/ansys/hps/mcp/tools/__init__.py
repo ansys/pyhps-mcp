@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,6 +23,7 @@
 """PyHPS MCP tools — importing this package registers all tools with the server."""
 
 from ansys.hps.mcp.tools import (
+    connect,
     context,
     discovery,
     evaluators,
@@ -33,6 +35,7 @@ from ansys.hps.mcp.tools import (
 )
 
 __all__ = [
+    "connect",
     "context",
     "discovery",
     "evaluators",

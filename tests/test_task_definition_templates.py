@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -40,12 +41,11 @@ from ansys.hps.mcp.tools.task_definition_templates import (
 )
 
 
-def _assert_elicitation_schema_is_non_nullable(model):
-    """Ensure generated elicitation fields use MCP-compatible primitive schemas."""
-    schema = model.model_json_schema()
-    for field_schema in schema["properties"].values():
-        assert "anyOf" not in field_schema
-        assert field_schema.get("type") in {"boolean", "integer", "number", "string"}
+def _assert_elicitation_schema_is_non_nullable(model: type) -> None:
+    """Assert a generated elicitation model avoids nullable/anyOf schema fields."""
+    schema_json = json.dumps(model.model_json_schema())
+    assert '"anyOf"' not in schema_json
+    assert '"null"' not in schema_json
 
 
 @pytest.fixture()
@@ -265,6 +265,7 @@ class TestBuildElicitModel:
         assert M is not None
         m = M()
         assert m.additional_args == ""
+        assert M.model_fields["additional_args"].annotation is str
         _assert_elicitation_schema_is_non_nullable(M)
 
     def test_marshmallow_missing_default_becomes_empty_str(self):
@@ -281,6 +282,7 @@ class TestBuildElicitModel:
         assert "mode" in M.model_fields
         assert "unset" in M.model_fields
         assert M().unset == ""
+        assert M.model_fields["unset"].annotation is str
         _assert_elicitation_schema_is_non_nullable(M)
 
     def test_empty_raw_returns_none(self):

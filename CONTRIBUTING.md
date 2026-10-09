@@ -8,7 +8,7 @@ with this guide before attempting to contribute to PyHPS MCP.
 ## Additional Resources
 
 Additional information specific to PyHPS MCP can be found in the
-[Contributing](https://hps-mcp.docs.pyansys.com/contribute.html) section of
+[Contributing](https://pyhps-mcp.docs.pyansys.com/contribute.html) section of
 the PyHPS MCP documentation.
 
 ## Development Setup
@@ -19,6 +19,14 @@ To set up your development environment:
 git clone https://github.com/ansys/pyhps-mcp.git
 cd pyhps-mcp
 pip install -e ".[dev]"
+```
+
+Or use `uv`:
+
+```bash
+git clone https://github.com/ansys/pyhps-mcp.git
+cd pyhps-mcp
+uv sync --extra dev
 ```
 
 ## Pre-commit Hooks
@@ -48,11 +56,10 @@ pytest --cov=ansys.hps.mcp
 Build documentation locally using:
 
 ```bash
-cd doc
-make html
+sphinx-build -d .tox/doc_doctree doc/source doc/_build/html --color -j auto -W
 ```
 
-The built documentation will be in `doc/build/html/`.
+The built documentation will be in `doc/_build/html/`.
 
 ## Code Style
 

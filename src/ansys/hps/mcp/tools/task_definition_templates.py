@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -40,11 +41,11 @@ from ansys.hps.client.jms import (
     TaskDefinitionTemplate,
 )
 from fastmcp.server import Context
-from marshmallow import missing as _MISSING
+from marshmallow import missing
 from pydantic import Field, create_model
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, fmt, fmt_list, get_client
+from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
 
 logger = get_logger(__name__)
 
@@ -61,14 +62,14 @@ def _fmt_param(v) -> dict:
 
 
 def _fmt_param_group(raw) -> Optional[dict]:
-    """Format a template's resource_requirements/execution_context/environment into a params dict."""
-    if not raw or raw is _MISSING:
+    """Format template parameter groups into a params dict."""
+    if not raw or raw is missing:
         return None
     if isinstance(raw, dict):
         items = raw.items()
     else:
         # Schema object (e.g. TemplateResourceRequirements) — iterate non-missing attrs
-        items = ((k, v) for k, v in vars(raw).items() if v is not _MISSING)
+        items = ((k, v) for k, v in vars(raw).items() if v is not missing)
     return {k: _fmt_param(v) for k, v in items}
 
 
@@ -84,12 +85,12 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
     or a schema object (TemplateResourceRequirements) — both are handled.
     """
     merged = {}
-    if template_raw and template_raw is not _MISSING:
+    if template_raw and template_raw is not missing:
         if isinstance(template_raw, dict):
             items = template_raw.items()
         else:
             # Schema object — iterate over non-missing attributes
-            items = ((k, v) for k, v in vars(template_raw).items() if v is not _MISSING)
+            items = ((k, v) for k, v in vars(template_raw).items() if v is not missing)
         for k, v in items:
             if hasattr(v, "default"):
                 default_val = v.default
@@ -101,7 +102,7 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
                 default_val = v
             # Skip marshmallow.missing sentinel — the param has no usable default.
             # None is preserved: it is a valid explicit default.
-            if default_val is _MISSING:
+            if default_val is missing:
                 continue
             merged[k] = default_val
     if overrides:
@@ -113,14 +114,14 @@ def _get_param_attr(v, attr: str) -> Any:
     """Get a named attribute from a param object or dict, returning None for missing sentinels."""
     if hasattr(v, attr):
         val = getattr(v, attr)
-        return None if val is _MISSING else val
+        return None if val is missing else val
     if isinstance(v, dict):
         return v.get(attr)
     return None
 
 
 def _build_elicit_model(template_raw) -> Optional[type]:
-    """Build a dynamic Pydantic model for ``ctx.elicit()`` from template execution_context/environment params.
+    """Build a dynamic Pydantic model for ``ctx.elicit()``.
 
     MCP elicitation only supports flat primitive types (str, int, float, bool) — no
     Optional/anyOf or complex types.  The rules applied here are:
@@ -135,7 +136,7 @@ def _build_elicit_model(template_raw) -> Optional[type]:
 
     Returns ``None`` when there are no params to collect.
     """
-    if not template_raw or template_raw is _MISSING:
+    if not template_raw or template_raw is missing:
         return None
 
     fields: dict[str, Any] = {}
@@ -144,9 +145,9 @@ def _build_elicit_model(template_raw) -> Optional[type]:
         description = _get_param_attr(v, "description") or ""
         value_list = _get_param_attr(v, "value_list")
 
-        # Extract default; _MISSING and None both produce a blank str field.
+        # Extract default; missing and None both produce a blank str field.
         if hasattr(v, "default"):
-            default_val = None if v.default is _MISSING else v.default
+            default_val = None if v.default is missing else v.default
         elif isinstance(v, dict):
             default_val = v.get("default")
         else:
@@ -213,10 +214,10 @@ def _fmt_task_definition_template(t) -> dict:
     d = {"id": t.id, "name": t.name, "version": t.version}
     if sw:
         d["software_requirements"] = sw
-    if t.description and t.description is not _MISSING:
+    if t.description and t.description is not missing:
         d["description"] = t.description
     d["use_execution_script"] = bool(
-        t.use_execution_script and t.use_execution_script is not _MISSING
+        t.use_execution_script and t.use_execution_script is not missing
     )
 
     input_files = [
@@ -427,7 +428,7 @@ class _TemplateApplicator:
         if self._project_name:
             return True
         default_name = self._template.name if self._template else "My Project"
-        ProjectNameModel = create_model(
+        project_name_model = create_model(
             "ProjectName",
             project_name=(
                 str,
@@ -436,7 +437,7 @@ class _TemplateApplicator:
         )
         try:
             result = await ctx.elicit(
-                "What should the project be named?", response_type=ProjectNameModel
+                "What should the project be named?", response_type=project_name_model
             )
             if result.action == "cancel":
                 return False
@@ -451,13 +452,13 @@ class _TemplateApplicator:
         return True
 
     async def _elicit_num_cores(self, ctx: Context) -> bool:
-        """Elicit number of CPU cores if not already specified; returns False if the user cancels."""
+        """Elicit number of CPU cores if not already specified."""
         if self._num_cores is not None:
             return True
         # Use the template's default num_cores (from resource_requirements) so the
         # pre-filled value in the elicitation dialog is meaningful, not a hardcoded 1.
         template_default = self._resource_requirements.get("num_cores", 1)
-        NumCoresModel = create_model(
+        num_cores_model = create_model(
             "NumCores",
             num_cores=(
                 int,
@@ -469,7 +470,7 @@ class _TemplateApplicator:
         try:
             result = await ctx.elicit(
                 "How many CPU cores should be allocated per job?",
-                response_type=NumCoresModel,
+                response_type=num_cores_model,
             )
             if result.action == "cancel":
                 return False
@@ -477,7 +478,8 @@ class _TemplateApplicator:
                 self._num_cores = result.data.num_cores
         except Exception as e:
             logger.debug(
-                "Elicitation not supported by this client (%s); using template default num_cores=%s.",
+                "Elicitation not supported by this client (%s); using template default "
+                "num_cores=%s.",
                 e,
                 template_default,
             )
@@ -486,7 +488,7 @@ class _TemplateApplicator:
         return True
 
     async def _elicit_input_files(self, ctx: Context) -> bool:
-        """Elicit local paths for required input files not already provided; returns False if the user cancels."""
+        """Elicit local paths for required input files not already provided."""
         template_files = {f.name: f for f in (self._template.input_files or [])}
         template_eval_paths = {
             PurePath(getattr(f, "evaluation_path", None) or f.name).name: f.name
@@ -494,7 +496,7 @@ class _TemplateApplicator:
         }
 
         # Pre-populate from files provided by the caller.
-        # Accept exact template name matches, or fall back to matching by local filename / eval_path stem.
+        # Accept exact template names, or fall back to local filename/eval_path stem.
         for key, path in self._provided_input_files.items():
             if not path or not str(path).strip():
                 continue
@@ -562,7 +564,7 @@ class _TemplateApplicator:
     def _copy_execution_script(self, project_api):
         use_exec_script = bool(
             self._template.use_execution_script
-            and self._template.use_execution_script is not _MISSING
+            and self._template.use_execution_script is not missing
         )
         if not use_exec_script:
             return None
@@ -646,7 +648,7 @@ class _TemplateApplicator:
         if exec_script_file:
             td_kwargs["use_execution_script"] = True
             td_kwargs["execution_script_id"] = exec_script_file.id
-        elif self._template.execution_command and self._template.execution_command is not _MISSING:
+        elif self._template.execution_command and self._template.execution_command is not missing:
             td_kwargs["execution_command"] = self._template.execution_command
         if self._environment:
             td_kwargs["environment"] = self._environment

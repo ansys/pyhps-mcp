@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -28,7 +29,6 @@ that ``enable_tools`` actually makes tools visible to the client.
 import json
 
 from fastmcp import Client
-from fastmcp.server.transforms.visibility import Visibility
 import pytest
 
 from ansys.hps.mcp import app
@@ -80,8 +80,8 @@ class TestEnableToolsIntegration:
             for name in _NON_CORE_TOOLS:
                 assert name not in tool_names, f"Non-core tool '{name}' should be hidden by default"
 
-    async def test_enable_tools_by_tag_makes_tools_visible(self):
-        """Calling enable_tools with a tag should make those tools visible."""
+    async def test_enable_tools_by_tag_returns_enabled_tools(self):
+        """Calling enable_tools with a tag should return matching tools."""
         async with Client(app) as client:
             # Before: templates should not be visible
             tools_before = await client.list_tools()

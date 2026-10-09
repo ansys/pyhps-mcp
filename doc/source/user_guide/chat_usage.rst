@@ -4,30 +4,13 @@ Using the server from chat
 This page shows what working with PyHPS MCP actually looks like once it is
 connected to an assistant such as GitHub Copilot or Gemini.
 
+For installation, authentication, client configuration, and server startup,
+see :ref:`ref_getting_started` first.
+
 The examples in :doc:`../examples/index` drive the server directly from Python,
 which is useful for testing and for embedding the server in your own code.
 In normal use you never call a tool yourself: you describe what you want in
 plain language, and the assistant selects and calls the tools for you.
-
-Before you start
-----------------
-
-Configure your MCP client to launch the server, as described in
-:doc:`copilot_gemini`. The server needs the address and credentials of your
-HPS instance, so pass them on the command line:
-
-.. code-block:: bash
-
-    pyhps-mcp --url <url> --username <username> --password <password>
-
-To have a client configuration block generated for you, run:
-
-.. code-block:: bash
-
-    pyhps-mcp config --client vscode --mode production
-
-``--client`` also accepts ``lmstudio`` and ``opencode``. Use ``--mode dev`` to
-run the server from a local checkout instead of an installed release.
 
 How the assistant finds tools
 -----------------------------
@@ -63,6 +46,8 @@ what runs behind the scenes, so you can recognize it in the client's tool log.
 
    * - What you ask
      - What the assistant calls
+   * - "Connect me to https://hps.example.com/hps."
+     - ``connect_to_hps``; browser login if needed
    * - "Is the HPS server reachable?"
      - ``get_hps_status``
    * - "What can you do with HPS?"

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+
 #
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -86,7 +87,8 @@ async def main():
         except Exception as e:
             print(f"✗ Error retrieving templates: {e}")
             print(
-                "  This may indicate HPS server is not available or get_templates tool is not available."
+                "  This may indicate HPS server is not available or the "
+                "get_templates tool is not available."
             )
 
 
