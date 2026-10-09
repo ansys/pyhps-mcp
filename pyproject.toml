@@ -35,6 +35,7 @@ classifiers = [
 dependencies = [
   "ansys-common-mcp",
   "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
+  "anyio>=4.0",
   "fastmcp>=3.0.0,<4.0",
   "keyring>=25.0",
 ]

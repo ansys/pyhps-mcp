@@ -82,6 +82,14 @@ Object tools
 ``delete_objects(ctx, project_id: str, object_type: str, ids: str | list[str]) -> str``
     Delete one or more project-scoped HPS objects by ID.
 
+File tools
+^^^^^^^^^^
+
+``download_hps_file(ctx, project_id: str, file_id: str, target_directory: str, filename: str | None = None, overwrite: bool = False) -> dict``
+    Download one complete stored HPS file to the MCP server machine. Supports
+    optional byte-progress notifications and protects existing files by default.
+    See :doc:`../examples/file_downloads` for file discovery and usage.
+
 Task definition template tools
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -132,7 +140,7 @@ Tool groups
 -----------
 
 The available tags are ``core``, ``projects``, ``templates``, ``evaluators``,
-``objects``, ``execute``, ``docs``, ``status``, and ``monitor``.
+``objects``, ``files``, ``execute``, ``docs``, ``status``, and ``monitor``.
 
 Usage patterns
 --------------
