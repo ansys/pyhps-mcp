@@ -210,7 +210,7 @@ start the server. The saved keyring token supplies the HPS URL and credentials:
 
 .. code:: bash
 
-  python -m ansys.hps.mcp run --transport http --host 127.0.0.1 --port 8080 --token-storage keyring
+  python -m ansys.hps.mcp run --transport http --http-host 127.0.0.1 --http-port 8080 --token-storage keyring
 
 Configure the client to connect to:
 
