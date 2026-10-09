@@ -68,8 +68,21 @@ Installation
 ------------
 
 Run without cloning the repository by installing `uv
-<https://docs.astral.sh/uv/getting-started/installation/>`_ first. ``uvx``
-creates an isolated environment and runs PyHPS MCP directly from GitHub:
+<https://docs.astral.sh/uv/getting-started/installation/>`_ first. On Windows,
+you can use:
+
+.. code:: powershell
+
+   winget install --id=astral-sh.uv -e
+
+Or install it with PowerShell:
+
+.. code:: powershell
+
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+Restart the terminal and verify that ``uvx --version`` works. ``uvx`` creates
+an isolated environment and runs PyHPS MCP directly from GitHub:
 
 .. code:: bash
 
