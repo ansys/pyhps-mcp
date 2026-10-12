@@ -19,7 +19,7 @@ for OIDC login when no saved token exists. Passwords and tokens do not belong
 in the client configuration.
 
 If TLS verification fails, the assistant explains that the certificate is not
-trusted and asks for confirmation before retrying with verification disabled.
+trusted and asks for confirmation before retrying with verification turned off.
 
 For automation or non-OIDC deployments, explicit credential options such as
 ``--username`` and ``--password`` are also supported.
@@ -27,7 +27,7 @@ For automation or non-OIDC deployments, explicit credential options such as
 Stdio transport
 ---------------
 
-With stdio, Copilot or Gemini launches and owns the MCP server process. Use
+The MCP client launches and owns the server process when using stdio. Use
 this mode when the client is allowed to start a local MCP process.
 
 The command launched by either client is:
@@ -96,7 +96,7 @@ Configure the client with the MCP endpoint:
 Keep the server process running while using the client. The HTTP transport
 uses the ``/mcp`` endpoint.
 
-Manual CLI login remains available for automation and clients that do not
+Manual command-line login remains available for automation and clients that do not
 expose the ``connect_to_hps`` tool:
 
 .. code-block:: text

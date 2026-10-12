@@ -31,6 +31,16 @@ python examples/03_get_task_templates.py
 
 **Note:** Requires HPS server with task definition templates configured.
 
+### 04_download_file.py
+
+Downloads one stored HPS file through an already-running, authenticated MCP server and prints byte-progress updates.
+
+```text
+python examples/04_download_file.py <project-id> <file-id> D:/HPS/downloads
+```
+
+Use `--endpoint` to select another MCP URL, `--filename` to rename the downloaded file, and `--overwrite` only when replacement is intended. The destination is on the MCP server machine, not necessarily the client machine. Discover task result-file IDs with `get_objects` before downloading them.
+
 ## Setup
 
 ### Installation

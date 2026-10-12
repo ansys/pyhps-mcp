@@ -20,7 +20,7 @@ initial tool list short so the model is not overwhelmed. The remaining tools
 are grouped under these tags:
 
 ``projects``, ``templates``, ``evaluators``, ``objects``, ``execute``,
-``docs``, ``status``
+``docs``, ``status``, ``files``
 
 The assistant works through this in two steps:
 
@@ -46,7 +46,7 @@ what runs behind the scenes, so you can recognize it in the client's tool log.
 
    * - What you ask
      - What the assistant calls
-   * - "Connect me to https://hps.example.com/hps."
+   * - "Connect to https://hps.example.com/hps."
      - ``connect_to_hps``; browser login if needed
    * - "Is the HPS server reachable?"
      - ``get_hps_status``
@@ -60,6 +60,8 @@ what runs behind the scenes, so you can recognize it in the client's tool log.
      - ``get_evaluators``, ``analyze_resources``
    * - "What task definition templates are available?"
      - ``get_task_definition_templates``
+   * - "Download file <file-id> from project <project-id> into D:/HPS/downloads."
+     - ``enable_tools``, then ``download_hps_file``
    * - "Delete the project named test-run."
      - ``get_projects``, then ``delete_projects``
 
@@ -70,6 +72,10 @@ maps onto the ``eval_status`` and ``fields`` arguments of ``get_projects``.
 
 When there is no dedicated tool
 -------------------------------
+
+For complete log or result files, use ``download_hps_file`` rather than
+``get_task_logs``, which returns monitor messages. See
+:doc:`../examples/file_downloads` for destination and progress details.
 
 Some operations, such as creating job definitions, uploading files, or
 submitting jobs, have no dedicated tool. For these the assistant falls back to
