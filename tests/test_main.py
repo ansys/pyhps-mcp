@@ -22,8 +22,8 @@ def _args(**overrides):
         "password": "test-password",
         "mode": "production",
         "transport": "stdio",
-        "host": "127.0.0.1",
-        "port": 8000,
+        "http_host": "127.0.0.1",
+        "http_port": 8080,
         "client": "vscode",
     }
     args.update(overrides)
@@ -33,7 +33,7 @@ def _args(**overrides):
 def test_builds_production_and_http_server_configurations():
     """Client configurations contain the expected commands and endpoints."""
     stdio = __main__._build_stdio_server(_args())
-    http = __main__._build_http_server(_args(transport="sse", host="0.0.0.0", port=9000))
+    http = __main__._build_http_server(_args(transport="http", http_host="0.0.0.0", http_port=9000))
 
     assert stdio["command"] == "uvx"
     assert stdio["args"] == [
@@ -41,7 +41,7 @@ def test_builds_production_and_http_server_configurations():
         "git+https://github.com/ansys-internal/pyhps-mcp",
         "pyhps-mcp",
     ]
-    assert http == {"url": "http://0.0.0.0:9000/sse"}
+    assert http == {"url": "http://0.0.0.0:9000/mcp"}
 
 
 def test_dumps_opencode_http_config(capsys):
@@ -49,8 +49,25 @@ def test_dumps_opencode_http_config(capsys):
     __main__._dump_config(_args(client="opencode", transport="http"))
 
     assert json.loads(capsys.readouterr().out) == {
-        "mcp": {"pyhps": {"type": "remote", "url": "http://127.0.0.1:8000/mcp"}}
+        "mcp": {"pyhps": {"type": "remote", "url": "http://127.0.0.1:8080/mcp"}}
     }
+
+
+def test_main_forwards_help_to_shared_cli():
+    """The shared CLI owns help for server startup options."""
+    mock_app = MagicMock()
+    original_app = __main__.app
+    original_argv = sys.argv
+    __main__.app = mock_app
+    sys.argv = ["pyhps-mcp", "--help"]
+    try:
+        result = __main__.main()
+    finally:
+        __main__.app = original_app
+        sys.argv = original_argv
+
+    assert result == 0
+    mock_app.run_cli.assert_called_once_with(["--help"])
 
 
 def test_builds_development_and_opencode_stdio_config(capsys):
@@ -81,9 +98,9 @@ def test_main_starts_http_server_with_command_line_options():
         "run",
         "--transport",
         "http",
-        "--host",
+        "--http-host",
         "0.0.0.0",
-        "--port",
+        "--http-port",
         "9000",
         "--url",
         "https://hps.example",
@@ -100,10 +117,22 @@ def test_main_starts_http_server_with_command_line_options():
         sys.argv = original_argv
 
     assert result == 0
-    assert mock_app.credentials.url == "https://hps.example"
-    assert mock_app.credentials.username == "test-user"
-    assert mock_app.credentials.password == "test-password"
-    mock_app.run.assert_called_once_with(transport="http", host="0.0.0.0", port=9000)
+    mock_app.run_cli.assert_called_once_with(
+        [
+            "--transport",
+            "http",
+            "--http-host",
+            "0.0.0.0",
+            "--http-port",
+            "9000",
+            "--url",
+            "https://hps.example",
+            "--username",
+            "test-user",
+            "--password",
+            "test-password",
+        ]
+    )
 
 
 def test_main_defaults_to_stdio_transport():
@@ -123,28 +152,7 @@ def test_main_defaults_to_stdio_transport():
         sys.argv = original_argv
 
     assert result == 0
-    assert mock_app.credentials.url == "https://hps.example"
-    mock_app.run.assert_called_once_with(transport="stdio")
-
-
-def test_main_delegates_reload_to_supervisor():
-    """Reload mode invokes the supervisor instead of starting FastMCP directly."""
-    mock_reload = MagicMock()
-    original_reload = __main__._run_with_reload
-    original_setup_logging = __main__.setup_logging
-    original_argv = sys.argv
-    __main__._run_with_reload = mock_reload
-    __main__.setup_logging = MagicMock()
-    sys.argv = ["pyhps-mcp", "run", "--reload", "--reload-debounce", "50"]
-    try:
-        result = __main__.main()
-    finally:
-        __main__._run_with_reload = original_reload
-        __main__.setup_logging = original_setup_logging
-        sys.argv = original_argv
-
-    assert result == 0
-    mock_reload.assert_called_once_with(50)
+    mock_app.run_cli.assert_called_once_with(["--url", "https://hps.example"])
 
 
 def test_main_outputs_config_without_starting_server():
