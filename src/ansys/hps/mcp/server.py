@@ -26,7 +26,7 @@ from ansys.common.mcp import PersistentPythonSession, PyAnsysBaseMCP
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import Client
 
-from ansys.hps.mcp.auth import HPSCredentials
+from ansys.hps.mcp.auth import HPSCredentials, resolve_credentials
 from ansys.hps.mcp.context import PyHPSContext
 
 logger = get_logger(__name__)
@@ -39,10 +39,41 @@ class PyHPSMCP(PyAnsysBaseMCP):
     Ansys HPC Platform Services via the PyHPS client.
     """
 
-    transport_type: str = "stdio"
-    http_host: str = "127.0.0.1"
-    http_port: int = 8080
     credentials: HPSCredentials = HPSCredentials()
+
+    def _add_cli_arguments(self, parser):
+        """Add PyHPS-specific options to the shared server CLI."""
+        parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+        parser.add_argument("--url", help="HPS server URL")
+        parser.add_argument("--username", help="HPS username (legacy password flow)")
+        parser.add_argument("--password", help="HPS password (legacy password flow)")
+        parser.add_argument("--access-token", help="HPS OIDC access token")
+        parser.add_argument("--refresh-token", help="HPS OIDC refresh token")
+        parser.add_argument("--api-key", help="HPS API key")
+        parser.add_argument("--client-id", default="rep-cli", help="OIDC client ID")
+        parser.add_argument("--client-secret", help="OIDC client secret")
+        parser.add_argument(
+            "--token-storage",
+            choices=["keyring", "disk", "memory"],
+            default="keyring",
+            help="pyhps refresh-token storage backend",
+        )
+        parser.add_argument("--keyring-service", help="pyhps keyring service name")
+
+    def _configure_from_cli(self, args):
+        """Resolve HPS credentials before the shared CLI starts the server."""
+        self.credentials = resolve_credentials(
+            url=args.url,
+            username=args.username,
+            password=args.password,
+            access_token=args.access_token,
+            refresh_token=args.refresh_token,
+            api_key=args.api_key,
+            client_id=args.client_id,
+            client_secret=args.client_secret,
+            token_storage=args.token_storage,
+            keyring_service=args.keyring_service,
+        )
 
     def create_context(self) -> PyHPSContext:
         """Create product-specific context.

@@ -85,7 +85,7 @@ Start it before connecting to HPS:
 
 .. code-block:: text
 
-  python -m ansys.hps.mcp run --transport http --host 127.0.0.1 --port 8080 --token-storage keyring
+  python -m ansys.hps.mcp run --transport http --http-host 127.0.0.1 --http-port 8080 --token-storage keyring
 
 Configure the client with the MCP endpoint:
 
@@ -93,8 +93,8 @@ Configure the client with the MCP endpoint:
 
   http://127.0.0.1:8080/mcp
 
-Keep the server process running while using the client. The ``http`` transport
-uses ``/mcp``; the ``sse`` transport uses ``/sse``.
+Keep the server process running while using the client. The HTTP transport
+uses the ``/mcp`` endpoint.
 
 Manual command-line login remains available for automation and clients that do not
 expose the ``connect_to_hps`` tool:
