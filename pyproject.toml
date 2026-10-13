@@ -33,37 +33,39 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "ansys-common-mcp",
+  "ansys-common-mcp==0.3.6",
   "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
-  "anyio>=4.0",
-  "fastmcp>=3.0.0,<4.0",
-  "keyring>=25.0",
-]
-optional-dependencies.dev = [
-  "pre-commit>=4.0",
-  "pyhps-mcp[doc,tests]",
-  "ruff>=0.11.0",
-]
-optional-dependencies.doc = [
-  "ansys-sphinx-theme>=0.14",
-  "pypdf>=4.0",
-  "sphinx>=7.0",
-  "sphinx-click>=5.0",
-  "sphinx-copybutton>=0.5",
-  "sphinx-design>=0.5",
-  "sphinx-jinja>=0.2",
-]
-optional-dependencies.tests = [
-  "pytest>=7.0",
-  "pytest-asyncio>=0.21",
-  "pytest-cov>=4.0",
-  "pytest-mock>=3.10",
+  "anyio==4.15.1",
+  "fastmcp==4.1.0",
+  "keyring==25.7.0",
 ]
 urls.Documentation = "https://pyhps-mcp.docs.pyansys.com/"
 urls.Homepage = "https://github.com/ansys-internal/pyhps-mcp"
 urls.Issues = "https://github.com/ansys-internal/pyhps-mcp/issues"
 urls.Repository = "https://github.com/ansys-internal/pyhps-mcp"
 scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
+
+[dependency-groups]
+doc = [
+  "ansys-sphinx-theme[autoapi,changelog]==1.11.0",
+  "pypdf==6.20.1",
+  "Sphinx==9.1.0",
+  "sphinx-click==6.2.0",
+  "sphinx-copybutton==0.5.2",
+  "sphinx-design==0.7.0",
+  "sphinx-jinja==2.0.2",
+]
+tests = [
+  "pytest==9.1.1",
+  "pytest-asyncio==1.4.0",
+  "pytest-cov==7.1.0",
+  "pytest-mock==3.16.0",
+]
+dev = [
+  "pre-commit>=4.0",
+  "ruff>=0.11.0",
+  { include-group = "doc" },
+]
 
 [tool.hatch]
 metadata.allow-direct-references = true
