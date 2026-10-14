@@ -9,7 +9,7 @@ repos:
           - "max_line_length=80,retain_line_breaks=true,retain_line_breaks_single=true"
 
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: v2.19.0
+    rev: v2.29.4
     hooks:
       - id: pyproject-fmt
         args: [--keep-full-version]
@@ -21,7 +21,7 @@ repos:
         additional_dependencies: [black==23.12.1]
 
   - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.2
+    rev: v2.4.3
     hooks:
       - id: codespell
         args: [--ignore-words, doc/styles/config/vocabularies/ANSYS/accept.txt]
@@ -35,7 +35,7 @@ repos:
       - id: trailing-whitespace
 
   - repo: https://github.com/ansys/pre-commit-hooks
-    rev: v0.5.2
+    rev: v0.8.0
     hooks:
       - id: add-license-headers
         files: (src|examples|tests|docker)/.*\.(py)|\.(proto)
@@ -44,12 +44,19 @@ repos:
           - --custom_license=Apache-2.0
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.37.0
+    rev: 0.38.0
     hooks:
       - id: check-github-workflows
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.6
+    rev: v0.16.9
     hooks:
       - id: ruff-check
       - id: ruff-format
+
+  - repo: https://github.com/crate-ci/typos
+    rev: v5.0.7
+    hooks:
+      - id: typos
+        args: ["--config", "doc/styles/typos.toml"]
+        exclude: "doc/styles/config/vocabularies"
