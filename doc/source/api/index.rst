@@ -1,12 +1,11 @@
-:orphan:
-
-API Reference
+API reference
 =============
 
-This directory is reserved for auto-generated API reference documentation.
+This section describes pyhps-mcp endpoints, their capabilities, and how
+to interact with them programmatically.
 
-The API reference is automatically generated from docstrings in the source code
-using Sphinx and is built into this directory during documentation generation.
+.. toctree::
+   :titlesonly:
+   :maxdepth: 3
 
-See the `Sphinx Configuration <../conf.py>`_ for details on how API documentation
-is generated.
+   <span class="nf nf-md-package"></span> ansys.hps.mcp</api/ansys/hps/mcp/index>

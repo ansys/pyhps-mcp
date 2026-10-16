@@ -63,6 +63,9 @@ html_theme_options = {
         "minMatchCharLength": 2,
         "ignoreLocation": True,
     },
+    "ansys_sphinx_theme_autoapi": {
+        "project": project,
+    },
 }
 
 linkcheck_ignore = []
@@ -74,6 +77,7 @@ if switcher_version != "dev":
 
 # Sphinx extensions
 extensions = [
+    "ansys_sphinx_theme.extension.autoapi",
     "sphinx.ext.intersphinx",
     "sphinx_copybutton",
     "sphinx_design",
@@ -107,6 +111,25 @@ source_suffix = {
 
 typehints_defaults = "comma"
 latex_additional_files = [watermark, ansys_logo_white, ansys_logo_white_cropped]
-suppress_warnings = ["ref.python"]
+suppress_warnings = [
+    "ref.python",
+    "toc.not_included",  # Caused by the autoapi extension
+    "toc.not_readable",  # Caused by incorrect autoapi-generated toctree references
+    "autoapi.python_import_resolution",  # Needed due to autoapi limitations
+]
 
 exclude_patterns = ["changelog/*.md"]
+
+def prepare_jinja_env(jinja_env) -> None:
+    """Customize the jinja env.
+
+    Notes
+    -----
+    See https://jinja.palletsprojects.com/en/3.0.x/api/#jinja2.Environment
+
+    """
+    jinja_env.globals["project_name"] = project
+
+
+autoapi_prepare_jinja_env = prepare_jinja_env
+

@@ -209,3 +209,6 @@ doc/_build/
 *sg_executions_times*
 deployment/
 deployments/
+
+# Auto-generated files
+doc/source/api/*
