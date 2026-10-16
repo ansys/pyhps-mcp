@@ -26,7 +26,7 @@ Or use `uv`:
 ```bash
 git clone https://github.com/ansys/pyhps-mcp.git
 cd pyhps-mcp
-uv sync --extra dev
+uv sync --group dev
 ```
 
 ## Pre-commit Hooks
