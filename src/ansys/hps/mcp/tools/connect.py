@@ -153,7 +153,9 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
                 f"Check {API_KEY_ENV_VAR} and the HPS URL. The key was not logged."
             )
         ctx.fastmcp._lifespan_result.client = client
-        return f"Connected to {client.url} using API-key authentication from the server environment."
+        return (
+            f"Connected to {client.url} using API-key authentication from the server environment."
+        )
     except requests.exceptions.SSLError:
         return _certificate_message(url)
     except Exception as e:

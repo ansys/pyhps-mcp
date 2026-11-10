@@ -28,7 +28,12 @@ from ansys.common.mcp import PersistentPythonSession, PyAnsysBaseMCP
 from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import Client
 
-from ansys.hps.mcp.auth import API_KEY_ENV_VAR, HPSCredentials, create_hps_client, resolve_credentials
+from ansys.hps.mcp.auth import (
+    API_KEY_ENV_VAR,
+    HPSCredentials,
+    create_hps_client,
+    resolve_credentials,
+)
 from ansys.hps.mcp.context import PyHPSContext
 
 logger = get_logger(__name__)
