@@ -71,7 +71,7 @@ Code prompts for the key without storing it in the file:
 
 For an HTTP MCP server, set ``PYHPS_MCP_API_KEY`` in the environment that
 launches the server. Do not put the key in chat, an MCP tool argument, a
-committed config file, or a command-line argument.
+committed configuration file, or a command-line argument.
 
 Manual OIDC login
 -----------------

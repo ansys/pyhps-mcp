@@ -142,7 +142,7 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
             verify_ssl=verify,
         )
     except requests.exceptions.JSONDecodeError:
-        credentials = resolve_credentials(url=url, token_storage="memory")
+        credentials = resolve_credentials(url=url)
         if not credentials.api_key:
             return _oidc_unavailable_message(url)
 
