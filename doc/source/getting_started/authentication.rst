@@ -69,9 +69,27 @@ Code prompts for the key without storing it in the file:
       }
     }
 
-For an HTTP MCP server, set ``PYHPS_MCP_API_KEY`` in the environment that
-launches the server. Do not put the key in chat, an MCP tool argument, a
-committed configuration file, or a command-line argument.
+For a VS Code HTTP MCP server, configure the key as a request header using the
+password input above:
+
+.. code-block:: json
+
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:8080/mcp",
+      "headers": {
+        "X-HPS-API-Key": "${input:hps-api-key}"
+      }
+    }
+
+VS Code prompts for the key and sends it in the HTTP request header when
+``connect_to_hps`` is called. The server does not persist the key; it remains in
+the connected client's memory until the server stops. This is intended for a
+local, single-user MCP server; the connected HPS client is shared by the server
+process, so do not expose this server to other users. For other HTTP MCP clients,
+set ``PYHPS_MCP_API_KEY`` in the environment that launches the server.
+Do not put the key in chat, an MCP tool argument, a committed configuration
+file, or a command-line argument.
 
 Manual OIDC login
 -----------------

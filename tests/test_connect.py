@@ -48,6 +48,33 @@ def test_connect_to_hps_retries_with_environment_api_key(monkeypatch):
     assert api_key not in result
 
 
+def test_connect_to_hps_uses_http_header_api_key(monkeypatch):
+    """Use a request header for HTTP API-key auth without putting it in tool input."""
+    url = "http://hps.example/hps"
+    api_key = "test-api-key"
+    client = SimpleNamespace(url=url)
+    create_client = MagicMock(return_value=client)
+    login = MagicMock()
+    context = SimpleNamespace(
+        fastmcp=SimpleNamespace(_lifespan_result=SimpleNamespace(client=None))
+    )
+    monkeypatch.setattr(
+        "ansys.hps.mcp.tools.connect.get_http_request",
+        lambda: SimpleNamespace(headers={"x-hps-api-key": api_key}),
+    )
+    monkeypatch.setattr("ansys.hps.mcp.tools.connect.login", login)
+    monkeypatch.setattr("ansys.hps.mcp.tools.connect.create_hps_client", create_client)
+
+    result = connect_to_hps(context, url)
+
+    credentials = create_client.call_args.args[0]
+    assert credentials == HPSCredentials(url=url, api_key=api_key, token_storage="memory")
+    assert context.fastmcp._lifespan_result.client is client
+    assert "HTTP request header" in result
+    assert api_key not in result
+    login.assert_not_called()
+
+
 def test_connect_to_hps_suggests_environment_api_key_when_oidc_discovery_fails(monkeypatch):
     """Explain how to configure API-key auth without requesting a secret in chat."""
     url = "http://hps.example/hps"
