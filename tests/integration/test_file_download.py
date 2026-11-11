@@ -12,7 +12,7 @@ from ansys.hps.client import Client
 from ansys.hps.client.jms import File, JmsApi, Project, ProjectApi
 import pytest
 
-from ansys.hps.mcp.tools.files import download_hps_file
+from ansys.hps.mcp.tools.files import download_hps_file, download_hps_files
 
 pytestmark = [
     pytest.mark.integration,
@@ -45,5 +45,50 @@ async def test_file_download_round_trip(tmp_path):
         result = await download_hps_file(ctx, project.id, resource.id, str(tmp_path / "downloads"))
         assert result["success"] is True, result
         assert Path(result["path"]).read_bytes() == source.read_bytes()
+    finally:
+        jms.delete_project(project)
+
+
+async def test_multiple_file_download_round_trip(tmp_path):
+    client = Client(
+        url=os.environ["HPS_TEST_URL"],
+        username=os.environ["HPS_TEST_USERNAME"],
+        password=os.environ["HPS_TEST_PASSWORD"],
+    )
+    jms = JmsApi(client)
+    project = jms.create_project(Project(name=f"mcp-download-test-{uuid4()}", active=False))
+
+    async def ignore_progress(progress, total=None):
+        pass
+
+    ctx = SimpleNamespace(
+        fastmcp=SimpleNamespace(_lifespan_result=SimpleNamespace(client=client)),
+        report_progress=ignore_progress,
+    )
+    try:
+        sources = [tmp_path / "first.txt", tmp_path / "second.txt"]
+        contents = [b"first batch file\n", b"second batch file\n"]
+        for source, content in zip(sources, contents, strict=True):
+            source.write_bytes(content)
+        resources = ProjectApi(client, project.id).create_files(
+            [
+                File(
+                    name=f"input-{index}",
+                    evaluation_path=f"nested/input-{index}.txt",
+                    src=str(source),
+                    type="text/plain",
+                )
+                for index, source in enumerate(sources)
+            ]
+        )
+
+        destination = tmp_path / "downloads"
+        result = await download_hps_files(
+            ctx, project.id, [resource.id for resource in resources], str(destination)
+        )
+
+        assert result["success"] is True, result
+        for resource, content in zip(resources, contents, strict=True):
+            assert (destination / resource.evaluation_path).read_bytes() == content
     finally:
         jms.delete_project(project)
