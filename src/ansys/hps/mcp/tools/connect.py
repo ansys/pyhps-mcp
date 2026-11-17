@@ -23,7 +23,7 @@
 """One-shot, conversational connection to an HPS server."""
 
 from ansys.common.mcp.logging_config import get_logger
-from ansys.hps.client import Client
+from ansys.hps.client import Client, HpsLite
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
 import requests
@@ -68,6 +68,46 @@ def _try_build_client(
         return None, _certificate_message(credentials.url or "")
     except Exception as e:
         return None, f"Failed to connect to {credentials.url}: {e}"
+
+
+@app.tool(tags={"core"})
+def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
+    """Connect to the local HPS-Lite instance managed by a trusted executable.
+
+    Uses PyHPS's ``HpsLite`` helper to run ``hps-lite run --json`` without a
+    shell. This starts HPS-Lite if it is not already running. The command
+    output, including its API key, is captured internally and never included
+    in the tool result or logs.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context used to store the connected HPS client.
+    executable_path : str
+        Path to the trusted HPS-Lite executable.
+
+    """
+    try:
+        instance = HpsLite(executable=executable_path, timeout=60).run()
+    except Exception:
+        return "Could not query HPS-Lite status. Check the executable path and startup logs."
+
+    if not instance.api_key.strip():
+        return "HPS-Lite did not return an API key for the running instance."
+
+    credentials = HPSCredentials(
+        url=instance.url,
+        api_key=instance.api_key,
+        token_storage="memory",
+    )
+    try:
+        client = create_hps_client(credentials, verify=True)
+    except Exception:
+        return "Could not authenticate to the HPS-Lite instance. Verify it is healthy and retry."
+
+    ctx.fastmcp._lifespan_result.client = client
+    suffix = f" (PID {instance.pid})" if instance.pid > 0 else ""
+    return f"Connected to HPS-Lite at {instance.url}{suffix}."
 
 
 @app.tool(tags={"core"})

@@ -30,6 +30,22 @@ you to confirm before retrying with certificate verification turned off:
 Only confirm insecure TLS for a server you trust, such as a local development
 instance with a self-signed certificate.
 
+Connect to HPS-Lite from its executable
+---------------------------------------
+
+If HPS-Lite is installed locally, ask the assistant to connect using its
+executable path:
+
+.. code:: text
+
+  Connect me to HPS-Lite using C:\\Users\\me\\Downloads\\hps-lite\\hps-lite.exe
+
+The ``connect_to_hps_lite`` tool uses PyHPS's ``HpsLite.run()`` helper, which
+invokes the trusted executable with ``run --json`` and parses its status. It
+starts HPS-Lite if necessary. HPS-Lite restricts its proxy to the loopback
+address. MCP keeps the returned API key in memory without logging or saving it.
+Only use an executable you trust.
+
 Manual OIDC login
 -----------------
 
