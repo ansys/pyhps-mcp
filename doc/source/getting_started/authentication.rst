@@ -46,6 +46,15 @@ starts HPS-Lite if necessary. HPS-Lite restricts its proxy to the loopback
 address. MCP keeps the returned API key in memory without logging or saving it.
 Only use an executable you trust.
 
+To stop HPS-Lite and disconnect the MCP client, ask the assistant:
+
+.. code:: text
+
+  Stop HPS-Lite using C:\\Users\\me\\Downloads\\hps-lite\\hps-lite.exe
+
+The ``stop_hps_lite`` tool delegates to PyHPS and clears the active MCP client
+after a successful stop. It does not expose credentials in its response.
+
 Manual OIDC login
 -----------------
 

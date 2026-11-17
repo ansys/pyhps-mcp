@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 from ansys.hps.mcp.auth import API_KEY_ENV_VAR, HPSCredentials
 from ansys.hps.mcp.server import PyHPSMCP
-from ansys.hps.mcp.tools.connect import connect_to_hps_lite
+from ansys.hps.mcp.tools.connect import connect_to_hps_lite, stop_hps_lite
 
 
 def test_generated_session_code_does_not_embed_api_key(monkeypatch):
@@ -55,3 +55,36 @@ def test_connect_to_hps_lite_uses_pyhps_helper_and_memory_credentials(monkeypatc
     hps_lite.run.assert_called_once_with()
     credentials = create_client.call_args.args[0]
     assert credentials == HPSCredentials(url=url, api_key=api_key, token_storage="memory")
+
+
+def test_stop_hps_lite_stops_instance_and_clears_client(monkeypatch):
+    """Delegate stopping to PyHPS and clear the now-stale HPS client."""
+    executable = r"C:\Tools\hps-lite.exe"
+    stop_instance = MagicMock()
+    context = SimpleNamespace(
+        fastmcp=SimpleNamespace(_lifespan_result=SimpleNamespace(client=object()))
+    )
+    monkeypatch.setattr("ansys.hps.mcp.tools.connect.stop_hps_lite_instance", stop_instance)
+
+    result = stop_hps_lite(context, executable)
+
+    assert result == "Stopped HPS-Lite and disconnected the MCP client."
+    stop_instance.assert_called_once_with(executable=executable, timeout=30)
+    assert context.fastmcp._lifespan_result.client is None
+
+
+def test_stop_hps_lite_failure_preserves_client(monkeypatch):
+    """Keep the active client if PyHPS cannot stop HPS-Lite."""
+    client = object()
+    context = SimpleNamespace(
+        fastmcp=SimpleNamespace(_lifespan_result=SimpleNamespace(client=client))
+    )
+    monkeypatch.setattr(
+        "ansys.hps.mcp.tools.connect.stop_hps_lite_instance",
+        MagicMock(side_effect=RuntimeError("stop failed")),
+    )
+
+    result = stop_hps_lite(context, r"C:\Tools\hps-lite.exe")
+
+    assert result == "Could not stop HPS-Lite. Check the executable path and startup logs."
+    assert context.fastmcp._lifespan_result.client is client

@@ -23,7 +23,7 @@
 """One-shot, conversational connection to an HPS server."""
 
 from ansys.common.mcp.logging_config import get_logger
-from ansys.hps.client import Client, HpsLite
+from ansys.hps.client import Client, HpsLite, stop_hps_lite as stop_hps_lite_instance
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
 import requests
@@ -108,6 +108,27 @@ def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
     ctx.fastmcp._lifespan_result.client = client
     suffix = f" (PID {instance.pid})" if instance.pid > 0 else ""
     return f"Connected to HPS-Lite at {instance.url}{suffix}."
+
+
+@app.tool(tags={"core"})
+def stop_hps_lite(ctx: Context, executable_path: str) -> str:
+    """Stop HPS-Lite using PyHPS's helper for the specified executable.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context containing the current HPS client.
+    executable_path : str
+        Path to the trusted HPS-Lite executable.
+
+    """
+    try:
+        stop_hps_lite_instance(executable=executable_path, timeout=30)
+    except Exception:
+        return "Could not stop HPS-Lite. Check the executable path and startup logs."
+
+    ctx.fastmcp._lifespan_result.client = None
+    return "Stopped HPS-Lite and disconnected the MCP client."
 
 
 @app.tool(tags={"core"})
