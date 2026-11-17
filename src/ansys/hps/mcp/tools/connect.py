@@ -95,10 +95,9 @@ def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
     if not instance.api_key.strip():
         return "HPS-Lite did not return an API key for the running instance."
 
-    credentials = HPSCredentials(
+    credentials = resolve_credentials(
         url=instance.url,
         api_key=instance.api_key,
-        token_storage="memory",
     )
     try:
         client = create_hps_client(credentials, verify=True)
