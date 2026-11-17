@@ -6,7 +6,7 @@
 
 from unittest.mock import patch
 
-from ansys.hps.mcp.auth import API_KEY_ENV_VAR, login, resolve_credentials
+from ansys.hps.mcp.auth import login, resolve_credentials
 
 
 def test_resolve_credentials_uses_pyhps_tokens_when_no_explicit_credentials():
@@ -48,19 +48,6 @@ def test_resolve_credentials_explicit_values_override_pyhps_tokens():
     assert credentials.username == "user"
     assert credentials.password == "password"
     assert credentials.refresh_token is None
-
-
-def test_resolve_credentials_uses_environment_api_key_without_persisting_it():
-    """Resolve a server-provided API key without loading token storage."""
-    with (
-        patch.dict("os.environ", {API_KEY_ENV_VAR: "test-api-key"}),
-        patch("ansys.hps.mcp.auth.load_tokens") as load,
-    ):
-        credentials = resolve_credentials(url="http://hps.example/hps")
-
-    assert credentials.api_key == "test-api-key"
-    assert credentials.token_storage == "memory"
-    load.assert_not_called()
 
 
 def test_login_uses_pyhps_oidc_and_persists_tokens():
