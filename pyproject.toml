@@ -18,12 +18,11 @@ license = "Apache-2.0"
 license-files = [ "LICENSE" ]
 maintainers = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
 authors = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
-requires-python = ">=3.12,<4"
+requires-python = ">=3.12,<3.16"
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.12",
@@ -34,16 +33,16 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "ansys-common-mcp==0.3.6",
-  "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
-  "anyio==4.15.1",
-  "fastmcp==4.1.0",
-  "keyring==25.7.0",
+  "ansys-common-mcp>=0.3.6",
+  "ansys-hps-client>=0.13.0",
+  "anyio>=4.15",
+  "fastmcp>4<5",
+  "keyring>=25",
 ]
 urls.Documentation = "https://pyhps-mcp.docs.pyansys.com/"
-urls.Homepage = "https://github.com/ansys-internal/pyhps-mcp"
-urls.Issues = "https://github.com/ansys-internal/pyhps-mcp/issues"
-urls.Repository = "https://github.com/ansys-internal/pyhps-mcp"
+urls.Homepage = "https://github.com/ansys/pyhps-mcp"
+urls.Issues = "https://github.com/ansys/pyhps-mcp/issues"
+urls.Repository = "https://github.com/ansys/pyhps-mcp"
 scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
 
 [dependency-groups]
@@ -53,7 +52,12 @@ dev = [
   { include-group = "doc" },
 ]
 doc = [
+  "ansys-common-mcp==0.3.6",
+  "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
   "ansys-sphinx-theme[autoapi,changelog]==1.11.0",
+  "anyio==4.15.1",
+  "fastmcp==4.1.0",
+  "keyring==25.7.0",
   "pypdf==6.20.1",
   "sphinx==9.1.0",
   "sphinx-click==6.2.0",
@@ -62,6 +66,11 @@ doc = [
   "sphinx-jinja==2.0.2",
 ]
 tests = [
+  "ansys-common-mcp==0.3.6",
+  "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
+  "anyio==4.15.1",
+  "fastmcp==4.1.0",
+  "keyring==25.7.0",
   "pytest==9.1.1",
   "pytest-asyncio==1.4.0",
   "pytest-cov==7.1.0",
@@ -74,9 +83,6 @@ build.targets.wheel.packages = [ "src/ansys/hps/mcp" ]
 build.targets.editable.packages = [ "src/ansys/hps/mcp" ]
 build.targets.editable.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"
 build.targets.wheel.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"
-
-[tool.uv]
-sources.ansys-common-mcp = { git = "https://github.com/ansys/pyansys-common-mcp" }
 
 [tool.ruff]
 line-length = 100
@@ -130,8 +136,8 @@ directory = "doc/changelog.d"
 filename = "doc/source/changelog.rst"
 start_string = ".. towncrier release notes start\n"
 template = "doc/changelog.d/changelog_template.jinja"
-title_format = "`{version} <https://github.com/ansys-internal/pyhps-mcp/releases/tag/v{version}>`_ - {project_date}"
-issue_format = "`#{issue} <https://github.com/ansys-internal/pyhps-mcp/pull/{issue}>`_"
+title_format = "`{version} <https://github.com/ansys/pyhps-mcp/releases/tag/v{version}>`_ - {project_date}"
+issue_format = "`#{issue} <https://github.com/ansys/pyhps-mcp/pull/{issue}>`_"
 type = [
   { directory = "breaking", name = "Breaking", showcontent = true },
   { directory = "added", name = "Added", showcontent = true },
@@ -146,4 +152,3 @@ type = [
 
 [tool.pydocstyle]
 convention = "numpy"
-add_ignore = [ "D100", "D104" ]

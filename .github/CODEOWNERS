@@ -5,4 +5,4 @@
 # the repo. Unless a later match takes precedence,
 # they will be requested for review when someone opens a pull request.
 # TODO: Write the github account names of people you want to be pinged after the asterisk.
-*       @ansys/pyhps-admins 
+*       @ansys/pyhps-admins

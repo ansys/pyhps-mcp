@@ -49,7 +49,7 @@ def test_builds_production_and_http_server_configurations():
     assert stdio["command"] == "uvx"
     assert stdio["args"] == [
         "--from",
-        "git+https://github.com/ansys-internal/pyhps-mcp",
+        "git+https://github.com/ansys/pyhps-mcp",
         "pyhps-mcp",
     ]
     assert http == {"url": "http://0.0.0.0:9000/mcp"}

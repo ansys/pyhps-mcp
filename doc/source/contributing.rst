@@ -19,7 +19,7 @@ To clone and install the latest PyHPS MCP release in development mode, run these
 
 .. code::
 
-    git clone https://github.com/ansys-internal/pyhps-mcp
+    git clone https://github.com/ansys/pyhps-mcp
     cd pyhps-mcp
     python -m pip install --upgrade pip
     pip install -e .
@@ -102,7 +102,7 @@ Post issues
 -----------
 
 Use the PyHPS MCP
-`Issues <https://github.com/ansys-internal/pyhps-mcp/issues>`_
+`Issues <https://github.com/ansys/pyhps-mcp/issues>`_
 page to report bugs and request new features. When possible, use the issue
 templates provided. If your issue does not fit into one of these templates,
 click the link for opening a blank issue.

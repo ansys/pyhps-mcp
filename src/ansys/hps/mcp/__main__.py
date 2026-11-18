@@ -42,7 +42,7 @@ def _build_stdio_server(args) -> dict:
             "command": "uvx",
             "args": [
                 "--from",
-                "git+https://github.com/ansys-internal/pyhps-mcp",
+                "git+https://github.com/ansys/pyhps-mcp",
                 "pyhps-mcp",
             ],
         }

@@ -38,7 +38,7 @@ html_theme_options = {
         "version_match": switcher_version,
     },
     "check_switcher": False,
-    "github_url": "https://github.com/ansys-internal/pyhps-mcp",
+    "github_url": "https://github.com/ansys/pyhps-mcp",
     "show_prev_next": False,
     "show_breadcrumbs": True,
     "collapse_navigation": True,
@@ -49,7 +49,7 @@ html_theme_options = {
     "icon_links": [
         {
             "name": "Support",
-            "url": "https://github.com/ansys-internal/pyhps-mcp/discussions",
+            "url": "https://github.com/ansys/pyhps-mcp/discussions",
             "icon": "fa fa-comment fa-fw",
         },
         {
@@ -71,9 +71,7 @@ html_theme_options = {
 linkcheck_ignore = []
 
 if switcher_version != "dev":
-    linkcheck_ignore.append(
-        f"https://github.com/ansys-internal/pyhps-mcp/releases/tag/v{__version__}"
-    )
+    linkcheck_ignore.append(f"https://github.com/ansys/pyhps-mcp/releases/tag/v{__version__}")
 
 # Sphinx extensions
 extensions = [
@@ -120,6 +118,7 @@ suppress_warnings = [
 
 exclude_patterns = ["changelog/*.md"]
 
+
 def prepare_jinja_env(jinja_env) -> None:
     """Customize the jinja env.
 
@@ -132,4 +131,3 @@ def prepare_jinja_env(jinja_env) -> None:
 
 
 autoapi_prepare_jinja_env = prepare_jinja_env
-

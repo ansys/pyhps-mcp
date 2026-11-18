@@ -18,12 +18,12 @@ run this command:
     pip install pyhps-mcp
 
 Alternatively, to install the latest version from this library's
-`GitHub repository <https://github.com/ansys-internal/pyhps-mcp/>`_,
+`GitHub repository <https://github.com/ansys/pyhps-mcp/>`_,
 run these commands:
 
 .. code:: bash
 
-    git clone https://github.com/ansys-internal/pyhps-mcp
+    git clone https://github.com/ansys/pyhps-mcp
     cd pyhps-mcp
     pip install .
 
@@ -55,7 +55,7 @@ Configure your MCP client to use ``uvx`` and retrieve the server from GitHub:
 
 .. code:: text
 
-    uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp
+    uvx --from git+https://github.com/ansys/pyhps-mcp pyhps-mcp
 
 GitHub Copilot (VS Code)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -66,7 +66,7 @@ GitHub Copilot (VS Code)
 
   .. code-block:: text
 
-    ["--from", "git+https://github.com/ansys-internal/pyhps-mcp", "pyhps-mcp"]
+    ["--from", "git+https://github.com/ansys/pyhps-mcp", "pyhps-mcp"]
 
 Example:
 
@@ -79,7 +79,7 @@ Example:
           "command": "uvx",
           "args": [
             "--from",
-            "git+https://github.com/ansys-internal/pyhps-mcp",
+            "git+https://github.com/ansys/pyhps-mcp",
             "pyhps-mcp"
           ]
         }
@@ -104,7 +104,7 @@ Example:
           "command": "uvx",
           "args": [
             "--from",
-            "git+https://github.com/ansys-internal/pyhps-mcp",
+            "git+https://github.com/ansys/pyhps-mcp",
             "pyhps-mcp"
           ],
           "trust": true
