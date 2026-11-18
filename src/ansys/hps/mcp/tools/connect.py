@@ -23,15 +23,13 @@
 """One-shot, conversational connection to an HPS server."""
 
 from ansys.common.mcp.logging_config import get_logger
-from ansys.hps.client import Client
+from ansys.hps.client import Client, HpsLite, stop_hps_lite as stop_hps_lite_instance
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
-from fastmcp.server.dependencies import get_http_request
 import requests
 
 from ansys.hps.mcp import app
 from ansys.hps.mcp.auth import (
-    API_KEY_ENV_VAR,
     HPSCredentials,
     create_hps_client,
     login,
@@ -42,7 +40,6 @@ logger = get_logger(__name__)
 
 _STORAGE_BACKEND = "keyring"
 _CLIENT_ID = "rep-cli"
-_API_KEY_HEADER = "x-hps-api-key"
 
 
 def _normalize_url(url: str) -> str:
@@ -73,22 +70,64 @@ def _try_build_client(
         return None, f"Failed to connect to {credentials.url}: {e}"
 
 
-def _oidc_unavailable_message(url: str) -> str:
-    """Explain how to connect when the endpoint has no usable OIDC discovery."""
-    return (
-        f"OIDC discovery at {url} did not return JSON. This endpoint may not support OIDC. "
-        f"For HTTP MCP, configure the {_API_KEY_HEADER} request header. For stdio, set "
-        f"{API_KEY_ENV_VAR} in the MCP server's environment. Do not send the API key in chat "
-        "or as a tool argument."
-    )
+@app.tool(tags={"core"})
+def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
+    """Connect to the local HPS-Lite instance managed by a trusted executable.
 
+    Uses PyHPS's ``HpsLite`` helper to run ``hps-lite run --json`` without a
+    shell. This starts HPS-Lite if it is not already running. The command
+    output, including its API key, is captured internally and never included
+    in the tool result or logs.
 
-def _http_api_key() -> str | None:
-    """Read an HPS API key from the current HTTP MCP request, if present."""
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context used to store the connected HPS client.
+    executable_path : str
+        Path to the trusted HPS-Lite executable.
+
+    """
     try:
-        return get_http_request().headers.get(_API_KEY_HEADER)
-    except RuntimeError:
-        return None
+        instance = HpsLite(executable=executable_path, timeout=60).run()
+    except Exception:
+        return "Could not query HPS-Lite status. Check the executable path and startup logs."
+
+    if not instance.api_key.strip():
+        return "HPS-Lite did not return an API key for the running instance."
+
+    credentials = resolve_credentials(
+        url=instance.url,
+        api_key=instance.api_key,
+    )
+    try:
+        client = create_hps_client(credentials, verify=True)
+    except Exception:
+        return "Could not authenticate to the HPS-Lite instance. Verify it is healthy and retry."
+
+    ctx.fastmcp._lifespan_result.client = client
+    suffix = f" (PID {instance.pid})" if instance.pid > 0 else ""
+    return f"Connected to HPS-Lite at {instance.url}{suffix}."
+
+
+@app.tool(tags={"core"})
+def stop_hps_lite(ctx: Context, executable_path: str) -> str:
+    """Stop HPS-Lite using PyHPS's helper for the specified executable.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context containing the current HPS client.
+    executable_path : str
+        Path to the trusted HPS-Lite executable.
+
+    """
+    try:
+        stop_hps_lite_instance(executable=executable_path, timeout=30)
+    except Exception:
+        return "Could not stop HPS-Lite. Check the executable path and startup logs."
+
+    ctx.fastmcp._lifespan_result.client = None
+    return "Stopped HPS-Lite and disconnected the MCP client."
 
 
 @app.tool(tags={"core"})
@@ -118,25 +157,6 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
     """
     url = _normalize_url(url)
     verify = not insecure
-
-    if api_key := _http_api_key():
-        credentials = resolve_credentials(
-            url=url,
-            api_key=api_key,
-            client_id=_CLIENT_ID,
-            token_storage=_STORAGE_BACKEND,
-        )
-        client, _ = _try_build_client(credentials, verify)
-        if client is None:
-            return (
-                f"API-key authentication to {url} failed. Check the URL and key; "
-                "the key was not logged."
-            )
-        ctx.fastmcp._lifespan_result.client = client
-        return (
-            f"Connected to {client.url} using API-key authentication from the HTTP request header."
-        )
-
     tokens = load_tokens(storage=_STORAGE_BACKEND)
     has_matching_token = bool(tokens) and _normalize_url(tokens.get("hps_url") or "") == url
 
@@ -146,17 +166,9 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
             client_id=_CLIENT_ID,
             token_storage=_STORAGE_BACKEND,
         )
-        client, error = _try_build_client(
-            credentials,
-            verify,
-        )
+        client, error = _try_build_client(credentials, verify)
         if client is not None:
             ctx.fastmcp._lifespan_result.client = client
-            if credentials.api_key:
-                return (
-                    f"Connected to {client.url} using API-key authentication from the "
-                    "server environment."
-                )
             return f"Connected to {client.url} as {client.username} (using saved credentials)."
         if "certificate" in (error or ""):
             return error
@@ -169,21 +181,6 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
             open_browser=True,
             client_id=_CLIENT_ID,
             verify_ssl=verify,
-        )
-    except requests.exceptions.JSONDecodeError:
-        credentials = resolve_credentials(url=url)
-        if not credentials.api_key:
-            return _oidc_unavailable_message(url)
-
-        client, _ = _try_build_client(credentials, verify)
-        if client is None:
-            return (
-                f"OIDC discovery at {url} did not return JSON, and API-key authentication failed. "
-                f"Check {API_KEY_ENV_VAR} and the HPS URL. The key was not logged."
-            )
-        ctx.fastmcp._lifespan_result.client = client
-        return (
-            f"Connected to {client.url} using API-key authentication from the server environment."
         )
     except requests.exceptions.SSLError:
         return _certificate_message(url)

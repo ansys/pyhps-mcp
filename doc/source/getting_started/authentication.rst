@@ -30,66 +30,30 @@ you to confirm before retrying with certificate verification turned off:
 Only confirm insecure TLS for a server you trust, such as a local development
 instance with a self-signed certificate.
 
-API-key authentication for non-OIDC deployments
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Connect to HPS-Lite from its executable
+---------------------------------------
 
-If the HPS endpoint does not provide OIDC discovery, ``connect_to_hps`` reports
-that discovery returned a non-JSON response. Configure the API key in the MCP
-server's environment as ``PYHPS_MCP_API_KEY`` and ask to connect again. The tool
-then retries with API-key authentication. The key is not sent in a tool call or
-written to token storage.
+If HPS-Lite is installed locally, ask the assistant to connect using its
+executable path:
 
-For a VS Code stdio server, use a password input in ``.vscode/mcp.json`` so VS
-Code prompts for the key without storing it in the file:
+.. code:: text
 
-.. code-block:: json
+  Connect me to HPS-Lite using C:\\Users\\me\\Downloads\\hps-lite\\hps-lite.exe
 
-    {
-      "inputs": [
-        {
-          "type": "promptString",
-          "id": "hps-api-key",
-          "description": "HPS API key",
-          "password": true
-        }
-      ],
-      "servers": {
-        "pyhps-mcp": {
-          "type": "stdio",
-          "command": "uvx",
-          "args": [
-            "--from",
-            "git+https://github.com/ansys-internal/pyhps-mcp",
-            "pyhps-mcp"
-          ],
-          "env": {
-            "PYHPS_MCP_API_KEY": "${input:hps-api-key}"
-          }
-        }
-      }
-    }
+The ``connect_to_hps_lite`` tool uses PyHPS's ``HpsLite.run()`` helper, which
+invokes the trusted executable with ``run --json`` and parses its status. It
+starts HPS-Lite if necessary. HPS-Lite restricts its proxy to the loopback
+address. MCP keeps the returned API key in memory without logging or saving it.
+Only use an executable you trust.
 
-For a VS Code HTTP MCP server, configure the key as a request header using the
-password input above:
+To stop HPS-Lite and disconnect the MCP client, ask the assistant:
 
-.. code-block:: json
+.. code:: text
 
-    {
-      "type": "http",
-      "url": "http://127.0.0.1:8080/mcp",
-      "headers": {
-        "X-HPS-API-Key": "${input:hps-api-key}"
-      }
-    }
+  Stop HPS-Lite using C:\\Users\\me\\Downloads\\hps-lite\\hps-lite.exe
 
-VS Code prompts for the key and sends it in the HTTP request header when
-``connect_to_hps`` is called. The server does not persist the key; it remains in
-the connected client's memory until the server stops. This is intended for a
-local, single-user MCP server; the connected HPS client is shared by the server
-process, so do not expose this server to other users. For other HTTP MCP clients,
-set ``PYHPS_MCP_API_KEY`` in the environment that launches the server.
-Do not put the key in chat, an MCP tool argument, a committed configuration
-file, or a command-line argument.
+The ``stop_hps_lite`` tool delegates to PyHPS and clears the active MCP client
+after a successful stop. It does not expose credentials in its response.
 
 Manual OIDC login
 -----------------

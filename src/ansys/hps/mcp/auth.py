@@ -5,7 +5,6 @@
 """Resolve HPS credentials using the authentication APIs provided by pyhps."""
 
 from dataclasses import dataclass
-import os
 
 from ansys.hps.client import Client
 from ansys.hps.client.auth.api.oidc_login import browser_login, load_tokens, save_tokens
@@ -71,9 +70,6 @@ def resolve_credentials(
     Explicit values take precedence. Persisted pyhps tokens are used only when
     no explicit token or password was supplied.
     """
-    if api_key is None and not any((access_token, refresh_token, password)):
-        api_key = os.environ.get(API_KEY_ENV_VAR)
-
     if not any((access_token, refresh_token, password, api_key)):
         tokens = load_tokens(storage=token_storage, service_name=keyring_service)
         if tokens:
