@@ -27,14 +27,9 @@ from ansys.hps.client import Client
 class PyHPSContext(PyAnsysBaseAppContext):
     """Application context for PyHPS MCP server.
 
-    Attributes
-    ----------
-    client : Optional[Client]
-        The connected HPS client instance, or ``None`` if not yet connected.
+    Inherits the client and other fields from PyAnsysBaseAppContext.
 
     """
-
-    client: Optional[Client] = None
 
     @property
     def product_instance(self) -> Optional[Client]:
@@ -46,7 +41,7 @@ class PyHPSContext(PyAnsysBaseAppContext):
             The HPS client, or None if not connected.
 
         """
-        return self.client
+        return self.client  # type: ignore[attr-defined]
 
     @product_instance.setter
     def product_instance(self, value) -> None:

@@ -37,7 +37,7 @@ CLIENT_NOT_CONNECTED = "HPS client not connected. Check configuration and creden
 
 def get_client(ctx: Context):
     """Return the HPS client from context, or None if not connected."""
-    return ctx.fastmcp._lifespan_result.client
+    return ctx.fastmcp._lifespan_result.client  # type: ignore[union-attr]
 
 
 def fmt(obj) -> str:

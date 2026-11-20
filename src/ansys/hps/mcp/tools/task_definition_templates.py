@@ -63,7 +63,7 @@ def _fmt_param_group(raw) -> Optional[dict]:
         items = raw.items()
     else:
         # Schema object (e.g. TemplateResourceRequirements) — iterate non-missing attrs
-        items = ((k, v) for k, v in vars(raw).items() if v is not missing)
+        items = ((k, v) for k, v in vars(raw).items() if v is not missing)  # type: ignore[assignment]
     return {k: _fmt_param(v) for k, v in items}
 
 
@@ -84,7 +84,7 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
             items = template_raw.items()
         else:
             # Schema object — iterate over non-missing attributes
-            items = ((k, v) for k, v in vars(template_raw).items() if v is not missing)
+            items = ((k, v) for k, v in vars(template_raw).items() if v is not missing)  # type: ignore[assignment]
         for k, v in items:
             if hasattr(v, "default"):
                 default_val = v.default
@@ -352,7 +352,7 @@ class _TemplateApplicator:
         self._environment_overrides = environment or {}
         self._jms_api = JmsApi(client)
         # Populated during run()
-        self._template = None
+        self._template: Optional[TaskDefinitionTemplate] = None
         self._execution_context: dict = {}
         self._environment: dict = {}
         self._resource_requirements: dict = {}
@@ -372,9 +372,10 @@ class _TemplateApplicator:
             return result  # error message
 
         self._execution_context = _merge(
-            self._template.execution_context, self._execution_context_overrides
+            self._template.execution_context,  # type: ignore[union-attr]
+            self._execution_context_overrides,
         )
-        self._environment = _merge(self._template.environment, self._environment_overrides)
+        self._environment = _merge(self._template.environment, self._environment_overrides)  # type: ignore[union-attr]
 
         if not await self._elicit_project_name(ctx):
             return "Project creation cancelled."
@@ -436,7 +437,7 @@ class _TemplateApplicator:
             if result.action == "cancel":
                 return False
             if result.action == "accept":
-                self._project_name = result.data.project_name or default_name
+                self._project_name = result.data.project_name or default_name  # type: ignore[attr-defined]
         except Exception as e:
             logger.debug(
                 "Elicitation not supported by this client (%s); using default project name.", e
@@ -469,7 +470,7 @@ class _TemplateApplicator:
             if result.action == "cancel":
                 return False
             if result.action == "accept":
-                self._num_cores = result.data.num_cores
+                self._num_cores = result.data.num_cores  # type: ignore[attr-defined]
         except Exception as e:
             logger.debug(
                 "Elicitation not supported by this client (%s); using template default "
@@ -483,10 +484,10 @@ class _TemplateApplicator:
 
     async def _elicit_input_files(self, ctx: Context) -> bool:
         """Elicit local paths for required input files not already provided."""
-        template_files = {f.name: f for f in (self._template.input_files or [])}
+        template_files = {f.name: f for f in (self._template.input_files or [])}  # type: ignore[union-attr]
         template_eval_paths = {
             PurePath(getattr(f, "evaluation_path", None) or f.name).name: f.name
-            for f in (self._template.input_files or [])
+            for f in (self._template.input_files or [])  # type: ignore[union-attr]
         }
 
         # Pre-populate from files provided by the caller.
@@ -512,7 +513,7 @@ class _TemplateApplicator:
         provided_names = {f["name"] for f in self._elicited_files}
         missing = [
             f
-            for f in (self._template.input_files or [])
+            for f in (self._template.input_files or [])  # type: ignore[union-attr]
             if getattr(f, "required", True) and f.name not in provided_names
         ]
         model = _build_files_model(missing)
@@ -544,8 +545,8 @@ class _TemplateApplicator:
     def _resolve_software_version(self) -> None:
         self._sw_name = None
         self._sw_version = self._software_version
-        if self._template.software_requirements:
-            req = self._template.software_requirements[0]
+        if self._template.software_requirements:  # type: ignore[union-attr]
+            req = self._template.software_requirements[0]  # type: ignore[union-attr]
             self._sw_name = req.name
             if self._sw_version is None and req.versions:
                 self._sw_version = req.versions[-1]
@@ -557,20 +558,20 @@ class _TemplateApplicator:
 
     def _copy_execution_script(self, project_api):
         use_exec_script = bool(
-            self._template.use_execution_script
-            and self._template.use_execution_script is not missing
+            self._template.use_execution_script  # type: ignore[union-attr]
+            and self._template.use_execution_script is not missing  # type: ignore[union-attr]
         )
         if not use_exec_script:
             return None
         try:
-            return project_api.copy_execution_script(self._template)
+            return project_api.copy_execution_script(self._template)  # type: ignore[arg-type]
         except Exception as e:
             logger.warning("Could not copy execution script: %s", e)
             return None
 
     def _create_files(self, project_api) -> tuple[list, list, list]:
         files_to_create = []
-        for tf in self._template.input_files or []:
+        for tf in self._template.input_files or []:  # type: ignore[union-attr]
             ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
@@ -579,7 +580,7 @@ class _TemplateApplicator:
                     type=getattr(tf, "type", "application/octet-stream"),
                 )
             )
-        for tf in self._template.output_files or []:
+        for tf in self._template.output_files or []:  # type: ignore[union-attr]
             ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
@@ -606,8 +607,8 @@ class _TemplateApplicator:
         created_files = project_api.create_files(files_to_create) if files_to_create else []
         file_ids = {f.name: f.id for f in created_files}
 
-        template_input_names = {tf.name for tf in (self._template.input_files or [])}
-        template_output_names = {tf.name for tf in (self._template.output_files or [])}
+        template_input_names = {tf.name for tf in (self._template.input_files or [])}  # type: ignore[union-attr]
+        template_output_names = {tf.name for tf in (self._template.output_files or [])}  # type: ignore[union-attr]
         user_input_names = {uf["name"] for uf in self._elicited_files}
 
         input_file_ids = [
@@ -627,7 +628,7 @@ class _TemplateApplicator:
         )
 
         td_kwargs: dict[str, Any] = {
-            "name": self._template.name,
+            "name": self._template.name,  # type: ignore[union-attr]
             "execution_level": 0,
             "max_execution_time": self._max_execution_time,
             "resource_requirements": ResourceRequirements(**rr_kwargs),
@@ -679,7 +680,7 @@ class _TemplateApplicator:
     ) -> str:
         parts = [
             f"Project created: {project.name} (id={project.id})",
-            f"Template: {self._template.name}",
+            f"Template: {self._template.name}",  # type: ignore[union-attr]
         ]
         if self._sw_name:
             parts.append(f"Software: {self._sw_name} {self._sw_version or ''}")

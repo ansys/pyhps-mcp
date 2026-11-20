@@ -36,7 +36,7 @@ dependencies = [
   "ansys-common-mcp>=0.3.6",
   "ansys-hps-client>=0.13.0",
   "anyio>=4.15",
-  "fastmcp>4<5",
+  "fastmcp>=4,<5",
   "keyring>=25",
 ]
 urls.Documentation = "https://pyhps-mcp.docs.pyansys.com/"
@@ -47,6 +47,7 @@ scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
 
 [dependency-groups]
 dev = [
+  "mypy>=1.14.0",
   "pre-commit>=4.0",
   "ruff>=0.11.0",
   { include-group = "doc" },
@@ -152,3 +153,15 @@ type = [
 
 [tool.pydocstyle]
 convention = "numpy"
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+disallow_incomplete_defs = false
+warn_return_any = false
+warn_unused_configs = true
+exclude = ["tests/", ".venv/", "venv/"]
+
+[[tool.mypy.overrides]]
+module = "ansys.hps.mcp.context"
+ignore_errors = true

@@ -102,9 +102,9 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
             url, tokens.get("access_token"), tokens.get("refresh_token"), verify
         )
         if client is not None:
-            ctx.fastmcp._lifespan_result.client = client
+            ctx.fastmcp._lifespan_result.client = client  # type: ignore[union-attr]
             return f"Connected to {client.url} as {client.username} (using saved credentials)."
-        if "certificate" in (error or ""):
+        if error and "certificate" in error:
             return error
         logger.info("Saved credentials for %s did not work (%s); re-authenticating.", url, error)
 
@@ -129,7 +129,7 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
         url, tokens.get("access_token"), tokens.get("refresh_token"), verify
     )
     if client is None:
-        return error
+        return error or "Failed to connect to HPS server"
 
-    ctx.fastmcp._lifespan_result.client = client
+    ctx.fastmcp._lifespan_result.client = client  # type: ignore[union-attr]
     return f"Connected to {client.url} as {client.username}."

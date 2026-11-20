@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import inspect
-from typing import Any
+from typing import Any, cast
 
 import ansys.hps.client.jms as _jms
 from ansys.hps.client.jms import ProjectApi
@@ -52,8 +52,8 @@ class ObjectTypeInfo:
 
 def _all_subclasses(cls: type) -> set[type]:
     """Recursively collect all subclasses of *cls*."""
-    result = set()
-    for sub in cls.__subclasses__():
+    result: set[type] = set()
+    for sub in cast(list[type], cls.__subclasses__()):
         result.add(sub)
         result.update(_all_subclasses(sub))
     return result
@@ -108,7 +108,7 @@ def _build_registry() -> dict[str, ObjectTypeInfo]:
             if base and children:
                 subtypes = {}
                 for child in children:
-                    schema = child.Meta.schema()
+                    schema = child.Meta.schema()  # type: ignore[attr-defined]
                     type_key = schema.dump(child()).get("type")
                     if type_key:
                         subtypes[type_key] = child
@@ -165,7 +165,7 @@ def describe_fields(object_type: str) -> dict[str, Any]:
 
 def _extract_fields(cls: type) -> list[dict[str, str]]:
     """Extract field info from a model class's ``__init__`` signature."""
-    sig = inspect.signature(cls.__init__)
+    sig = inspect.signature(cls.__init__)  # type: ignore[misc]
     fields = []
     for name, param in sig.parameters.items():
         if name in ("self", "kwargs"):

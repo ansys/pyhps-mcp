@@ -34,11 +34,11 @@ def _get_monitor(ctx: Context) -> MonitorApi | None:
         return None
 
     verify = client.verify
-    ssl_options = {"cert_reqs": ssl.CERT_REQUIRED}
+    ssl_options: dict = {"cert_reqs": ssl.CERT_REQUIRED}
     if verify is False:
         ssl_options["cert_reqs"] = ssl.CERT_NONE
     elif isinstance(verify, str):
-        ssl_options["ca_certs"] = verify
+        ssl_options["ca_certs"] = verify  # type: ignore[assignment]
     return MonitorApi(client, ws_connection_options={"sslopt": ssl_options})
 
 
