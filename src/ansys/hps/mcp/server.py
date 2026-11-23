@@ -16,11 +16,17 @@
 
 """MCP server for PyHPS MCP."""
 
+import os
+
 from ansys.common.mcp import PersistentPythonSession, PyAnsysBaseMCP
 from ansys.common.mcp.logging_config import get_logger
-from ansys.hps.client import Client
 
-from ansys.hps.mcp.auth import HPSCredentials, resolve_credentials
+from ansys.hps.mcp.auth import (
+    API_KEY_ENV_VAR,
+    HPSCredentials,
+    create_hps_client,
+    resolve_credentials,
+)
 from ansys.hps.mcp.context import PyHPSContext
 
 logger = get_logger(__name__)
@@ -56,6 +62,8 @@ class PyHPSMCP(PyAnsysBaseMCP):
 
     def _configure_from_cli(self, args):
         """Resolve HPS credentials before the shared CLI starts the server."""
+        if args.api_key:
+            os.environ[API_KEY_ENV_VAR] = args.api_key
         self.credentials = resolve_credentials(
             url=args.url,
             username=args.username,
@@ -79,7 +87,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
 
         """
         # Build startup code that creates the HPS client in the subprocess
-        startup_lines = ["from ansys.hps.client import Client"]
+        startup_lines = ["import os", "from ansys.hps.client import Client"]
         credentials = self.credentials
         if credentials.url:
             parts = [f"url={credentials.url!r}"]
@@ -88,15 +96,17 @@ class PyHPSMCP(PyAnsysBaseMCP):
                 "password",
                 "access_token",
                 "refresh_token",
-                "api_key",
                 "client_secret",
             ):
                 if value := getattr(credentials, name):
                     parts.append(f"{name}={value!r}")
+            if credentials.api_key:
+                parts.append(f"api_key=os.environ.get({API_KEY_ENV_VAR!r})")
             if credentials.token_metadata:
                 parts.append(f"token_metadata={credentials.token_metadata!r}")
             parts.append(f"client_id={credentials.client_id!r}")
-            parts.append(f"token_storage={credentials.token_storage!r}")
+            token_storage = "memory" if credentials.api_key else credentials.token_storage
+            parts.append(f"token_storage={token_storage!r}")
             startup_lines.append(f"client = Client({', '.join(parts)})")
             startup_lines.append(
                 'print(f"HPS client connected to {client.url} as {client.username}")'
@@ -133,18 +143,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
 
         try:
             logger.info("Connecting to HPS at %s ...", credentials.url)
-            self.context.client = Client(
-                url=credentials.url,
-                username=credentials.username,
-                password=credentials.password,
-                access_token=credentials.access_token,
-                refresh_token=credentials.refresh_token,
-                token_metadata=credentials.token_metadata,
-                api_key=credentials.api_key,
-                client_id=credentials.client_id,
-                client_secret=credentials.client_secret,
-                token_storage=credentials.token_storage,
-            )
+            self.context.client = create_hps_client(credentials)
             logger.info(
                 "HPS client connected successfully (user: %s).",
                 self.context.client.username,

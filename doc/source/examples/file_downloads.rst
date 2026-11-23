@@ -55,8 +55,8 @@ Download Task Results
 ---------------------
 
 Task result files have their own file records. Use the task's
-``output_file_ids`` to select the actual result, not a job ID or an empty
-output-file definition:
+``output_file_ids`` to select the actual result. A job ID or an empty
+output-file definition will not identify the files to download:
 
 .. code-block:: text
 

@@ -18,7 +18,10 @@
 
 from dataclasses import dataclass
 
+from ansys.hps.client import Client
 from ansys.hps.client.auth.api.oidc_login import browser_login, load_tokens, save_tokens
+
+API_KEY_ENV_VAR = "PYHPS_MCP_API_KEY"
 
 
 @dataclass
@@ -35,6 +38,30 @@ class HPSCredentials:
     client_id: str = "rep-cli"
     client_secret: str | None = None
     token_storage: str = "keyring"
+
+
+def create_hps_client(
+    credentials: HPSCredentials,
+    *,
+    verify: bool | str | None = None,
+) -> Client:
+    """Create an HPS client from resolved credentials without persisting API keys."""
+    if not credentials.url:
+        raise ValueError("An HPS URL is required to create a client.")
+
+    return Client(
+        url=credentials.url,
+        username=credentials.username,
+        password=credentials.password,
+        access_token=credentials.access_token,
+        refresh_token=credentials.refresh_token,
+        token_metadata=credentials.token_metadata,
+        api_key=credentials.api_key,
+        client_id=credentials.client_id,
+        client_secret=credentials.client_secret,
+        token_storage="memory" if credentials.api_key else credentials.token_storage,
+        verify=verify,
+    )
 
 
 def resolve_credentials(
@@ -81,7 +108,7 @@ def resolve_credentials(
         api_key=api_key,
         client_id=client_id,
         client_secret=client_secret,
-        token_storage=token_storage,
+        token_storage="memory" if api_key else token_storage,
     )
 
 

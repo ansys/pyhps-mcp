@@ -80,7 +80,20 @@ project_api.download_file(
     target_path="/local/downloads/",
     progress_handler=lambda current, total: print(f"{current}/{total}"),
 )
+
+# Download several files together, preserving their evaluation paths
+downloaded = project_api.download_files(
+    files,
+    target_path="/local/downloads/",
+    progress_handler=lambda current: print(f"{current} bytes downloaded"),
+)
 ```
+
+The MCP tools `download_hps_file` and `download_hps_files` save files on the
+machine running the MCP server. The multi-file tool accepts a list of file IDs,
+preserves each file's relative evaluation path, and reports aggregate progress.
+Existing files are not replaced unless `overwrite=True`. Direct-access files
+and files without stored content are skipped and listed in `skipped_file_ids`.
 
 ## Execution Scripts
 

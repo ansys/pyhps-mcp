@@ -17,13 +17,18 @@
 """One-shot, conversational connection to an HPS server."""
 
 from ansys.common.mcp.logging_config import get_logger
-from ansys.hps.client import Client
+from ansys.hps.client import Client, HpsLite, stop_hps_lite as stop_hps_lite_instance
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
 import requests
 
 from ansys.hps.mcp import app
-from ansys.hps.mcp.auth import login
+from ansys.hps.mcp.auth import (
+    HPSCredentials,
+    create_hps_client,
+    login,
+    resolve_credentials,
+)
 
 logger = get_logger(__name__)
 
@@ -47,23 +52,76 @@ def _certificate_message(url: str) -> str:
 
 
 def _try_build_client(
-    url: str, access_token: str | None, refresh_token: str | None, verify: bool
+    credentials: HPSCredentials, verify: bool
 ) -> tuple[Client | None, str | None]:
     """Build an HPS client, returning ``(client, None)`` or ``(None, error_message)``."""
     try:
-        client = Client(
-            url=url,
-            access_token=access_token,
-            refresh_token=refresh_token,
-            client_id=_CLIENT_ID,
-            token_storage=_STORAGE_BACKEND,
-            verify=verify,
-        )
+        client = create_hps_client(credentials, verify=verify)
         return client, None
     except requests.exceptions.SSLError:
-        return None, _certificate_message(url)
+        return None, _certificate_message(credentials.url or "")
     except Exception as e:
-        return None, f"Failed to connect to {url}: {e}"
+        return None, f"Failed to connect to {credentials.url}: {e}"
+
+
+@app.tool(tags={"core"})
+def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
+    """Connect to the local HPS-Lite instance managed by a trusted executable.
+
+    Uses PyHPS's ``HpsLite`` helper to run ``hps-lite run --json`` without a
+    shell. This starts HPS-Lite if it is not already running. The command
+    output, including its API key, is captured internally and never included
+    in the tool result or logs.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context used to store the connected HPS client.
+    executable_path : str
+        Path to the trusted HPS-Lite executable.
+
+    """
+    try:
+        instance = HpsLite(executable=executable_path, timeout=60).run()
+    except Exception:
+        return "Could not query HPS-Lite status. Check the executable path and startup logs."
+
+    if not instance.api_key.strip():
+        return "HPS-Lite did not return an API key for the running instance."
+
+    credentials = resolve_credentials(
+        url=instance.url,
+        api_key=instance.api_key,
+    )
+    try:
+        client = create_hps_client(credentials, verify=True)
+    except Exception:
+        return "Could not authenticate to the HPS-Lite instance. Verify it is healthy and retry."
+
+    ctx.fastmcp._lifespan_result.client = client
+    suffix = f" (PID {instance.pid})" if instance.pid > 0 else ""
+    return f"Connected to HPS-Lite at {instance.url}{suffix}."
+
+
+@app.tool(tags={"core"})
+def stop_hps_lite(ctx: Context, executable_path: str) -> str:
+    """Stop HPS-Lite using PyHPS's helper for the specified executable.
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP request context containing the current HPS client.
+    executable_path : str
+        Path to the trusted HPS-Lite executable.
+
+    """
+    try:
+        stop_hps_lite_instance(executable=executable_path, timeout=30)
+    except Exception:
+        return "Could not stop HPS-Lite. Check the executable path and startup logs."
+
+    ctx.fastmcp._lifespan_result.client = None
+    return "Stopped HPS-Lite and disconnected the MCP client."
 
 
 @app.tool(tags={"core"})
@@ -93,14 +151,16 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
     """
     url = _normalize_url(url)
     verify = not insecure
-
     tokens = load_tokens(storage=_STORAGE_BACKEND)
     has_matching_token = bool(tokens) and _normalize_url(tokens.get("hps_url") or "") == url
 
     if has_matching_token:
-        client, error = _try_build_client(
-            url, tokens.get("access_token"), tokens.get("refresh_token"), verify
+        credentials = resolve_credentials(
+            url=url,
+            client_id=_CLIENT_ID,
+            token_storage=_STORAGE_BACKEND,
         )
+        client, error = _try_build_client(credentials, verify)
         if client is not None:
             ctx.fastmcp._lifespan_result.client = client  # type: ignore[union-attr]
             return f"Connected to {client.url} as {client.username} (using saved credentials)."
@@ -125,9 +185,12 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
     if not tokens:
         return f"Login to {url} did not return any tokens. Please try again."
 
-    client, error = _try_build_client(
-        url, tokens.get("access_token"), tokens.get("refresh_token"), verify
+    credentials = resolve_credentials(
+        url=url,
+        client_id=_CLIENT_ID,
+        token_storage=_STORAGE_BACKEND,
     )
+    client, error = _try_build_client(credentials, verify)
     if client is None:
         return error or "Failed to connect to HPS server"
 

@@ -16,13 +16,14 @@
 
 """Tests for file downloads and MCP progress notifications."""
 
+from pathlib import Path
 import threading
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from ansys.hps.mcp.tools.files import download_hps_file
+from ansys.hps.mcp.tools.files import download_hps_file, download_hps_files
 
 
 @pytest.fixture()
@@ -206,3 +207,51 @@ async def test_destination_created_during_transfer(download_setup, tmp_path):
     result = await download_hps_file(ctx, "project-1", resource.id, str(tmp_path))
     assert result["success"] is False
     assert (tmp_path / "result.txt").read_bytes() == b"other writer"
+
+
+async def test_download_multiple_files_and_progress(download_setup, tmp_path):
+    ctx, api, first = download_setup
+    second = SimpleNamespace(
+        id="file-2",
+        evaluation_path="nested/second.txt",
+        hash="hash-2",
+        storage_id="stored-2",
+        size=3,
+    )
+    api.get_files.return_value = [first, second]
+
+    def download(files, target_path, progress_handler):
+        paths = {}
+        for resource, content in ((first, b"data"), (second, b"two")):
+            path = Path(target_path) / resource.evaluation_path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+            paths[resource.id] = str(path)
+        for downloaded in (0, 4, 7):
+            progress_handler(downloaded)
+        return paths
+
+    api.download_files.side_effect = download
+    result = await download_hps_files(ctx, "project-1", [first.id, second.id], str(tmp_path))
+
+    assert result["success"] is True
+    assert [entry["file_id"] for entry in result["files"]] == [first.id, second.id]
+    assert (tmp_path / "result.txt").read_bytes() == b"data"
+    assert (tmp_path / "nested" / "second.txt").read_bytes() == b"two"
+    assert [call.args for call in ctx.report_progress.await_args_list] == [
+        (0, 7),
+        (4, 7),
+        (7, 7),
+    ]
+    api.download_files.assert_called_once()
+
+
+async def test_download_multiple_files_rejects_unsafe_path(download_setup, tmp_path):
+    ctx, api, resource = download_setup
+    resource.evaluation_path = "../outside.txt"
+
+    result = await download_hps_files(ctx, "project-1", [resource.id], str(tmp_path))
+
+    assert result["success"] is False
+    api.download_files.assert_not_called()
+    assert not (tmp_path.parent / "outside.txt").exists()
