@@ -68,6 +68,7 @@ def get_projects(
     -------
     str
         Formatted list of projects matching the filters, or an error message.
+
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED
@@ -131,6 +132,7 @@ def delete_projects(
     -------
     str
         Summary of deleted projects and any errors encountered.
+
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED

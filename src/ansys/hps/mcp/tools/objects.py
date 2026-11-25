@@ -91,6 +91,7 @@ def get_objects(
     -------
     str
         Formatted list of objects matching the filters, or an error message.
+
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED

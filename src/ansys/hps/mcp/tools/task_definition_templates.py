@@ -285,7 +285,8 @@ def get_task_definition_templates(
     Returns
     -------
     str
-        JSON-formatted string containing the list of task definition templates matching the filters, or an error message.
+        JSON-formatted string containing the list of task definition templates matching the filters,
+        or an error message.
 
     """
     if (client := get_client(ctx)) is None:
@@ -767,6 +768,7 @@ async def apply_task_definition_template(
         Dict of hardware/scheduler overrides.
     environment : dict, optional
         Dict of environment variable overrides.
+
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED

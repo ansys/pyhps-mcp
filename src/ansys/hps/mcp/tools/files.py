@@ -163,9 +163,9 @@ def _download_and_publish(
                 published.append(destination)
         except Exception:
             for destination in published:
-                backup_path = backups.get(destination)
-                if backup_path is not None:
-                    backup_path.replace(destination)
+                restored_backup = backups.get(destination)
+                if restored_backup is not None:
+                    restored_backup.replace(destination)
                 else:
                     destination.unlink(missing_ok=True)
             raise
