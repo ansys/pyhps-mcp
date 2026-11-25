@@ -262,17 +262,29 @@ def get_task_definition_templates(
     ``execution_context_params``, and ``environment_params`` — use these
     to discover valid override keys for ``apply_task_definition_template``.
 
-    Args:
-        ctx: MCP server context.
-        id: Filter by template ID. Accepts a single ID string or a list
-            of ID strings.
-        name: Substring filter on template name (case-insensitive),
-            e.g. ``name="mapdl"``.
-        version: Substring filter on version (case-insensitive),
-            e.g. ``"2027 R1"``.
-        fields: Comma-separated fields to return, e.g. ``"id,name,version"``.
-        limit: Maximum number of templates to return.
-        query_params: Any additional query parameters.
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    id : str or list of str, optional
+        Filter by template ID. Accepts a single ID string or a list
+        of ID strings.
+    name : str, optional
+        Substring filter on template name (case-insensitive),
+        e.g. ``name="mapdl"``.
+    version : str, optional
+        Substring filter on version (case-insensitive),
+        e.g. ``"2027 R1"``.
+    fields : str or list of str, optional
+        Comma-separated fields to return, e.g. ``"id,name,version"``.
+    limit : int, optional
+        Maximum number of templates to return.
+    query_params : dict, optional
+        Any additional query parameters.
+    Returns
+    -------
+    str
+        JSON-formatted string containing the list of task definition templates matching the filters, or an error message.
 
     """
     if (client := get_client(ctx)) is None:
@@ -728,21 +740,32 @@ async def apply_task_definition_template(
     ``input_files`` is always a dict ``{"key": "/local/path"}``, even for
     a single file; matching is done by filename.
 
-    Args:
-        ctx: MCP server context.
-        id: Required — ID of the task definition template to apply
-            (obtain it from ``get_task_definition_templates``).
-        project_name: Name for the new project. Prompted if omitted.
-        software_version: Software version to use (e.g. ``"2024 R2"``).
-        num_cores: CPU cores per job. Equivalent to
-            ``resource_requirements={"num_cores": N}``. Prompted if omitted.
-        max_execution_time: Max seconds per job (default 3600).
-        num_jobs: Number of jobs to create immediately (default 0).
-        input_files: Dict ``{"key": "/local/path"}`` for each required file.
-        execution_context: Dict of solver/application-specific overrides.
-        resource_requirements: Dict of hardware/scheduler overrides.
-        environment: Dict of environment variable overrides.
-
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    id : str, optional
+        Required — ID of the task definition template to apply
+        (obtain it from ``get_task_definition_templates``).
+    project_name : str, optional
+        Name for the new project. Prompted if omitted.
+    software_version : str, optional
+        Software version to use (e.g. ``"2024 R2"``).
+    num_cores : int, optional
+        CPU cores per job. Equivalent to
+        ``resource_requirements={"num_cores": N}``. Prompted if omitted.
+    max_execution_time : float
+        Max seconds per job (default 3600).
+    num_jobs : int
+        Number of jobs to create immediately (default 0).
+    input_files : dict, optional
+        Dict ``{"key": "/local/path"}`` for each required file.
+    execution_context : dict, optional
+        Dict of solver/application-specific overrides.
+    resource_requirements : dict, optional
+        Dict of hardware/scheduler overrides.
+    environment : dict, optional
+        Dict of environment variable overrides.
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED

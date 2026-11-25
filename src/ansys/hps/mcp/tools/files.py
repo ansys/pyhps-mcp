@@ -270,14 +270,22 @@ async def download_hps_files(
     Direct-access files and files without stored content are skipped. Existing files
     are left untouched unless ``overwrite`` is enabled.
 
-    Args:
-        ctx: MCP context for authentication and optional progress notifications.
-        project_id: Project containing the file records.
-        file_ids: IDs of the files to download.
-        target_directory: Destination directory on the MCP server machine.
-        overwrite: Replace existing destination files when true.
+    Parameters
+    ----------
+    ctx : Context
+        MCP context for authentication and optional progress notifications.
+    project_id : str
+        Project containing the file records.
+    file_ids : list of str
+        IDs of the files to download.
+    target_directory : str
+        Destination directory on the MCP server machine.
+    overwrite : bool
+        Replace existing destination files when true.
 
-    Returns:
+    Returns
+    -------
+    dict
         A result containing downloaded file IDs, paths, and sizes, plus IDs of
         skipped files; or an error when the batch cannot be completed.
 

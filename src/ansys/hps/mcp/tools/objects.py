@@ -69,16 +69,28 @@ def get_objects(
 ) -> str:
     """Query HPS objects of any type within a project.
 
-    Args:
-        ctx: MCP server context.
-        project_id: ID of the project to query objects from.
-        object_type: Type of object to query (e.g. ``"jobs"``, ``"task_definitions"``).
-        fields: Comma-separated fields to return, e.g. ``"id,name,eval_status"``.
-        limit: Maximum number of results to return.
-        offset: Number of results to skip (for pagination).
-        query_params: Any additional filter/sort parameters
-            (e.g. ``{"eval_status": "evaluated", "sort": "-creation_time"}``).
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    project_id : str
+        ID of the project to query objects from.
+    object_type : str
+        Type of object to query (e.g. ``"jobs"``, ``"task_definitions"``).
+    fields : str or list of str, optional
+        Comma-separated fields to return, e.g. ``"id,name,eval_status"``.
+    limit : int, optional
+        Maximum number of results to return.
+    offset : int, optional
+        Number of results to skip (for pagination).
+    query_params : dict, optional
+        Any additional filter/sort parameters, e.g.
+        ``{"eval_status": "evaluated", "sort": "-creation_time"}``.
 
+    Returns
+    -------
+    str
+        Formatted list of objects matching the filters, or an error message.
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED

@@ -45,17 +45,29 @@ def get_projects(
 ) -> str:
     """List HPS projects with full filtering, sorting, and pagination.
 
-    Args:
-        ctx: MCP server context.
-        name: Filter by project name (substring, case-insensitive).
-        active: Filter by active status.
-        limit: Maximum number of projects to return.
-        fields: Comma-separated fields to return, e.g. ``"id,name,active"``.
-        eval_status: Return only projects that have jobs with this status
-            (e.g. ``"running"``, ``"failed"``).
-        query_params: Any additional query parameters
-            (e.g. ``{"sort": "-creation_time"}``).
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    name : str, optional
+        Filter by project name (substring, case-insensitive).
+    active : bool, optional
+        Filter by active status.
+    limit : int, optional
+        Maximum number of projects to return.
+    fields : str or list of str, optional
+        Comma-separated fields to return, e.g. ``"id,name,active"``.
+    eval_status : str, optional
+        Return only projects that have jobs with this status,
+        e.g. ``"running"``, ``"failed"``.
+    query_params : dict, optional
+        Any additional query parameters, e.g.
+        ``{"sort": "-creation_time"}``.
 
+    Returns
+    -------
+    str
+        Formatted list of projects matching the filters, or an error message.
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED
@@ -108,6 +120,17 @@ def delete_projects(
 
     Deleting a project removes **all** of its children (jobs, tasks, files, definitions).
 
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    project_ids : list of str
+        List of project IDs to delete.
+
+    Returns
+    -------
+    str
+        Summary of deleted projects and any errors encountered.
     """
     if (client := get_client(ctx)) is None:
         return CLIENT_NOT_CONNECTED
