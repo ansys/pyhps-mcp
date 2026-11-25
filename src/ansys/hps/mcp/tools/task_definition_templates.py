@@ -281,6 +281,7 @@ def get_task_definition_templates(
         Maximum number of templates to return.
     query_params : dict, optional
         Any additional query parameters.
+
     Returns
     -------
     str
