@@ -42,7 +42,7 @@ executable path:
 
 The ``connect_to_hps_lite`` tool uses PyHPS's ``create_hps_lite_client()``
 helper, which starts HPS-Lite if needed and creates an authenticated client.
-HPS-Lite restricts its proxy to the loopback address. Only use an executable
+HPS-Lite restricts its proxy to the local machine. Only use an executable
 you trust.
 
 To stop HPS-Lite and disconnect the MCP client, ask the assistant:
