@@ -15,6 +15,7 @@ env:
   PACKAGE_NAME: pyhps-mcp
   MAIN_PYTHON_VERSION: '3.13'
   DOCUMENTATION_CNAME: pyhps-mcp.docs.pyansys.com
+  UV_INDEX_URL: 'https://pypi.org/simple/'
   PIP_EXTRA_INDEX_URL: 'https://${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
   UV_EXTRA_INDEX_URL: 'https://${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
 
