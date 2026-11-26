@@ -4,7 +4,7 @@ requires = [ "hatchling" ]
 
 [project]
 name = "pyhps-mcp"
-version = "0.1.0"
+version = "0.1.dev0"
 description = "MCP server for PyHPS"
 readme = "README.rst"
 keywords = [
@@ -18,62 +18,72 @@ license = "Apache-2.0"
 license-files = [ "LICENSE" ]
 maintainers = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
 authors = [ { name = "Synopsys, Inc. and ANSYS, Inc.", email = "pyansys-core@synopsys.com" } ]
-requires-python = ">=3.12,<4"
+requires-python = ">=3.12,<3.16"
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Scientific/Engineering",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "ansys-common-mcp",
-  "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
-  "anyio>=4.0",
-  "fastmcp>=3.0.0,<4.0",
-  "keyring>=25.0",
-]
-optional-dependencies.dev = [
-  "pre-commit>=4.0",
-  "pyhps-mcp[doc,tests]",
-  "ruff>=0.11.0",
-]
-optional-dependencies.doc = [
-  "ansys-sphinx-theme>=0.14",
-  "pypdf>=4.0",
-  "sphinx>=7.0",
-  "sphinx-click>=5.0",
-  "sphinx-copybutton>=0.5",
-  "sphinx-design>=0.5",
-  "sphinx-jinja>=0.2",
-]
-optional-dependencies.tests = [
-  "pytest>=7.0",
-  "pytest-asyncio>=0.21",
-  "pytest-cov>=4.0",
-  "pytest-mock>=3.10",
+  "ansys-common-mcp>=0.3.6",
+  "ansys-hps-client>=0.13.0",
+  "anyio>=4.15",
+  "fastmcp>=4,<5",
+  "keyring>=25",
 ]
 urls.Documentation = "https://pyhps-mcp.docs.pyansys.com/"
-urls.Homepage = "https://github.com/ansys-internal/pyhps-mcp"
-urls.Issues = "https://github.com/ansys-internal/pyhps-mcp/issues"
-urls.Repository = "https://github.com/ansys-internal/pyhps-mcp"
+urls.Homepage = "https://github.com/ansys/pyhps-mcp"
+urls.Issues = "https://github.com/ansys/pyhps-mcp/issues"
+urls.Repository = "https://github.com/ansys/pyhps-mcp"
 scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.14.0",
+  "pre-commit>=4.0",
+  "ruff>=0.11.0",
+  { include-group = "doc" },
+]
+doc = [
+  "ansys-common-mcp==0.3.6",
+  "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
+  "ansys-sphinx-theme[autoapi,changelog]==1.11.0",
+  "anyio==4.15.1",
+  "fastmcp==4.1.0",
+  "keyring==25.7.0",
+  "pypdf==6.20.1",
+  "sphinx==9.1.1",
+  "sphinx-click==6.2.0",
+  "sphinx-copybutton==0.5.2",
+  "sphinx-design==0.7.0",
+  "sphinx-jinja==2.0.2",
+]
+tests = [
+  "ansys-common-mcp==0.3.6",
+  "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
+  "anyio==4.15.1",
+  "fastmcp==4.1.0",
+  "keyring==25.7.0",
+  "pytest==9.1.1",
+  "pytest-asyncio==1.4.0",
+  "pytest-cov==7.1.0",
+  "pytest-mock==3.16.0",
+]
 
 [tool.hatch]
 metadata.allow-direct-references = true
+build.targets.wheel.packages = [ "src/ansys/hps/mcp" ]
 build.targets.editable.packages = [ "src/ansys/hps/mcp" ]
 build.targets.editable.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"
-build.targets.wheel.packages = [ "src/ansys/hps/mcp" ]
 build.targets.wheel.sources."src/ansys/hps/mcp" = "ansys/hps/mcp"
-
-[tool.uv]
-sources.ansys-common-mcp = { git = "https://github.com/ansys/pyansys-common-mcp" }
 
 [tool.ruff]
 line-length = 100
@@ -105,10 +115,6 @@ ini_options.testpaths = [ "tests" ]
 ini_options.python_files = "test_*.py"
 ini_options.python_classes = "Test*"
 ini_options.python_functions = "test_*"
-ini_options.asyncio_mode = "auto"
-ini_options.markers = [
-  "integration: requires a running HPS service",
-]
 ini_options.addopts = [
   "--verbose",
   "--cov=ansys.hps.mcp",
@@ -116,19 +122,23 @@ ini_options.addopts = [
   "--cov-report=html",
   "--cov-report=xml",
 ]
+ini_options.markers = [
+  "integration: requires a running HPS service",
+]
+ini_options.asyncio_mode = "auto"
 
 [tool.coverage]
-run.omit = [ "*/__pycache__/*" ]
 run.source = [ "src" ]
+run.omit = [ "*/__pycache__/*" ]
 
 [tool.towncrier]
 package = "ansys.hps.mcp"
 directory = "doc/changelog.d"
 filename = "doc/source/changelog.rst"
-template = "doc/changelog.d/changelog_template.jinja"
 start_string = ".. towncrier release notes start\n"
-title_format = "`{version} <https://github.com/ansys-internal/pyhps-mcp/releases/tag/v{version}>`_ - {project_date}"
-issue_format = "`#{issue} <https://github.com/ansys-internal/pyhps-mcp/pull/{issue}>`_"
+template = "doc/changelog.d/changelog_template.jinja"
+title_format = "`{version} <https://github.com/ansys/pyhps-mcp/releases/tag/v{version}>`_ - {project_date}"
+issue_format = "`#{issue} <https://github.com/ansys/pyhps-mcp/pull/{issue}>`_"
 type = [
   { directory = "breaking", name = "Breaking", showcontent = true },
   { directory = "added", name = "Added", showcontent = true },
@@ -143,4 +153,15 @@ type = [
 
 [tool.pydocstyle]
 convention = "numpy"
-add_ignore = [ "D100", "D104" ]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+disallow_incomplete_defs = false
+warn_return_any = false
+warn_unused_configs = true
+exclude = ["tests/", ".venv/", "venv/"]
+
+[[tool.mypy.overrides]]
+module = "ansys.hps.mcp.context"
+ignore_errors = true

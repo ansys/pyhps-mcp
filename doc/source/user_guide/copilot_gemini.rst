@@ -40,7 +40,7 @@ You can also run without cloning the repository by using ``uvx``:
 
 .. code-block:: text
 
-  uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp
+  uvx --from git+https://github.com/ansys/pyhps-mcp pyhps-mcp
 
 GitHub Copilot (VS Code)
 ------------------------

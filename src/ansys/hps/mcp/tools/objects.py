@@ -1,24 +1,18 @@
-# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-
 #
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
 #
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """Generic CRUD tools for HPS project-scoped objects.
 
@@ -75,15 +69,28 @@ def get_objects(
 ) -> str:
     """Query HPS objects of any type within a project.
 
-    Args:
-        ctx: MCP server context.
-        project_id: ID of the project to query objects from.
-        object_type: Type of object to query (e.g. ``"jobs"``, ``"task_definitions"``).
-        fields: Comma-separated fields to return, e.g. ``"id,name,eval_status"``.
-        limit: Maximum number of results to return.
-        offset: Number of results to skip (for pagination).
-        query_params: Any additional filter/sort parameters
-            (e.g. ``{"eval_status": "evaluated", "sort": "-creation_time"}``).
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    project_id : str
+        ID of the project to query objects from.
+    object_type : str
+        Type of object to query (e.g. ``"jobs"``, ``"task_definitions"``).
+    fields : str or list of str, optional
+        Comma-separated fields to return, e.g. ``"id,name,eval_status"``.
+    limit : int, optional
+        Maximum number of results to return.
+    offset : int, optional
+        Number of results to skip (for pagination).
+    query_params : dict, optional
+        Any additional filter/sort parameters, e.g.
+        ``{"eval_status": "evaluated", "sort": "-creation_time"}``.
+
+    Returns
+    -------
+    str
+        Formatted list of objects matching the filters, or an error message.
 
     """
     if (client := get_client(ctx)) is None:

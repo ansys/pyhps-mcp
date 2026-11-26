@@ -1,9 +1,13 @@
 # Contribute
 
 Overall guidance on contributing to a PyAnsys library appears in the
-[Contributing](https://dev.docs.pyansys.com/how-to/contributing.html) topic
-in the *PyAnsys Developer's Guide*. Ensure that you are thoroughly familiar
-with this guide before attempting to contribute to PyHPS MCP.
+[Contributing] topic in the *PyAnsys Developer's Guide*. Ensure that you
+are thoroughly familiar with this guide before attempting to contribute to
+PyHPS MCP.
+
+[Contributing]: https://dev.docs.pyansys.com/how-to/contributing.html
+
+<!-- Begin content specific to your library here. -->
 
 ## Additional Resources
 
@@ -26,7 +30,7 @@ Or use `uv`:
 ```bash
 git clone https://github.com/ansys/pyhps-mcp.git
 cd pyhps-mcp
-uv sync --extra dev
+uv sync --group dev
 ```
 
 ## Pre-commit Hooks

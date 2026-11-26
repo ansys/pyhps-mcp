@@ -1,5 +1,18 @@
-# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+#
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """Download HPS files using the authenticated data-transfer client."""
 
@@ -150,9 +163,9 @@ def _download_and_publish(
                 published.append(destination)
         except Exception:
             for destination in published:
-                backup_path = backups.get(destination)
-                if backup_path is not None:
-                    backup_path.replace(destination)
+                restored_backup = backups.get(destination)
+                if restored_backup is not None:
+                    restored_backup.replace(destination)
                 else:
                     destination.unlink(missing_ok=True)
             raise
@@ -257,14 +270,22 @@ async def download_hps_files(
     Direct-access files and files without stored content are skipped. Existing files
     are left untouched unless ``overwrite`` is enabled.
 
-    Args:
-        ctx: MCP context for authentication and optional progress notifications.
-        project_id: Project containing the file records.
-        file_ids: IDs of the files to download.
-        target_directory: Destination directory on the MCP server machine.
-        overwrite: Replace existing destination files when true.
+    Parameters
+    ----------
+    ctx : Context
+        MCP context for authentication and optional progress notifications.
+    project_id : str
+        Project containing the file records.
+    file_ids : list of str
+        IDs of the files to download.
+    target_directory : str
+        Destination directory on the MCP server machine.
+    overwrite : bool
+        Replace existing destination files when true.
 
-    Returns:
+    Returns
+    -------
+    dict
         A result containing downloaded file IDs, paths, and sizes, plus IDs of
         skipped files; or an error when the batch cannot be completed.
 

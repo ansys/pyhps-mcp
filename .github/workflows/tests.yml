@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
 
       - name: Install dependencies
-        run: uv sync --extra tests
+        run: uv sync --group tests
 
       - name: Run tests
         run: uv run pytest -m "not integration" --cov=ansys.hps.mcp --cov-report=xml
@@ -89,7 +89,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv sync --extra tests
+          uv sync --group tests
           mkdir docker-compose-artifact
 
       - name: Start HPS services
