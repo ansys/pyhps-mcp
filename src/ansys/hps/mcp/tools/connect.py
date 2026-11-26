@@ -23,7 +23,11 @@
 """One-shot, conversational connection to an HPS server."""
 
 from ansys.common.mcp.logging_config import get_logger
-from ansys.hps.client import Client, HpsLite, stop_hps_lite as stop_hps_lite_instance
+from ansys.hps.client import (
+    Client,
+    create_hps_lite_client,
+    stop_hps_lite as stop_hps_lite_instance,
+)
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
 import requests
@@ -74,10 +78,8 @@ def _try_build_client(
 def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
     """Connect to the local HPS-Lite instance managed by a trusted executable.
 
-    Uses PyHPS's ``HpsLite`` helper to run ``hps-lite run --json`` without a
-    shell. This starts HPS-Lite if it is not already running. The command
-    output, including its API key, is captured internally and never included
-    in the tool result or logs.
+    Uses PyHPS's ``create_hps_lite_client()`` helper, which runs HPS-Lite and
+    creates an authenticated client. The API key is not returned or logged.
 
     Parameters
     ----------
@@ -88,25 +90,16 @@ def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
 
     """
     try:
-        instance = HpsLite(executable=executable_path, timeout=60).run()
+        client = create_hps_lite_client(
+            executable=executable_path,
+            timeout=60,
+            verify=True,
+        )
     except Exception:
-        return "Could not query HPS-Lite status. Check the executable path and startup logs."
-
-    if not instance.api_key.strip():
-        return "HPS-Lite did not return an API key for the running instance."
-
-    credentials = resolve_credentials(
-        url=instance.url,
-        api_key=instance.api_key,
-    )
-    try:
-        client = create_hps_client(credentials, verify=True)
-    except Exception:
-        return "Could not authenticate to the HPS-Lite instance. Verify it is healthy and retry."
+        return "Could not connect to HPS-Lite. Check the executable path and startup logs."
 
     ctx.fastmcp._lifespan_result.client = client
-    suffix = f" (PID {instance.pid})" if instance.pid > 0 else ""
-    return f"Connected to HPS-Lite at {instance.url}{suffix}."
+    return f"Connected to HPS-Lite at {client.url}."
 
 
 @app.tool(tags={"core"})
