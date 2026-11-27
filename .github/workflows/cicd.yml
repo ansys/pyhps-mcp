@@ -12,7 +12,7 @@ on:
     - cron: '30 4 * * *'
 
 env:
-  PACKAGE_NAME: pyhps-mcp
+  PACKAGE_NAME: ansys-hps-mcp
   MAIN_PYTHON_VERSION: '3.13'
   DOCUMENTATION_CNAME: pyhps-mcp.docs.pyansys.com
   PIP_EXTRA_INDEX_URL: 'https://${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'

@@ -20,17 +20,17 @@ launch PyHPS MCP from GitHub is:
 
 .. code:: text
 
-    uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp
+    uvx --from git+https://github.com/ansys-internal/pyhps-mcp ansys-hps-mcp
 
 GitHub Copilot (VS Code)
 ------------------------
 
 1. Open or create ``.vscode/mcp.json`` in your workspace.
-2. Add a server entry for ``pyhps-mcp`` using ``uvx`` and these arguments:
+2. Add a server entry for ``ansys-hps-mcp`` using ``uvx`` and these arguments:
 
   .. code-block:: text
 
-    ["--from", "git+https://github.com/ansys-internal/pyhps-mcp", "pyhps-mcp"]
+    ["--from", "git+https://github.com/ansys-internal/pyhps-mcp", "ansys-hps-mcp"]
 
 Example:
 
@@ -38,13 +38,13 @@ Example:
 
     {
       "servers": {
-        "pyhps-mcp": {
+        "ansys-hps-mcp": {
           "type": "stdio",
           "command": "uvx",
           "args": [
             "--from",
             "git+https://github.com/ansys-internal/pyhps-mcp",
-            "pyhps-mcp"
+            "ansys-hps-mcp"
           ]
         }
       },
@@ -55,7 +55,7 @@ Gemini
 ------
 
 1. Open or create ``.gemini/settings.json``.
-2. Add an MCP server entry named ``pyhps-mcp`` using ``uvx``.
+2. Add an MCP server entry named ``ansys-hps-mcp`` using ``uvx``.
 
 Example:
 
@@ -63,12 +63,12 @@ Example:
 
     {
       "mcpServers": {
-        "pyhps-mcp": {
+        "ansys-hps-mcp": {
           "command": "uvx",
           "args": [
             "--from",
             "git+https://github.com/ansys-internal/pyhps-mcp",
-            "pyhps-mcp"
+            "ansys-hps-mcp"
           ],
           "trust": true
         }

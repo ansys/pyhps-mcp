@@ -3,7 +3,7 @@ build-backend = "hatchling.build"
 requires = [ "hatchling" ]
 
 [project]
-name = "pyhps-mcp"
+name = "ansys-hps-mcp"
 version = "0.1.dev0"
 description = "MCP server for PyHPS"
 readme = "README.rst"
@@ -43,7 +43,7 @@ urls.Documentation = "https://pyhps-mcp.docs.pyansys.com/"
 urls.Homepage = "https://github.com/ansys/pyhps-mcp"
 urls.Issues = "https://github.com/ansys/pyhps-mcp/issues"
 urls.Repository = "https://github.com/ansys/pyhps-mcp"
-scripts.pyhps-mcp = "ansys.hps.mcp.__main__:main"
+scripts."ansys-hps-mcp" = "ansys.hps.mcp.__main__:main"
 
 [dependency-groups]
 dev = [

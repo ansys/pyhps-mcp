@@ -6,12 +6,12 @@ PyHPS MCP
    :target: https://docs.pyansys.com/
    :alt: PyAnsys
 
-.. |python| image:: https://img.shields.io/pypi/pyversions/pyhps-mcp?logo=pypi
-   :target: https://pypi.org/project/pyhps-mcp/
+.. |python| image:: https://img.shields.io/pypi/pyversions/ansys-hps-mcp?logo=pypi
+   :target: https://pypi.org/project/ansys-hps-mcp/
    :alt: Python
 
-.. |pypi| image:: https://img.shields.io/pypi/v/pyhps-mcp.svg?logo=python&logoColor=white
-   :target: https://pypi.org/project/pyhps-mcp
+.. |pypi| image:: https://img.shields.io/pypi/v/ansys-hps-mcp.svg?logo=python&logoColor=white
+   :target: https://pypi.org/project/ansys-hps-mcp
    :alt: PyPI
 
 .. |Apache| image:: https://img.shields.io/badge/License-Apache%202.0-blue.svg
@@ -86,13 +86,13 @@ an isolated environment and runs PyHPS MCP directly from GitHub:
 
 .. code:: bash
 
-      uvx --from git+https://github.com/ansys/pyhps-mcp pyhps-mcp
+      uvx --from git+https://github.com/ansys/pyhps-mcp ansys-hps-mcp
 
 For a local user installation, install the package from PyPI:
 
 .. code:: bash
 
-      pip install pyhps-mcp
+      pip install ansys-hps-mcp
 
 For development, clone the repository and install it in editable mode:
 
@@ -112,13 +112,13 @@ GitHub Copilot, add this entry to ``.vscode/mcp.json``:
 
       {
          "servers": {
-            "pyhps-mcp": {
+            "ansys-hps-mcp": {
                "type": "stdio",
                "command": "uvx",
                "args": [
                   "--from",
                   "git+https://github.com/ansys/pyhps-mcp",
-                  "pyhps-mcp"
+                  "ansys-hps-mcp"
                ]
             }
          }

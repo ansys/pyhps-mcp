@@ -50,7 +50,7 @@ def test_builds_production_and_http_server_configurations():
     assert stdio["args"] == [
         "--from",
         "git+https://github.com/ansys/pyhps-mcp",
-        "pyhps-mcp",
+        "ansys-hps-mcp",
     ]
     assert http == {"url": "http://0.0.0.0:9000/mcp"}
 
@@ -70,7 +70,7 @@ def test_main_forwards_help_to_shared_cli():
     original_app = __main__.app
     original_argv = sys.argv
     __main__.app = mock_app
-    sys.argv = ["pyhps-mcp", "--help"]
+    sys.argv = ["ansys-hps-mcp", "--help"]
     try:
         result = __main__.main()
     finally:
@@ -105,7 +105,7 @@ def test_main_starts_http_server_with_command_line_options():
     __main__.app = mock_app
     __main__.setup_logging = mock_setup_logging
     sys.argv = [
-        "pyhps-mcp",
+        "ansys-hps-mcp",
         "run",
         "--transport",
         "http",
@@ -154,7 +154,7 @@ def test_main_defaults_to_stdio_transport():
     original_argv = sys.argv
     __main__.app = mock_app
     __main__.setup_logging = MagicMock()
-    sys.argv = ["pyhps-mcp", "--url", "https://hps.example"]
+    sys.argv = ["ansys-hps-mcp", "--url", "https://hps.example"]
     try:
         result = __main__.main()
     finally:
@@ -172,7 +172,7 @@ def test_main_outputs_config_without_starting_server():
     original_dump_config = __main__._dump_config
     original_argv = sys.argv
     __main__._dump_config = mock_dump_config
-    sys.argv = ["pyhps-mcp", "config", "--client", "vscode", "--mode", "production"]
+    sys.argv = ["ansys-hps-mcp", "config", "--client", "vscode", "--mode", "production"]
     try:
         result = __main__.main()
     finally:
@@ -195,7 +195,7 @@ def test_main_debug_mode_adds_ansys_log_filter():
     __main__.app = mock_app
     __main__.setup_logging = MagicMock()
     logging.getLogger = lambda: mock_root_logger
-    sys.argv = ["pyhps-mcp", "run", "--debug"]
+    sys.argv = ["ansys-hps-mcp", "run", "--debug"]
     try:
         result = __main__.main()
     finally:

@@ -163,7 +163,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
 
 # Create the MCP server instance used by tools.py and __main__.py
 app = PyHPSMCP(
-    name="pyhps-mcp",
+    name="ansys-hps-mcp",
     instructions=(
         "You are connected to Ansys HPC Platform Services (HPS) via this MCP server. "
         "You can manage projects, jobs, evaluators, files, and templates "

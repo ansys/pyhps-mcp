@@ -43,7 +43,7 @@ def _build_stdio_server(args) -> dict:
             "args": [
                 "--from",
                 "git+https://github.com/ansys/pyhps-mcp",
-                "pyhps-mcp",
+                "ansys-hps-mcp",
             ],
         }
     else:
@@ -53,7 +53,7 @@ def _build_stdio_server(args) -> dict:
         project_dir = next(p for p in here.parents if (p / "pyproject.toml").exists())
         return {
             "command": "uv",
-            "args": ["run", "--directory", str(project_dir), "pyhps-mcp"],
+            "args": ["run", "--directory", str(project_dir), "ansys-hps-mcp"],
         }
 
 
@@ -67,7 +67,7 @@ def _dump_config(args):
 
     Supports lmstudio, vscode, and opencode config formats.
     With ``--mode dev`` (default): uses ``uv run --directory <project>``.
-    With ``--mode production``: uses ``uvx pyhps-mcp``.
+    With ``--mode production``: uses ``uvx ansys-hps-mcp``.
     """
     client = args.client
     is_stdio = args.transport == "stdio"
