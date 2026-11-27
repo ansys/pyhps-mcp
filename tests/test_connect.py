@@ -44,30 +44,25 @@ def test_generated_session_code_does_not_embed_api_key(monkeypatch):
     assert api_key not in startup_code
 
 
-def test_connect_to_hps_lite_uses_pyhps_helper_and_memory_credentials(monkeypatch):
+def test_connect_to_hps_lite_uses_pyhps_helper(monkeypatch):
     """Use PyHPS's HPS-Lite helper without exposing the API key."""
     executable = r"C:\Tools\hps-lite.exe"
-    url = "http://127.0.0.1:53920"
-    api_key = "hps-lite-secret"
-    hps_lite = MagicMock()
-    hps_lite.run.return_value = SimpleNamespace(url=url, api_key=api_key, pid=123)
-    create_hps_lite = MagicMock(return_value=hps_lite)
+    url = "http://127.0.0.1:53920/hps"
     create_client = MagicMock(return_value=SimpleNamespace(url=url))
     context = SimpleNamespace(
         fastmcp=SimpleNamespace(_lifespan_result=SimpleNamespace(client=None))
     )
-    monkeypatch.setattr("ansys.hps.mcp.tools.connect.HpsLite", create_hps_lite)
-    monkeypatch.setattr("ansys.hps.mcp.tools.connect.create_hps_client", create_client)
+    monkeypatch.setattr("ansys.hps.mcp.tools.connect.create_hps_lite_client", create_client)
 
     result = connect_to_hps_lite(context, executable)
 
-    assert result == f"Connected to HPS-Lite at {url} (PID 123)."
-    assert api_key not in result
+    assert result == f"Connected to HPS-Lite at {url}."
     assert context.fastmcp._lifespan_result.client.url == url
-    create_hps_lite.assert_called_once_with(executable=executable, timeout=60)
-    hps_lite.run.assert_called_once_with()
-    credentials = create_client.call_args.args[0]
-    assert credentials == HPSCredentials(url=url, api_key=api_key, token_storage="memory")
+    create_client.assert_called_once_with(
+        executable=executable,
+        timeout=60,
+        verify=True,
+    )
 
 
 def test_stop_hps_lite_stops_instance_and_clears_client(monkeypatch):

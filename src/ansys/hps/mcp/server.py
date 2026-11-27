@@ -135,6 +135,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
         """
         logger.info("Starting PyHPS MCP backend...")
 
+        self.context.client = None
         credentials = self.credentials
 
         if not credentials.url:

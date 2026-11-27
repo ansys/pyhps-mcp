@@ -4,37 +4,36 @@
 User guide
 ==========
 
-The PyHPS MCP user guide explains:
+Explore the supported MCP tools, connect an assistant, and learn how to use
+PyHPS MCP from chat.
 
-- What this MCP server does and what it needs to run.
-- Which APIs (MCP tools) are currently supported.
-- How to connect the server to both GitHub Copilot and Gemini.
+.. grid:: 1 2 2 3
+   :gutter: 2
 
-What this server provides
---------------------------
+   .. grid-item-card:: Overview and supported APIs :material-regular:`widgets`
+      :padding: 2 2 2 2
+      :link: supported_apis
+      :link-type: doc
 
-PyHPS MCP exposes workflows from
-Ansys HPC Platform Services (HPS) through MCP tools.
-When connected to an MCP-capable assistant, you can ask the AI to perform
-tasks using the registered tools.
+      Learn what PyHPS MCP provides and browse its registered tools.
 
-Runtime requirements
---------------------
+   .. grid-item-card:: Copilot and Gemini :material-regular:`forum`
+      :padding: 2 2 2 2
+      :link: copilot_gemini
+      :link-type: doc
 
-- Python 3.12 or newer.
-- Access to a running HPS deployment.
-- Valid HPS credentials for the workflows you want to run.
-- Network access from the MCP server process to the HPS URL.
-- An MCP-capable client, such as GitHub Copilot in VS Code or Gemini.
-- ``uv`` for the no-clone ``uvx`` workflow, or a local Python environment with
-   PyHPS MCP installed.
+      Connect the server to GitHub Copilot or Gemini.
 
-Guide contents
---------------
+   .. grid-item-card:: Chat Usage :material-regular:`chat`
+      :padding: 2 2 2 2
+      :link: chat_usage
+      :link-type: doc
+
+      See how an assistant selects tools to carry out HPS workflows.
 
 .. toctree::
-    :maxdepth: 2
+   :hidden:
 
-    supported_apis
-    copilot_gemini
-    chat_usage
+   supported_apis
+   copilot_gemini
+   chat_usage

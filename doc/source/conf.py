@@ -82,6 +82,7 @@ extensions = [
     "sphinx_click",
     "sphinx_jinja",
 ]
+sd_fontawesome_latex = True
 
 # numpydoc configuration
 numpydoc_show_class_members = False
