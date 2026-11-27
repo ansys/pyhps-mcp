@@ -94,7 +94,7 @@ jobs:
 
       - name: Start HPS services
         id: hps-services
-        uses: ansys/pyhps/.github/actions/hps_services@8682299535c8b04ec6b5193f593925e886afce76 # v0.14.dev0
+        uses: ansys/pyhps/.github/actions/hps_services@23fbc1ee2443b3352b85fad453b633a6078384fd # hps-release-mirror
         with:
           token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
           ghcr-username: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
