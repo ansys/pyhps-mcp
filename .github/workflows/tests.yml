@@ -14,55 +14,31 @@ on:
       PYANSYS_PYPI_PRIVATE_PAT:
         required: false
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+
   tests:
-    name: Tests / Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    name: "Unit tests with ${{ matrix.os }} and Python ${{ matrix.python }}"
+    runs-on: ${{ matrix.os }}
     permissions:
-      contents: read
-    env:
-      UV_EXTRA_INDEX_URL: 'https://PAT:${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
+      contents: read  # Required to checkout repository code when the repository is not public
     strategy:
-      fail-fast: false
       matrix:
-        python: ['3.12', '3.13', '3.14']
+          os: [ubuntu-latest, windows-latest]
+          python: ['3.12', '3.13', '3.14']
+      fail-fast: false
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "Run pytest"
+        uses: ansys/actions/tests-pytest@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
         with:
-          persist-credentials: false
-
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: ${{ matrix.python }}
-
-      - name: Configure private repo access
-        run: |
-          echo "machine github.com login PAT password ${GH_TOKEN}" > ~/.netrc
-          chmod 600 ~/.netrc
-        env:
-          GH_TOKEN: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
-
-      - name: Install dependencies
-        run: uv sync --group tests
-
-      - name: Run tests
-        run: uv run pytest -m "not integration" --cov=ansys.hps.mcp --cov-report=xml
-          --cov-report=html
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          flags: unittests
-          name: codecov-umbrella
-          fail_ci_if_error: false
+          pytest-markers: "-k 'mocked'"
+          pytest-extra-args: "-m 'not integration' --cov=ansys.hps.mcp --cov-report=xml \
+            --cov-report=html"
 
   integration:
     name: Integration tests
