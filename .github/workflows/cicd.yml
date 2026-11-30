@@ -89,13 +89,21 @@ jobs:
       contents: write # Write changelog fragment files to PR branch
       pull-requests: write # Create changelog comments on PR
     steps:
-      - uses: ansys/actions/code-style@f5e1481b9c128197a30d1dc1dfc52b8cd6865555 # v11.1.5
+      - uses: ansys/actions/code-style@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
 
-  style:
-    name: Style checks
-    uses: $/.github/workflows/style.yml
+  docs-style:
+    name: "Documentation Style Check"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # Needed to checkout the code
+      checks: write # Needed to create check runs for documentation style
+    steps:
+      - name: PyAnsys documentation style checks
+        uses: ansys/actions/doc-style@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
   tests:
     name: Tests
@@ -110,7 +118,7 @@ jobs:
   wheelhouse:
     name: Wheelhouse / ${{ matrix.os }} / ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    needs: [code-style, style, tests, actions-security, vulnerabilities]
+    needs: [code-style, docs-style, tests, actions-security, vulnerabilities]
     strategy:
       fail-fast: false
       matrix:
