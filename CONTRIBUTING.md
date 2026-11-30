@@ -60,7 +60,7 @@ pytest --cov=ansys.hps.mcp
 Build documentation locally using:
 
 ```bash
-sphinx-build -d .tox/doc_doctree doc/source doc/_build/html --color -j auto -W
+sphinx-build -d doc/_build/doctree doc/source doc/_build/html --color -j auto -W
 ```
 
 The built documentation will be in `doc/_build/html/`.
