@@ -114,6 +114,6 @@ This indicates HPS configuration is missing. The server will run without HPS con
 
 ## See Also
 
-- [PyHPS MCP Documentation](https://pyhps-mcp.docs.pyansys.com/)
+- [PyHPS MCP Documentation](https://hps-mcp.docs.pyansys.com/)
 - [Getting Started Guide](../doc/source/getting_started/)
 - [Contributing](../CONTRIBUTING.md)

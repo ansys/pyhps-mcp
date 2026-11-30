@@ -125,7 +125,7 @@ GitHub Copilot, add this entry to ``.vscode/mcp.json``:
       }
 
 For HPS URL and authentication setup, see the
-`getting started guide <https://pyhps-mcp.docs.pyansys.com/version/stable/getting_started/index.html>`_.
+`getting started guide <https://hps-mcp.docs.pyansys.com/version/stable/getting_started/index.html>`_.
 After connecting, ask the assistant to check HPS status or list the projects
 available to you. If the HPS backend is still starting, retry after a short
 wait.
@@ -133,17 +133,16 @@ wait.
 Tool reference
 --------------
 
-See the `user guide <https://pyhps-mcp.docs.pyansys.com/version/stable/user_guide/index.html>`_
+See the `user guide <https://hps-mcp.docs.pyansys.com/version/stable/user_guide/index.html>`_
 for supported APIs, client configuration, usage patterns, and prompt examples.
-The `examples <https://pyhps-mcp.docs.pyansys.com/version/stable/examples/index.html>`_
+The `examples <https://hps-mcp.docs.pyansys.com/version/stable/examples/index.html>`_
 provide more detailed workflows.
 
 Development
 -----------
 
 For contribution instructions, local documentation builds, testing, and
-coding standards, see `Contributing <https://pyhps-mcp.docs.pyansys.com/version/stable/contributing.html>`_.
-Issues and feature requests can be submitted through the
+coding standards, see `Contributing <https://hps-mcp.docs.pyansys.com/version/stable/contributing.html>`_.
 `GitHub issue tracker <https://github.com/ansys/pyhps-mcp/issues>`_.
 General PyAnsys questions can be sent to
 `pyansys.core@ansys.com <mailto:pyansys.core@ansys.com>`_.

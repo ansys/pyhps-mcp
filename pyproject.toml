@@ -39,7 +39,7 @@ dependencies = [
   "fastmcp>=4,<5",
   "keyring>=25",
 ]
-urls.Documentation = "https://pyhps-mcp.docs.pyansys.com/"
+urls.Documentation = "https://hps-mcp.docs.pyansys.com/"
 urls.Homepage = "https://github.com/ansys/pyhps-mcp"
 urls.Issues = "https://github.com/ansys/pyhps-mcp/issues"
 urls.Repository = "https://github.com/ansys/pyhps-mcp"

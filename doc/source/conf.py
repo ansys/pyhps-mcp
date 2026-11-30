@@ -18,7 +18,7 @@ project = "pyhps-mcp"
 copyright = f"(c) {datetime.now().year} ANSYS, Inc. All rights reserved"
 author = "ANSYS, Inc."
 release = version = __version__
-cname = os.getenv("DOCUMENTATION_CNAME", default="pyhps-mcp.docs.pyansys.com")
+cname = os.getenv("DOCUMENTATION_CNAME", default="hps-mcp.docs.pyansys.com/")
 switcher_version = get_version_match(__version__)
 
 html_theme = "ansys_sphinx_theme"
