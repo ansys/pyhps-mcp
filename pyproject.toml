@@ -35,7 +35,7 @@ classifiers = [
 dependencies = [
   "ansys-common-mcp>=0.3.6",
   "ansys-hps-client>=0.13.0",
-  "ansys-hps-data-transfer-client>=0.5.1",
+  "ansys-hps-data-transfer-client==0.5.1",
   "anyio>=4.15",
   "fastmcp>=4,<5",
   "keyring>=25",
