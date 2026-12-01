@@ -14,7 +14,7 @@ on:
 env:
   PACKAGE_NAME: ansys-hps-mcp
   MAIN_PYTHON_VERSION: '3.13'
-  DOCUMENTATION_CNAME: 'https://hps-mcp.docs.pyansys.com'
+  DOCUMENTATION_CNAME: 'hps-mcp.docs.pyansys.com'
   PIP_EXTRA_INDEX_URL: 'https://${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
   UV_EXTRA_INDEX_URL: 'https://${{ secrets.PYANSYS_PYPI_PRIVATE_PAT }}@pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/'
 
