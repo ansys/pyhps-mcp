@@ -37,7 +37,6 @@ jobs:
         uses: ansys/actions/tests-pytest@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
         with:
           group-dependencies-name: "tests"
-          pytest-markers: "-k 'mocked'"
           pytest-extra-args: "-m 'not integration' --cov=ansys.hps.mcp --cov-report=xml \
             --cov-report=html"
 
