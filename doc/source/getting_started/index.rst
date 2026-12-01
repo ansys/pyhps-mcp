@@ -22,6 +22,10 @@ run this command:
 
     pip install pyhps-mcp
 
+PyHPS (``ansys-hps-client``) is installed automatically as a dependency; you do
+not need to install or select a PyHPS version separately. Optional features can
+depend on the APIs exposed by the installed PyHPS build.
+
 Alternatively, to install the latest version from this library's
 `GitHub repository <https://github.com/ansys-internal/pyhps-mcp/>`_,
 run these commands:
