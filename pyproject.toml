@@ -95,6 +95,8 @@ explicit = true
 
 [tool.uv.sources]
 ansys-common-mcp = { index = "public-pypi" }
+ansys-hps-client = { index = "public-pypi" }
+ansys-hps-data-transfer-client = { index = "public-pypi" }
 
 [tool.ruff]
 line-length = 100
