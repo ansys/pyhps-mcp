@@ -35,7 +35,7 @@ classifiers = [
 dependencies = [
   "ansys-common-mcp>=0.3.6",
   "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
-  "ansys-hps-data-transfer-client>=0.5.1",
+  "ansys-hps-data-transfer-client @ git+https://github.com/ansys/pyhps-data-transfer.git",
   "anyio>=4.15",
   "fastmcp>=4,<5",
   "keyring>=25",
@@ -56,7 +56,7 @@ dev = [
 doc = [
   "ansys-common-mcp==0.3.6",
   "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
-  "ansys-hps-data-transfer-client==0.5.1",
+  "ansys-hps-data-transfer-client @ git+https://github.com/ansys/pyhps-data-transfer.git",
   "ansys-sphinx-theme[autoapi,changelog]==1.11.0",
   "anyio==4.15.1",
   "fastmcp==4.1.0",
@@ -71,7 +71,7 @@ doc = [
 tests = [
   "ansys-common-mcp==0.3.6",
   "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
-  "ansys-hps-data-transfer-client==0.5.1",
+  "ansys-hps-data-transfer-client @ git+https://github.com/ansys/pyhps-data-transfer.git",
   "anyio==4.15.1",
   "fastmcp==4.1.0",
   "keyring==25.7.0",
