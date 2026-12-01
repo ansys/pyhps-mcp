@@ -30,7 +30,7 @@ jobs:
     strategy:
       matrix:
           os: [ubuntu-latest, windows-latest]
-          python: ['3.12', '3.13', '3.14']
+          python: ['3.12', '3.13', '3.14', '3.15']
       fail-fast: false
     steps:
       - name: "Run pytest"
@@ -41,7 +41,7 @@ jobs:
             --cov-report=html"
 
   integration:
-    name: Integration tests
+    name: "Integration tests"
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,19 +56,19 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Configure private repo access
+      - name: "Configure private repo access"
         run: |
           echo "machine github.com login PAT password ${GH_TOKEN}" > ~/.netrc
           chmod 600 ~/.netrc
         env:
           GH_TOKEN: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
 
-      - name: Install dependencies
+      - name: "Install dependencies"
         run: |
           uv sync --group tests
           mkdir docker-compose-artifact
 
-      - name: Start HPS services
+      - name: "Start HPS services"
         id: hps-services
         uses: ansys/pyhps/.github/actions/hps_services@8682299535c8b04ec6b5193f593925e886afce76 # v0.14.dev0
         with:
@@ -77,14 +77,14 @@ jobs:
           ghcr-token: ${{ secrets.PYANSYS_CI_BOT_PACKAGE_TOKEN }}
           version: latest-dev
 
-      - name: Run integration tests
+      - name: "Run integration tests"
         run: uv run pytest -m integration --cov=ansys.hps.mcp --cov-report=xml --cov-report=html
         env:
           HPS_TEST_URL: ${{ steps.hps-services.outputs.url }}
           HPS_TEST_USERNAME: repadmin
           HPS_TEST_PASSWORD: repadmin
 
-      - name: Upload coverage to Codecov
+      - name: "Upload coverage to Codecov"
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
