@@ -76,7 +76,6 @@ def test_connect_to_hps_lite_uses_pyhps_helper_and_memory_credentials(monkeypatc
     assert credentials == HPSCredentials(url=url, api_key=api_key, token_storage="memory")
 
 
-
 @pytest.mark.skipif(
     not connect_tools._HPS_LITE_STOP_AVAILABLE,
     reason="requires PyHPS HPS-Lite stop support",
