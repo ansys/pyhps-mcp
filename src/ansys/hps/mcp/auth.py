@@ -18,6 +18,7 @@
 
 from dataclasses import dataclass
 from inspect import signature
+from typing import Any
 
 from ansys.hps.client import Client
 from ansys.hps.client.auth.api.oidc_login import browser_login, load_tokens, save_tokens
@@ -64,7 +65,7 @@ def create_hps_client(
             "whose Client supports the api_key parameter."
         )
 
-    client_kwargs = {
+    client_kwargs: dict[str, Any] = {
         "url": credentials.url,
         "username": credentials.username,
         "password": credentials.password,

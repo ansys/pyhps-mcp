@@ -24,6 +24,7 @@ except ImportError:
     HpsLite = None
     stop_hps_lite_instance = None
 
+from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
 import requests
