@@ -24,7 +24,12 @@ import pytest
 from ansys.hps.mcp.auth import API_KEY_ENV_VAR, HPSCredentials
 from ansys.hps.mcp.server import PyHPSMCP
 import ansys.hps.mcp.tools.connect as connect_tools
-from ansys.hps.mcp.tools.connect import connect_to_hps_lite, stop_hps_lite
+from ansys.hps.mcp.tools.connect import connect_to_hps, connect_to_hps_lite, stop_hps_lite
+
+
+@pytest.fixture()
+def mock_ctx():
+    return SimpleNamespace(fastmcp=SimpleNamespace(_lifespan_result=SimpleNamespace(client=None)))
 
 
 def test_generated_session_code_does_not_embed_api_key(monkeypatch):
@@ -126,3 +131,68 @@ def test_hps_lite_tools_report_when_pyhps_does_not_support_them(monkeypatch):
 
     assert connect_to_hps_lite(context, "hps-lite") == connect_tools._HPS_LITE_UNAVAILABLE_MESSAGE
     assert stop_hps_lite(context, "hps-lite") == connect_tools._HPS_LITE_UNAVAILABLE_MESSAGE
+
+
+def test_connect_to_hps_reuses_saved_credentials(mock_ctx, monkeypatch):
+    url = "https://hps.example/hps"
+    client = SimpleNamespace(url=url, username="test-user")
+    credentials = HPSCredentials(url=url)
+    resolve = MagicMock(return_value=credentials)
+    build = MagicMock(return_value=(client, None))
+    login = MagicMock()
+    monkeypatch.setattr(connect_tools, "load_tokens", MagicMock(return_value={"hps_url": url}))
+    monkeypatch.setattr(connect_tools, "resolve_credentials", resolve)
+    monkeypatch.setattr(connect_tools, "_try_build_client", build)
+    monkeypatch.setattr(connect_tools, "login", login)
+
+    result = connect_to_hps(mock_ctx, f"{url}/")
+
+    assert result == f"Connected to {url} as test-user (using saved credentials)."
+    assert mock_ctx.fastmcp._lifespan_result.client is client
+    resolve.assert_called_once_with(url=url, client_id="rep-cli", token_storage="keyring")
+    build.assert_called_once_with(credentials, True)
+    login.assert_not_called()
+
+
+def test_connect_to_hps_logs_in_when_no_saved_token_exists(mock_ctx, monkeypatch):
+    url = "https://hps.example/hps"
+    client = SimpleNamespace(url=url, username="test-user")
+    credentials = HPSCredentials(url=url)
+    load_tokens = MagicMock(side_effect=[{}, {"access_token": "access"}])
+    login = MagicMock()
+    resolve = MagicMock(return_value=credentials)
+    build = MagicMock(return_value=(client, None))
+    monkeypatch.setattr(connect_tools, "load_tokens", load_tokens)
+    monkeypatch.setattr(connect_tools, "login", login)
+    monkeypatch.setattr(connect_tools, "resolve_credentials", resolve)
+    monkeypatch.setattr(connect_tools, "_try_build_client", build)
+
+    result = connect_to_hps(mock_ctx, url, insecure=True)
+
+    assert result == f"Connected to {url} as test-user."
+    assert mock_ctx.fastmcp._lifespan_result.client is client
+    login.assert_called_once_with(
+        url,
+        storage="keyring",
+        open_browser=True,
+        client_id="rep-cli",
+        verify_ssl=False,
+    )
+    build.assert_called_once_with(credentials, False)
+
+
+def test_connect_to_hps_explains_tls_login_failure(mock_ctx, monkeypatch):
+    import requests
+
+    url = "https://hps.example/hps"
+    monkeypatch.setattr(connect_tools, "load_tokens", MagicMock(return_value={}))
+    monkeypatch.setattr(
+        connect_tools,
+        "login",
+        MagicMock(side_effect=requests.exceptions.SSLError("untrusted certificate")),
+    )
+
+    result = connect_to_hps(mock_ctx, url)
+
+    assert "presented a certificate that could not be verified" in result
+    assert "insecure=True" in result
