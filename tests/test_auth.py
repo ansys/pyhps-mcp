@@ -18,7 +18,9 @@
 
 from unittest.mock import patch
 
-from ansys.hps.mcp.auth import login, resolve_credentials
+import pytest
+
+from ansys.hps.mcp.auth import HPSCredentials, create_hps_client, login, resolve_credentials
 
 
 def test_resolve_credentials_uses_pyhps_tokens_when_no_explicit_credentials():
@@ -92,3 +94,32 @@ def test_login_uses_pyhps_oidc_and_persists_tokens():
         storage="disk",
         service_name="custom",
     )
+
+
+def test_create_hps_client_omits_unsupported_token_metadata(monkeypatch):
+    class LegacyClient:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    monkeypatch.setattr("ansys.hps.mcp.auth.Client", LegacyClient)
+
+    client = create_hps_client(
+        HPSCredentials(
+            url="https://hps.example/hps",
+            access_token="access-token",
+            token_metadata={"expires_in": 3600},
+        )
+    )
+
+    assert "token_metadata" not in client.kwargs
+
+
+def test_create_hps_client_rejects_api_key_when_unsupported(monkeypatch):
+    class LegacyClient:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    monkeypatch.setattr("ansys.hps.mcp.auth.Client", LegacyClient)
+
+    with pytest.raises(RuntimeError, match="API-key authentication requires"):
+        create_hps_client(HPSCredentials(url="https://hps.example/hps", api_key="api-key"))

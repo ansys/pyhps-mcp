@@ -16,12 +16,14 @@
 
 """One-shot, conversational connection to an HPS server."""
 
-from ansys.common.mcp.logging_config import get_logger
-from ansys.hps.client import (
-    Client,
-    create_hps_lite_client,
-    stop_hps_lite as stop_hps_lite_instance,
-)
+from ansys.hps.client import Client
+
+try:
+    from ansys.hps.client import HpsLite, stop_hps_lite as stop_hps_lite_instance
+except ImportError:
+    HpsLite = None
+    stop_hps_lite_instance = None
+
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
 import requests
@@ -38,6 +40,9 @@ logger = get_logger(__name__)
 
 _STORAGE_BACKEND = "keyring"
 _CLIENT_ID = "rep-cli"
+_HPS_LITE_UNAVAILABLE_MESSAGE = "HPS-Lite requires a PyHPS client build with HPS-Lite support."
+_HPS_LITE_CONNECT_AVAILABLE = HpsLite is not None
+_HPS_LITE_STOP_AVAILABLE = stop_hps_lite_instance is not None
 
 
 def _normalize_url(url: str) -> str:
@@ -83,12 +88,23 @@ def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
         Path to the trusted HPS-Lite executable.
 
     """
+    if HpsLite is None:
+        return _HPS_LITE_UNAVAILABLE_MESSAGE
+
     try:
-        client = create_hps_lite_client(
-            executable=executable_path,
-            timeout=60,
-            verify=True,
-        )
+        instance = HpsLite(executable=executable_path, timeout=60).run()
+    except Exception:
+        return "Could not query HPS-Lite status. Check the executable path and startup logs."
+
+    if not instance.api_key.strip():
+        return "HPS-Lite did not return an API key for the running instance."
+
+    credentials = resolve_credentials(
+        url=instance.url,
+        api_key=instance.api_key,
+    )
+    try:
+        client = create_hps_client(credentials, verify=True)
     except Exception:
         return "Could not connect to HPS-Lite. Check the executable path and startup logs."
 
@@ -108,6 +124,9 @@ def stop_hps_lite(ctx: Context, executable_path: str) -> str:
         Path to the trusted HPS-Lite executable.
 
     """
+    if stop_hps_lite_instance is None:
+        return _HPS_LITE_UNAVAILABLE_MESSAGE
+
     try:
         stop_hps_lite_instance(executable=executable_path, timeout=30)
     except Exception:

@@ -31,6 +31,10 @@ from ansys.hps.mcp import app
 from ansys.hps.mcp.tools._utils import get_client
 
 logger = get_logger(__name__)
+_BATCH_DOWNLOAD_SUPPORTED = callable(getattr(ProjectApi, "download_files", None))
+_BATCH_DOWNLOAD_UNAVAILABLE_MESSAGE = (
+    "Multi-file downloads require a PyHPS client build with ProjectApi.download_files support."
+)
 
 
 def _validate_filename(filename: str) -> str:
@@ -296,6 +300,8 @@ async def download_hps_files(
             "success": False,
             "error": "HPS client not connected. Check configuration and credentials.",
         }
+    if not _BATCH_DOWNLOAD_SUPPORTED:
+        return {"success": False, "error": _BATCH_DOWNLOAD_UNAVAILABLE_MESSAGE}
     if not file_ids:
         return {"success": False, "error": "Provide at least one file ID."}
     if len(set(file_ids)) != len(file_ids):
