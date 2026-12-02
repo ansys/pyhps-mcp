@@ -37,7 +37,7 @@ dependencies = [
   "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
   "ansys-hps-data-transfer-client @ git+https://github.com/ansys/pyhps-data-transfer.git",
   "anyio>=4.15",
-  "fastmcp>=4,<5",
+  "fastmcp>=4.1.3,<5",
   "keyring>=25",
 ]
 urls.Documentation = "https://hps-mcp.docs.pyansys.com/"
@@ -59,7 +59,7 @@ doc = [
   "ansys-hps-data-transfer-client @ git+https://github.com/ansys/pyhps-data-transfer.git",
   "ansys-sphinx-theme[autoapi,changelog]==1.11.0",
   "anyio==4.15.1",
-  "fastmcp==4.1.0",
+  "fastmcp==4.1.3",
   "keyring==25.7.0",
   "pypdf==6.20.1",
   "sphinx==9.1.1",
@@ -73,7 +73,7 @@ tests = [
   "ansys-hps-client @ git+https://github.com/ansys/pyhps.git",
   "ansys-hps-data-transfer-client @ git+https://github.com/ansys/pyhps-data-transfer.git",
   "anyio==4.15.1",
-  "fastmcp==4.1.0",
+  "fastmcp==4.1.3",
   "keyring==25.7.0",
   "pytest==9.1.1",
   "pytest-asyncio==1.4.0",
