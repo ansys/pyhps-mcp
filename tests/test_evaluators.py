@@ -84,3 +84,52 @@ def test_analyze_resources_reports_no_matches(mock_ctx):
 
     assert result == "No evaluators or scalers found matching the requirements."
     mock_rms_api.return_value.analyze.assert_called_once()
+
+
+def test_analyze_resources_formats_matches_and_forwards_requirements(mock_ctx, monkeypatch):
+    api = MagicMock()
+    api.analyze.return_value = SimpleNamespace(
+        analytics=SimpleNamespace(
+            number_matching=3,
+            number_assignable=2,
+            number_accessible=1,
+            number_accessible_assignable_and_matching=1,
+        ),
+        evaluators=[
+            SimpleNamespace(
+                evaluator_id="evaluator-1",
+                requirements=SimpleNamespace(
+                    has_applications=True,
+                    has_hardware=True,
+                    has_platform=True,
+                    accessible=True,
+                ),
+            )
+        ],
+        scalers=[SimpleNamespace(scaler_id="scaler-1", compute_resource_set_id="set-1")],
+    )
+    monkeypatch.setattr(evaluators_tools, "RmsApi", MagicMock(return_value=api))
+
+    result = json.loads(
+        analyze_resources(
+            mock_ctx,
+            software_name="Fluent",
+            version="2026 R1",
+            num_cores=8,
+            platform="linux",
+            memory=32,
+        )
+    )
+
+    assert result["analytics"] == {
+        "matching": 3,
+        "assignable": 2,
+        "accessible": 1,
+        "ready": 1,
+    }
+    assert result["evaluators"][0]["evaluator_id"] == "evaluator-1"
+    assert result["scalers"] == [{"scaler_id": "scaler-1", "compute_resource_set_id": "set-1"}]
+    requirements = api.analyze.call_args.args[0]
+    assert requirements.software_requirements[0].name == "Fluent"
+    assert requirements.resource_requirements.num_cores == 8
+    assert requirements.resource_requirements.platform == "linux"
