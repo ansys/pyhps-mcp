@@ -89,8 +89,13 @@ jobs:
       contents: write # Write changelog fragment files to PR branch
       pull-requests: write # Create changelog comments on PR
     steps:
-      - uses: ansys/actions/code-style@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
+      - name: "Run PyAnsys code style checks"
+        uses: ansys/actions/code-style@06390ed64756cfc992121a6d6626a811e352c0e9 # v11.2.1
         with:
+          commit-changes: true
+          token: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
+          bot-user: ${{ secrets.PYANSYS_CI_BOT_USERNAME }}
+          bot-email: ${{ secrets.PYANSYS_CI_BOT_EMAIL }}
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
 
   docs-style:
