@@ -65,8 +65,8 @@ wheels = [
 
 [[package]]
 name = "ansys-hps-client"
-version = "0.14.dev0"
-source = { git = "https://github.com/ansys/pyhps.git#23fbc1ee2443b3352b85fad453b633a6078384fd" }
+version = "0.13.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ansys-hps-data-transfer-client" },
     { name = "backoff" },
@@ -78,11 +78,15 @@ dependencies = [
     { name = "requests" },
     { name = "websocket-client" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/17/ed/e37591f6a5ffb67f89e6008073f720076aa70e4d4a6af094964d52e90169/ansys_hps_client-0.13.0.tar.gz", hash = "sha256:9ffb2f427df3c447cff71ff94597d73e5b4a5b5c5f446c06dcf6e75cc35f5ff1", size = 79899, upload-time = "2026-08-10T13:04:26.11Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4d/f9/385de6e60dd262a8e32f253bfe5c1f545d6726443914ddb6ddb1236e94ba/ansys_hps_client-0.13.0-py3-none-any.whl", hash = "sha256:fbfa8ab55f34e08f9dbc661c2b8e3723be0d8d70e8c395d1c54ed07f1c64c5c9", size = 162378, upload-time = "2026-08-10T13:04:24.682Z" },
+]
 
 [[package]]
 name = "ansys-hps-data-transfer-client"
-version = "0.6.dev0"
-source = { git = "https://github.com/ansys/pyhps-data-transfer.git#0394fd84ad130c49fa20c2aceb89a072f5a6f5b1" }
+version = "0.5.1"
+source = { registry = "https://pypi.org/simple/" }
 dependencies = [
     { name = "asyncio-atexit" },
     { name = "backoff" },
@@ -92,6 +96,10 @@ dependencies = [
     { name = "psutil" },
     { name = "pydantic" },
     { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b1/e4/69f9aab00f45590c2cc1a16326bcbc60b0ffeebbb78c51354997cb081e66/ansys_hps_data_transfer_client-0.5.1.tar.gz", hash = "sha256:20e9c9447423a3c15d604672042170c3adf224c5a45141117b840fa07fa1f5d1", size = 29925, upload-time = "2026-11-30T12:49:36.899Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4e/ac/845372da49138604b9f52108d6b9f691a9597894226a78b4ba62667f43ae/ansys_hps_data_transfer_client-0.5.1-py3-none-any.whl", hash = "sha256:900d4b939dfc6dd9b7be3eee73de79207de18762a47bac8113ddcf16f2d117b0", size = 45032, upload-time = "2026-11-30T12:49:35.477Z" },
 ]
 
 [[package]]
@@ -157,8 +165,8 @@ tests = [
 [package.metadata]
 requires-dist = [
     { name = "ansys-common-mcp", specifier = ">=0.3.6", index = "https://pypi.org/simple/" },
-    { name = "ansys-hps-client", git = "https://github.com/ansys/pyhps.git" },
-    { name = "ansys-hps-data-transfer-client", index = "https://pypi.org/simple/" },
+    { name = "ansys-hps-client", specifier = ">=0.13.0" },
+    { name = "ansys-hps-data-transfer-client", specifier = ">=0.5.1", index = "https://pypi.org/simple/" },
     { name = "anyio", specifier = ">=4.15" },
     { name = "fastmcp", specifier = ">=4.1.3,<5" },
     { name = "keyring", specifier = ">=25" },
@@ -167,8 +175,8 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "ansys-common-mcp", specifier = "==0.3.6", index = "https://pypi.org/simple/" },
-    { name = "ansys-hps-client", git = "https://github.com/ansys/pyhps.git" },
-    { name = "ansys-hps-data-transfer-client", index = "https://pypi.org/simple/" },
+    { name = "ansys-hps-client", specifier = "==0.13.0" },
+    { name = "ansys-hps-data-transfer-client", specifier = "==0.5.1", index = "https://pypi.org/simple/" },
     { name = "ansys-sphinx-theme", extras = ["autoapi", "changelog"], specifier = "==1.11.0" },
     { name = "anyio", specifier = "==4.15.1" },
     { name = "fastmcp", specifier = "==4.1.3" },
@@ -185,8 +193,8 @@ dev = [
 ]
 doc = [
     { name = "ansys-common-mcp", specifier = "==0.3.6", index = "https://pypi.org/simple/" },
-    { name = "ansys-hps-client", git = "https://github.com/ansys/pyhps.git" },
-    { name = "ansys-hps-data-transfer-client", index = "https://pypi.org/simple/" },
+    { name = "ansys-hps-client", specifier = "==0.13.0" },
+    { name = "ansys-hps-data-transfer-client", specifier = "==0.5.1", index = "https://pypi.org/simple/" },
     { name = "ansys-sphinx-theme", extras = ["autoapi", "changelog"], specifier = "==1.11.0" },
     { name = "anyio", specifier = "==4.15.1" },
     { name = "fastmcp", specifier = "==4.1.3" },
@@ -200,8 +208,8 @@ doc = [
 ]
 tests = [
     { name = "ansys-common-mcp", specifier = "==0.3.6", index = "https://pypi.org/simple/" },
-    { name = "ansys-hps-client", git = "https://github.com/ansys/pyhps.git" },
-    { name = "ansys-hps-data-transfer-client", index = "https://pypi.org/simple/" },
+    { name = "ansys-hps-client", specifier = "==0.13.0" },
+    { name = "ansys-hps-data-transfer-client", specifier = "==0.5.1", index = "https://pypi.org/simple/" },
     { name = "anyio", specifier = "==4.15.1" },
     { name = "fastmcp", specifier = "==4.1.3" },
     { name = "keyring", specifier = "==25.7.0" },
