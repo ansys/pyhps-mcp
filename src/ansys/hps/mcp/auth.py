@@ -5,11 +5,20 @@
 """Resolve HPS credentials using the authentication APIs provided by pyhps."""
 
 from dataclasses import dataclass
+from inspect import signature
 
 from ansys.hps.client import Client
 from ansys.hps.client.auth.api.oidc_login import browser_login, load_tokens, save_tokens
 
 API_KEY_ENV_VAR = "PYHPS_MCP_API_KEY"
+
+
+def _client_supports_parameter(name: str) -> bool:
+    """Return whether the installed PyHPS Client declares a parameter."""
+    try:
+        return name in signature(Client).parameters
+    except (TypeError, ValueError):
+        return False
 
 
 @dataclass
@@ -37,19 +46,29 @@ def create_hps_client(
     if not credentials.url:
         raise ValueError("An HPS URL is required to create a client.")
 
-    return Client(
-        url=credentials.url,
-        username=credentials.username,
-        password=credentials.password,
-        access_token=credentials.access_token,
-        refresh_token=credentials.refresh_token,
-        token_metadata=credentials.token_metadata,
-        api_key=credentials.api_key,
-        client_id=credentials.client_id,
-        client_secret=credentials.client_secret,
-        token_storage="memory" if credentials.api_key else credentials.token_storage,
-        verify=verify,
-    )
+    if credentials.api_key and not _client_supports_parameter("api_key"):
+        raise RuntimeError(
+            "API-key authentication requires an ansys-hps-client build "
+            "whose Client supports the api_key parameter."
+        )
+
+    client_kwargs = {
+        "url": credentials.url,
+        "username": credentials.username,
+        "password": credentials.password,
+        "access_token": credentials.access_token,
+        "refresh_token": credentials.refresh_token,
+        "client_id": credentials.client_id,
+        "client_secret": credentials.client_secret,
+        "token_storage": "memory" if credentials.api_key else credentials.token_storage,
+        "verify": verify,
+    }
+    if credentials.api_key:
+        client_kwargs["api_key"] = credentials.api_key
+    if credentials.token_metadata is not None and _client_supports_parameter("token_metadata"):
+        client_kwargs["token_metadata"] = credentials.token_metadata
+
+    return Client(**client_kwargs)
 
 
 def resolve_credentials(

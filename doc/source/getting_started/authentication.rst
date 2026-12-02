@@ -46,6 +46,11 @@ starts HPS-Lite if necessary. HPS-Lite restricts its proxy to the loopback
 address. MCP keeps the returned API key in memory without logging or saving it.
 Only use an executable you trust.
 
+HPS-Lite connection and stop tools are available only when the installed PyHPS
+build provides the required helpers. If they are unavailable, the tools report
+that HPS-Lite is unsupported; connecting to a regular HPS deployment with
+``connect_to_hps`` is unaffected.
+
 To stop HPS-Lite and disconnect the MCP client, ask the assistant:
 
 .. code:: text

@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+import ansys.hps.mcp.tools.files as files_tools
 from ansys.hps.mcp.tools.files import download_hps_file, download_hps_files
 
 
@@ -196,6 +197,10 @@ async def test_destination_created_during_transfer(download_setup, tmp_path):
     assert (tmp_path / "result.txt").read_bytes() == b"other writer"
 
 
+@pytest.mark.skipif(
+    not files_tools._BATCH_DOWNLOAD_SUPPORTED,
+    reason="requires PyHPS ProjectApi.download_files support",
+)
 async def test_download_multiple_files_and_progress(download_setup, tmp_path):
     ctx, api, first = download_setup
     second = SimpleNamespace(
@@ -233,6 +238,10 @@ async def test_download_multiple_files_and_progress(download_setup, tmp_path):
     api.download_files.assert_called_once()
 
 
+@pytest.mark.skipif(
+    not files_tools._BATCH_DOWNLOAD_SUPPORTED,
+    reason="requires PyHPS ProjectApi.download_files support",
+)
 async def test_download_multiple_files_rejects_unsafe_path(download_setup, tmp_path):
     ctx, api, resource = download_setup
     resource.evaluation_path = "../outside.txt"
@@ -242,3 +251,18 @@ async def test_download_multiple_files_rejects_unsafe_path(download_setup, tmp_p
     assert result["success"] is False
     api.download_files.assert_not_called()
     assert not (tmp_path.parent / "outside.txt").exists()
+
+
+async def test_batch_download_reports_unsupported_pyhps_client(
+    download_setup, tmp_path, monkeypatch
+):
+    ctx, api, resource = download_setup
+    monkeypatch.setattr(files_tools, "_BATCH_DOWNLOAD_SUPPORTED", False)
+
+    result = await download_hps_files(ctx, "project-1", [resource.id], str(tmp_path))
+
+    assert result == {
+        "success": False,
+        "error": files_tools._BATCH_DOWNLOAD_UNAVAILABLE_MESSAGE,
+    }
+    api.get_files.assert_not_called()
