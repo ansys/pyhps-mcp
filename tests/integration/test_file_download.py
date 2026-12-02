@@ -12,6 +12,7 @@ from ansys.hps.client import Client
 from ansys.hps.client.jms import File, JmsApi, Project, ProjectApi
 import pytest
 
+import ansys.hps.mcp.tools.files as files_tools
 from ansys.hps.mcp.tools.files import download_hps_file, download_hps_files
 
 pytestmark = [
@@ -49,6 +50,10 @@ async def test_file_download_round_trip(tmp_path):
         jms.delete_project(project)
 
 
+@pytest.mark.skipif(
+    not files_tools._BATCH_DOWNLOAD_SUPPORTED,
+    reason="requires PyHPS ProjectApi.download_files support",
+)
 async def test_multiple_file_download_round_trip(tmp_path):
     client = Client(
         url=os.environ["HPS_TEST_URL"],
