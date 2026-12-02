@@ -64,7 +64,7 @@ jobs:
           GH_TOKEN: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}
 
       - name: Install dependencies
-        run: uv sync --extra tests
+        run: uv sync --group tests
 
       - name: Install PyHPS 0.13.0
         run: uv pip install --python .venv/bin/python --reinstall "ansys-hps-client
