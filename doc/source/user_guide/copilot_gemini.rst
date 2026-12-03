@@ -40,7 +40,7 @@ You can also run without cloning the repository by using ``uvx``:
 
 .. code-block:: text
 
-  uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp
+  uvx --from git+https://github.com/ansys/pyhps-mcp ansys-hps-mcp
 
 GitHub Copilot (VS Code)
 ------------------------
@@ -51,7 +51,7 @@ Add this configuration to your workspace MCP file (``.vscode/mcp.json``):
 
     {
       "servers": {
-        "pyhps-mcp": {
+        "ansys-hps-mcp": {
           "type": "stdio",
           "command": "<path-to-your-venv-python>",
           "args": ["-m", "ansys.hps.mcp", "run", "--token-storage", "keyring"]
@@ -69,7 +69,7 @@ Add this configuration to ``.gemini/settings.json``:
 
     {
       "mcpServers": {
-        "pyhps-mcp": {
+        "ansys-hps-mcp": {
           "command": "<path-to-your-venv-python>",
           "args": ["-m", "ansys.hps.mcp", "run", "--token-storage", "keyring"],
           "trust": true

@@ -18,7 +18,7 @@ project = "pyhps-mcp"
 copyright = f"(c) {datetime.now().year} ANSYS, Inc. All rights reserved"
 author = "ANSYS, Inc."
 release = version = __version__
-cname = os.getenv("DOCUMENTATION_CNAME", default="pyhps-mcp.docs.pyansys.com")
+cname = os.getenv("DOCUMENTATION_CNAME", default="hps-mcp.docs.pyansys.com/")
 switcher_version = get_version_match(__version__)
 
 html_theme = "ansys_sphinx_theme"
@@ -38,7 +38,7 @@ html_theme_options = {
         "version_match": switcher_version,
     },
     "check_switcher": False,
-    "github_url": "https://github.com/ansys-internal/pyhps-mcp",
+    "github_url": "https://github.com/ansys/pyhps-mcp",
     "show_prev_next": False,
     "show_breadcrumbs": True,
     "collapse_navigation": True,
@@ -49,7 +49,7 @@ html_theme_options = {
     "icon_links": [
         {
             "name": "Support",
-            "url": "https://github.com/ansys-internal/pyhps-mcp/discussions",
+            "url": "https://github.com/ansys/pyhps-mcp/discussions",
             "icon": "fa fa-comment fa-fw",
         },
         {
@@ -63,23 +63,26 @@ html_theme_options = {
         "minMatchCharLength": 2,
         "ignoreLocation": True,
     },
+    "ansys_sphinx_theme_autoapi": {
+        "project": project,
+    },
 }
 
 linkcheck_ignore = []
 
 if switcher_version != "dev":
-    linkcheck_ignore.append(
-        f"https://github.com/ansys-internal/pyhps-mcp/releases/tag/v{__version__}"
-    )
+    linkcheck_ignore.append(f"https://github.com/ansys/pyhps-mcp/releases/tag/v{__version__}")
 
 # Sphinx extensions
 extensions = [
+    "ansys_sphinx_theme.extension.autoapi",
     "sphinx.ext.intersphinx",
     "sphinx_copybutton",
     "sphinx_design",
     "sphinx_click",
     "sphinx_jinja",
 ]
+sd_fontawesome_latex = True
 
 # numpydoc configuration
 numpydoc_show_class_members = False
@@ -107,6 +110,25 @@ source_suffix = {
 
 typehints_defaults = "comma"
 latex_additional_files = [watermark, ansys_logo_white, ansys_logo_white_cropped]
-suppress_warnings = ["ref.python"]
+suppress_warnings = [
+    "ref.python",
+    "toc.not_included",  # Caused by the autoapi extension
+    "toc.not_readable",  # Caused by incorrect autoapi-generated toctree references
+    "autoapi.python_import_resolution",  # Needed due to autoapi limitations
+]
 
 exclude_patterns = ["changelog/*.md"]
+
+
+def prepare_jinja_env(jinja_env) -> None:
+    """Customize the jinja env.
+
+    Notes
+    -----
+    See https://jinja.palletsprojects.com/en/3.0.x/api/#jinja2.Environment
+
+    """
+    jinja_env.globals["project_name"] = project
+
+
+autoapi_prepare_jinja_env = prepare_jinja_env

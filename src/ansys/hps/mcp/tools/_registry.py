@@ -1,24 +1,18 @@
-# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-
 #
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
 #
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """Object type registry for generic CRUD tools.
 
@@ -32,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import inspect
-from typing import Any
+from typing import Any, cast
 
 import ansys.hps.client.jms as _jms
 from ansys.hps.client.jms import ProjectApi
@@ -58,8 +52,8 @@ class ObjectTypeInfo:
 
 def _all_subclasses(cls: type) -> set[type]:
     """Recursively collect all subclasses of *cls*."""
-    result = set()
-    for sub in cls.__subclasses__():
+    result: set[type] = set()
+    for sub in cast(list[type], cls.__subclasses__()):
         result.add(sub)
         result.update(_all_subclasses(sub))
     return result
@@ -114,7 +108,7 @@ def _build_registry() -> dict[str, ObjectTypeInfo]:
             if base and children:
                 subtypes = {}
                 for child in children:
-                    schema = child.Meta.schema()
+                    schema = child.Meta.schema()  # type: ignore[attr-defined]
                     type_key = schema.dump(child()).get("type")
                     if type_key:
                         subtypes[type_key] = child
@@ -171,7 +165,7 @@ def describe_fields(object_type: str) -> dict[str, Any]:
 
 def _extract_fields(cls: type) -> list[dict[str, str]]:
     """Extract field info from a model class's ``__init__`` signature."""
-    sig = inspect.signature(cls.__init__)
+    sig = inspect.signature(cls.__init__)  # type: ignore[misc]
     fields = []
     for name, param in sig.parameters.items():
         if name in ("self", "kwargs"):

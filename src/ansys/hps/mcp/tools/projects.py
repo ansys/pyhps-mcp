@@ -1,24 +1,18 @@
-# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-
 #
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
 #
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """HPS project tools."""
 
@@ -51,16 +45,29 @@ def get_projects(
 ) -> str:
     """List HPS projects with full filtering, sorting, and pagination.
 
-    Args:
-        ctx: MCP server context.
-        name: Filter by project name (substring, case-insensitive).
-        active: Filter by active status.
-        limit: Maximum number of projects to return.
-        fields: Comma-separated fields to return, e.g. ``"id,name,active"``.
-        eval_status: Return only projects that have jobs with this status
-            (e.g. ``"running"``, ``"failed"``).
-        query_params: Any additional query parameters
-            (e.g. ``{"sort": "-creation_time"}``).
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    name : str, optional
+        Filter by project name (substring, case-insensitive).
+    active : bool, optional
+        Filter by active status.
+    limit : int, optional
+        Maximum number of projects to return.
+    fields : str or list of str, optional
+        Comma-separated fields to return, e.g. ``"id,name,active"``.
+    eval_status : str, optional
+        Return only projects that have jobs with this status,
+        e.g. ``"running"``, ``"failed"``.
+    query_params : dict, optional
+        Any additional query parameters, e.g.
+        ``{"sort": "-creation_time"}``.
+
+    Returns
+    -------
+    str
+        Formatted list of projects matching the filters, or an error message.
 
     """
     if (client := get_client(ctx)) is None:
@@ -113,6 +120,18 @@ def delete_projects(
     """Delete one or more HPS projects by ID.
 
     Deleting a project removes **all** of its children (jobs, tasks, files, definitions).
+
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    project_ids : list of str
+        List of project IDs to delete.
+
+    Returns
+    -------
+    str
+        Summary of deleted projects and any errors encountered.
 
     """
     if (client := get_client(ctx)) is None:
