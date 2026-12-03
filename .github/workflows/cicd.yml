@@ -130,6 +130,8 @@ jobs:
     name: "Tests"
     needs: [code-style]
     uses: $/.github/workflows/tests.yml
+    with:
+      python-version: ${{ env.MAIN_PYTHON_VERSION }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       PYANSYS_CI_BOT_TOKEN: ${{ secrets.PYANSYS_CI_BOT_TOKEN }}

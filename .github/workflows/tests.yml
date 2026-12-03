@@ -2,6 +2,10 @@ name: Tests
 
 on:
   workflow_call:
+    inputs:
+      python-version:
+        required: true
+        type: string
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -54,7 +58,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          python-version: '3.13'
+          python-version: ${{ inputs.python-version }}
 
       - name: "Configure private repo access"
         run: |
