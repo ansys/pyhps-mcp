@@ -408,6 +408,50 @@ def test_format_task_definition_template_includes_schema_parameter_groups():
     assert result["execution_context_params"]["mode"]["choices"] == ["solve", "mesh"]
 
 
+def test_create_and_update_task_definition_templates(mock_jms_cls, mock_ctx):
+    template = SimpleNamespace(
+        id="template-1",
+        name="Fluent",
+        version="2025 R1",
+        software_requirements=[],
+        description=None,
+        use_execution_script=False,
+        input_files=[],
+        resource_requirements=None,
+        execution_context=None,
+        environment=None,
+    )
+    api = mock_jms_cls.return_value
+    api.create_task_definition_templates.return_value = [template]
+    api.update_task_definition_templates.return_value = [template]
+    payload = {"name": "Fluent", "version": "2025 R1"}
+
+    created = json.loads(template_tools.create_task_definition_templates(mock_ctx, [payload]))
+    updated = json.loads(template_tools.update_task_definition_templates(mock_ctx, [payload]))
+
+    assert created[0]["id"] == updated[0]["id"] == "template-1"
+    assert api.create_task_definition_templates.call_args.args[0][0].name == "Fluent"
+    assert api.update_task_definition_templates.call_args.args[0][0].name == "Fluent"
+
+
+def test_delete_and_copy_task_definition_templates(mock_jms_cls, mock_ctx):
+    api = mock_jms_cls.return_value
+    api.get_task_definition_templates.return_value = [SimpleNamespace(id="template-1")]
+    api.copy_task_definition_templates.return_value = ["copy-1"]
+
+    deleted = template_tools.delete_task_definition_templates(mock_ctx, ["template-1"])
+    copied = json.loads(
+        template_tools.copy_task_definition_templates(mock_ctx, ["template-1"], wait=False)
+    )
+
+    assert deleted == "Deleted 1 template(s): template-1"
+    assert copied == {"copied_template_ids": ["copy-1"]}
+    api.delete_task_definition_templates.assert_called_once()
+    api.copy_task_definition_templates.assert_called_once_with(
+        api.get_task_definition_templates.return_value, wait=False
+    )
+
+
 class TestBuildFilesModel:
     """Tests for _build_files_model."""
 

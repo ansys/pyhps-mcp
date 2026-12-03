@@ -279,3 +279,34 @@ async def test_batch_download_reports_unsupported_pyhps_client(
         "error": files_tools._BATCH_DOWNLOAD_UNAVAILABLE_MESSAGE,
     }
     api.get_files.assert_not_called()
+
+
+async def test_batch_download_publishes_files_when_supported(download_setup, tmp_path, monkeypatch):
+    ctx, api, resource = download_setup
+    monkeypatch.setattr(files_tools, "_BATCH_DOWNLOAD_SUPPORTED", True)
+
+    def download_files(resources, target_path, progress_handler):
+        path = Path(target_path) / resource.evaluation_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"data")
+        progress_handler(4)
+        return {resource.id: str(path)}
+
+    api.download_files.side_effect = download_files
+
+    result = await download_hps_files(ctx, "project-1", [resource.id], str(tmp_path))
+
+    assert result["success"] is True
+    assert result["skipped_file_ids"] == []
+    assert result["files"][0]["file_id"] == resource.id
+    assert (tmp_path / resource.evaluation_path).read_bytes() == b"data"
+
+
+async def test_batch_download_rejects_duplicate_file_ids(download_setup, tmp_path, monkeypatch):
+    ctx, api, resource = download_setup
+    monkeypatch.setattr(files_tools, "_BATCH_DOWNLOAD_SUPPORTED", True)
+
+    result = await download_hps_files(ctx, "project-1", [resource.id, resource.id], str(tmp_path))
+
+    assert result == {"success": False, "error": "File IDs must be unique."}
+    api.get_files.assert_not_called()

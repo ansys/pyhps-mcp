@@ -154,6 +154,27 @@ def test_connect_to_hps_reuses_saved_credentials(mock_ctx, monkeypatch):
     login.assert_not_called()
 
 
+def test_connect_to_hps_reauthenticates_after_saved_credentials_fail(mock_ctx, monkeypatch):
+    url = "https://hps.example/hps"
+    client = SimpleNamespace(url=url, username="test-user")
+    credentials = HPSCredentials(url=url)
+    load_tokens = MagicMock(side_effect=[{"hps_url": url}, {"access_token": "access"}])
+    resolve = MagicMock(return_value=credentials)
+    build = MagicMock(side_effect=[(None, "Saved token expired"), (client, None)])
+    login = MagicMock()
+    monkeypatch.setattr(connect_tools, "load_tokens", load_tokens)
+    monkeypatch.setattr(connect_tools, "resolve_credentials", resolve)
+    monkeypatch.setattr(connect_tools, "_try_build_client", build)
+    monkeypatch.setattr(connect_tools, "login", login)
+
+    result = connect_to_hps(mock_ctx, url)
+
+    assert result == f"Connected to {url} as test-user."
+    assert mock_ctx.fastmcp._lifespan_result.client is client
+    assert build.call_count == 2
+    login.assert_called_once()
+
+
 def test_connect_to_hps_logs_in_when_no_saved_token_exists(mock_ctx, monkeypatch):
     url = "https://hps.example/hps"
     client = SimpleNamespace(url=url, username="test-user")
