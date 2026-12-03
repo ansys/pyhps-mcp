@@ -1,28 +1,21 @@
-# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-
 #
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
 #
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """One-shot, conversational connection to an HPS server."""
 
-from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client import Client
 
 try:
@@ -31,6 +24,7 @@ except ImportError:
     HpsLite = None
     stop_hps_lite_instance = None
 
+from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.client.auth.api.oidc_login import load_tokens
 from fastmcp.server import Context
 import requests
@@ -84,10 +78,8 @@ def _try_build_client(
 def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
     """Connect to the local HPS-Lite instance managed by a trusted executable.
 
-    Uses PyHPS's ``HpsLite`` helper to run ``hps-lite run --json`` without a
-    shell. This starts HPS-Lite if it is not already running. The command
-    output, including its API key, is captured internally and never included
-    in the tool result or logs.
+    Uses PyHPS's ``create_hps_lite_client()`` helper, which runs HPS-Lite and
+    creates an authenticated client. The API key is not returned or logged.
 
     Parameters
     ----------
@@ -115,11 +107,10 @@ def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
     try:
         client = create_hps_client(credentials, verify=True)
     except Exception:
-        return "Could not authenticate to the HPS-Lite instance. Verify it is healthy and retry."
+        return "Could not connect to HPS-Lite. Check the executable path and startup logs."
 
     ctx.fastmcp._lifespan_result.client = client
-    suffix = f" (PID {instance.pid})" if instance.pid > 0 else ""
-    return f"Connected to HPS-Lite at {instance.url}{suffix}."
+    return f"Connected to HPS-Lite at {client.url}."
 
 
 @app.tool(tags={"core"})
@@ -184,9 +175,9 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
         )
         client, error = _try_build_client(credentials, verify)
         if client is not None:
-            ctx.fastmcp._lifespan_result.client = client
+            ctx.fastmcp._lifespan_result.client = client  # type: ignore[union-attr]
             return f"Connected to {client.url} as {client.username} (using saved credentials)."
-        if "certificate" in (error or ""):
+        if error and "certificate" in error:
             return error
         logger.info("Saved credentials for %s did not work (%s); re-authenticating.", url, error)
 
@@ -214,7 +205,7 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
     )
     client, error = _try_build_client(credentials, verify)
     if client is None:
-        return error
+        return error or "Failed to connect to HPS server"
 
-    ctx.fastmcp._lifespan_result.client = client
+    ctx.fastmcp._lifespan_result.client = client  # type: ignore[union-attr]
     return f"Connected to {client.url} as {client.username}."

@@ -1,55 +1,53 @@
+
 repos:
 
-  - repo: https://github.com/google/yamlfmt
-    rev: v0.21.0
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10 # frozen: v0.17.6
     hooks:
-      - id: yamlfmt
-        args:
-          - "-formatter"
-          - "max_line_length=80,retain_line_breaks=true,retain_line_breaks_single=true"
+      # Run the linter.
+      - id: ruff-check
+      # Run the formatter.
+      - id: ruff-format
 
-  - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: v2.19.0
+  # Add copyright statement to files
+  - repo: https://github.com/ansys/pre-commit-hooks
+    rev: 55c5b6a5439abd847613579c6924da750e8b78b2  # frozen: v0.8.0
     hooks:
-      - id: pyproject-fmt
-        args: [--keep-full-version]
+    - id: add-license-headers
+      args:
+      - --start_year=2026
+      - --custom_license=Apache-2.0
 
-  - repo: https://github.com/adamchainz/blacken-docs
-    rev: 1.20.0
-    hooks:
-      - id: blacken-docs
-        additional_dependencies: [black==23.12.1]
-
-  - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.2
-    hooks:
-      - id: codespell
-        args: [--ignore-words, doc/styles/config/vocabularies/ANSYS/accept.txt]
-
+  # General file checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: check-merge-conflict
       - id: debug-statements
       - id: check-yaml
       - id: trailing-whitespace
 
-  - repo: https://github.com/ansys/pre-commit-hooks
-    rev: v0.5.2
+  # Type checking with mypy (official mirror)
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: 7ff8d35ae36a7d2b968f2f90b4c723e292e594ee  # frozen: v2.3.1
     hooks:
-      - id: add-license-headers
-        files: (src|examples|tests|docker)/.*\.(py)|\.(proto)
-        args:
-          - --start_year=2026
-          - --custom_license=Apache-2.0
+      - id: mypy
+        args: [--config-file=pyproject.toml]
+        exclude: ^(tests/|\.venv/|venv/)
 
-  - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.37.0
+  # Security checks with bandit
+  - repo: https://github.com/PyCQA/bandit
+    rev: 92ae8b82fb422a639f0ed8d99e96cea769594e08  # frozen: 1.9.4
     hooks:
-      - id: check-github-workflows
+      - id: bandit
+        args: ['-c', 'pyproject.toml']
+        additional_dependencies: ['bandit[toml]']
+        exclude: ^tests/
 
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.6
+  # Spell checking with typos
+  - repo: https://github.com/crate-ci/typos
+    rev: b859c0df7f391deba73030f79b957e62b4d81dc6  # frozen: varcon-core-v5.0.7
     hooks:
-      - id: ruff-check
-      - id: ruff-format
+      - id: typos
+        args: ["--config", "doc/styles/typos.toml"]
+        exclude: "doc/styles/config/vocabularies"

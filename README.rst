@@ -6,24 +6,24 @@ PyHPS MCP
    :target: https://docs.pyansys.com/
    :alt: PyAnsys
 
-.. |python| image:: https://img.shields.io/pypi/pyversions/pyhps-mcp?logo=pypi
-   :target: https://pypi.org/project/pyhps-mcp/
+.. |python| image:: https://img.shields.io/pypi/pyversions/ansys-hps-mcp?logo=pypi
+   :target: https://pypi.org/project/ansys-hps-mcp/
    :alt: Python
 
-.. |pypi| image:: https://img.shields.io/pypi/v/pyhps-mcp.svg?logo=python&logoColor=white
-   :target: https://pypi.org/project/pyhps-mcp
+.. |pypi| image:: https://img.shields.io/pypi/v/ansys-hps-mcp.svg?logo=python&logoColor=white
+   :target: https://pypi.org/project/ansys-hps-mcp
    :alt: PyPI
 
 .. |Apache| image:: https://img.shields.io/badge/License-Apache%202.0-blue.svg
    :target: https://opensource.org/licenses/Apache-2.0
    :alt: Apache 2.0
 
-.. |GH-CI| image:: https://github.com/ansys-internal/pyhps-mcp/actions/workflows/cicd.yml/badge.svg
-   :target: https://github.com/ansys-internal/pyhps-mcp/actions/workflows/cicd.yml
+.. |GH-CI| image:: https://github.com/ansys/pyhps-mcp/actions/workflows/cicd.yml/badge.svg
+   :target: https://github.com/ansys/pyhps-mcp/actions/workflows/cicd.yml
    :alt: GH-CI
 
-.. |pre-commit| image:: https://results.pre-commit.ci/badge/github/ansys-internal/pyhps-mcp/main.svg
-   :target: https://results.pre-commit.ci/latest/github/ansys-internal/pyhps-mcp/main
+.. |pre-commit| image:: https://results.pre-commit.ci/badge/github/ansys/pyhps-mcp/main.svg
+   :target: https://results.pre-commit.ci/latest/github/ansys/pyhps-mcp/main
    :alt: pre-commit.ci status
 
 Overview
@@ -86,19 +86,19 @@ an isolated environment and runs PyHPS MCP directly from GitHub:
 
 .. code:: bash
 
-      uvx --from git+https://github.com/ansys-internal/pyhps-mcp pyhps-mcp
+      uvx --from git+https://github.com/ansys/pyhps-mcp ansys-hps-mcp
 
 For a local user installation, install the package from PyPI:
 
 .. code:: bash
 
-      pip install pyhps-mcp
+      pip install ansys-hps-mcp
 
 For development, clone the repository and install it in editable mode:
 
 .. code:: bash
 
-      git clone https://github.com/ansys-internal/pyhps-mcp
+      git clone https://github.com/ansys/pyhps-mcp
       cd pyhps-mcp
       pip install -e ".[tests,doc]"
 
@@ -112,20 +112,20 @@ GitHub Copilot, add this entry to ``.vscode/mcp.json``:
 
       {
          "servers": {
-            "pyhps-mcp": {
+            "ansys-hps-mcp": {
                "type": "stdio",
                "command": "uvx",
                "args": [
                   "--from",
-                  "git+https://github.com/ansys-internal/pyhps-mcp",
-                  "pyhps-mcp"
+                  "git+https://github.com/ansys/pyhps-mcp",
+                  "ansys-hps-mcp"
                ]
             }
          }
       }
 
 For HPS URL and authentication setup, see the
-`getting started guide <https://pyhps-mcp.docs.pyansys.com/version/stable/getting_started/index.html>`_.
+`getting started guide <https://hps-mcp.docs.pyansys.com/version/stable/getting_started/index.html>`_.
 After connecting, ask the assistant to check HPS status or list the projects
 available to you. If the HPS backend is still starting, retry after a short
 wait.
@@ -133,18 +133,17 @@ wait.
 Tool reference
 --------------
 
-See the `user guide <https://pyhps-mcp.docs.pyansys.com/version/stable/user_guide/index.html>`_
+See the `user guide <https://hps-mcp.docs.pyansys.com/version/stable/user_guide/index.html>`_
 for supported APIs, client configuration, usage patterns, and prompt examples.
-The `examples <https://pyhps-mcp.docs.pyansys.com/version/stable/examples/index.html>`_
+The `examples <https://hps-mcp.docs.pyansys.com/version/stable/examples/index.html>`_
 provide more detailed workflows.
 
 Development
 -----------
 
 For contribution instructions, local documentation builds, testing, and
-coding standards, see `Contributing <https://pyhps-mcp.docs.pyansys.com/version/stable/contributing.html>`_.
-Issues and feature requests can be submitted through the
-`GitHub issue tracker <https://github.com/ansys-internal/pyhps-mcp/issues>`_.
+coding standards, see `Contributing <https://hps-mcp.docs.pyansys.com/version/stable/contributing.html>`_.
+`GitHub issue tracker <https://github.com/ansys/pyhps-mcp/issues>`_.
 General PyAnsys questions can be sent to
 `pyansys.core@ansys.com <mailto:pyansys.core@ansys.com>`_.
 
@@ -152,7 +151,7 @@ License
 -------
 
 PyHPS MCP is licensed under the
-`Apache License 2.0 <https://github.com/ansys-internal/pyhps-mcp/blob/main/LICENSE>`_.
+`Apache License 2.0 <https://github.com/ansys/pyhps-mcp/blob/main/LICENSE>`_.
 
 Resources
 ---------
@@ -160,4 +159,4 @@ Resources
 * `PyHPS <https://github.com/ansys/pyhps>`_
 * `PyHPS documentation <https://hps.docs.pyansys.com/>`_
 * `PyAnsys documentation <https://docs.pyansys.com/>`_
-* `PyHPS MCP issues <https://github.com/ansys-internal/pyhps-mcp/issues>`_
+* `PyHPS MCP issues <https://github.com/ansys/pyhps-mcp/issues>`_

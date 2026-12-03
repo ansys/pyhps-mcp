@@ -1,24 +1,18 @@
-# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-
 #
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
 #
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """Tests for task definition template tools."""
 
@@ -412,6 +406,50 @@ def test_format_task_definition_template_includes_schema_parameter_groups():
 
     assert result["resource_requirements_params"] == {"num_cores": {"default": 4, "type": "int"}}
     assert result["execution_context_params"]["mode"]["choices"] == ["solve", "mesh"]
+
+
+def test_create_and_update_task_definition_templates(mock_jms_cls, mock_ctx):
+    template = SimpleNamespace(
+        id="template-1",
+        name="Fluent",
+        version="2025 R1",
+        software_requirements=[],
+        description=None,
+        use_execution_script=False,
+        input_files=[],
+        resource_requirements=None,
+        execution_context=None,
+        environment=None,
+    )
+    api = mock_jms_cls.return_value
+    api.create_task_definition_templates.return_value = [template]
+    api.update_task_definition_templates.return_value = [template]
+    payload = {"name": "Fluent", "version": "2025 R1"}
+
+    created = json.loads(template_tools.create_task_definition_templates(mock_ctx, [payload]))
+    updated = json.loads(template_tools.update_task_definition_templates(mock_ctx, [payload]))
+
+    assert created[0]["id"] == updated[0]["id"] == "template-1"
+    assert api.create_task_definition_templates.call_args.args[0][0].name == "Fluent"
+    assert api.update_task_definition_templates.call_args.args[0][0].name == "Fluent"
+
+
+def test_delete_and_copy_task_definition_templates(mock_jms_cls, mock_ctx):
+    api = mock_jms_cls.return_value
+    api.get_task_definition_templates.return_value = [SimpleNamespace(id="template-1")]
+    api.copy_task_definition_templates.return_value = ["copy-1"]
+
+    deleted = template_tools.delete_task_definition_templates(mock_ctx, ["template-1"])
+    copied = json.loads(
+        template_tools.copy_task_definition_templates(mock_ctx, ["template-1"], wait=False)
+    )
+
+    assert deleted == "Deleted 1 template(s): template-1"
+    assert copied == {"copied_template_ids": ["copy-1"]}
+    api.delete_task_definition_templates.assert_called_once()
+    api.copy_task_definition_templates.assert_called_once_with(
+        api.get_task_definition_templates.return_value, wait=False
+    )
 
 
 class TestBuildFilesModel:

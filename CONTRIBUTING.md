@@ -1,14 +1,18 @@
 # Contribute
 
 Overall guidance on contributing to a PyAnsys library appears in the
-[Contributing](https://dev.docs.pyansys.com/how-to/contributing.html) topic
-in the *PyAnsys Developer's Guide*. Ensure that you are thoroughly familiar
-with this guide before attempting to contribute to PyHPS MCP.
+[Contributing] topic in the *PyAnsys Developer's Guide*. Ensure that you
+are thoroughly familiar with this guide before attempting to contribute to
+PyHPS MCP.
+
+[Contributing]: https://dev.docs.pyansys.com/how-to/contributing.html
+
+<!-- Begin content specific to your library here. -->
 
 ## Additional Resources
 
 Additional information specific to PyHPS MCP can be found in the
-[Contributing](https://pyhps-mcp.docs.pyansys.com/contribute.html) section of
+[Contributing](https://hps-mcp.docs.pyansys.com/contribute.html) section of
 the PyHPS MCP documentation.
 
 ## Development Setup
@@ -26,7 +30,7 @@ Or use `uv`:
 ```bash
 git clone https://github.com/ansys/pyhps-mcp.git
 cd pyhps-mcp
-uv sync --extra dev
+uv sync --group dev
 ```
 
 ## Pre-commit Hooks
@@ -56,7 +60,7 @@ pytest --cov=ansys.hps.mcp
 Build documentation locally using:
 
 ```bash
-sphinx-build -d .tox/doc_doctree doc/source doc/_build/html --color -j auto -W
+sphinx-build -d doc/_build/doctree doc/source doc/_build/html --color -j auto -W
 ```
 
 The built documentation will be in `doc/_build/html/`.

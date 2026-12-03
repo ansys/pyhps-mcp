@@ -1,24 +1,18 @@
-# Copyright (C) 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-
 #
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
 #
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
 """HPS task definition template tools."""
 
@@ -69,7 +63,7 @@ def _fmt_param_group(raw) -> Optional[dict]:
         items = raw.items()
     else:
         # Schema object (e.g. TemplateResourceRequirements) — iterate non-missing attrs
-        items = ((k, v) for k, v in vars(raw).items() if v is not missing)
+        items = ((k, v) for k, v in vars(raw).items() if v is not missing)  # type: ignore[assignment]
     return {k: _fmt_param(v) for k, v in items}
 
 
@@ -90,7 +84,7 @@ def _merge(template_raw, overrides: Optional[dict]) -> dict:
             items = template_raw.items()
         else:
             # Schema object — iterate over non-missing attributes
-            items = ((k, v) for k, v in vars(template_raw).items() if v is not missing)
+            items = ((k, v) for k, v in vars(template_raw).items() if v is not missing)  # type: ignore[assignment]
         for k, v in items:
             if hasattr(v, "default"):
                 default_val = v.default
@@ -268,17 +262,31 @@ def get_task_definition_templates(
     ``execution_context_params``, and ``environment_params`` — use these
     to discover valid override keys for ``apply_task_definition_template``.
 
-    Args:
-        ctx: MCP server context.
-        id: Filter by template ID. Accepts a single ID string or a list
-            of ID strings.
-        name: Substring filter on template name (case-insensitive),
-            e.g. ``name="mapdl"``.
-        version: Substring filter on version (case-insensitive),
-            e.g. ``"2027 R1"``.
-        fields: Comma-separated fields to return, e.g. ``"id,name,version"``.
-        limit: Maximum number of templates to return.
-        query_params: Any additional query parameters.
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    id : str or list of str, optional
+        Filter by template ID. Accepts a single ID string or a list
+        of ID strings.
+    name : str, optional
+        Substring filter on template name (case-insensitive),
+        e.g. ``name="mapdl"``.
+    version : str, optional
+        Substring filter on version (case-insensitive),
+        e.g. ``"2027 R1"``.
+    fields : str or list of str, optional
+        Comma-separated fields to return, e.g. ``"id,name,version"``.
+    limit : int, optional
+        Maximum number of templates to return.
+    query_params : dict, optional
+        Any additional query parameters.
+
+    Returns
+    -------
+    str
+        JSON-formatted string containing the list of task definition templates matching the filters,
+        or an error message.
 
     """
     if (client := get_client(ctx)) is None:
@@ -358,7 +366,7 @@ class _TemplateApplicator:
         self._environment_overrides = environment or {}
         self._jms_api = JmsApi(client)
         # Populated during run()
-        self._template = None
+        self._template: Optional[TaskDefinitionTemplate] = None
         self._execution_context: dict = {}
         self._environment: dict = {}
         self._resource_requirements: dict = {}
@@ -378,9 +386,10 @@ class _TemplateApplicator:
             return result  # error message
 
         self._execution_context = _merge(
-            self._template.execution_context, self._execution_context_overrides
+            self._template.execution_context,  # type: ignore[union-attr]
+            self._execution_context_overrides,
         )
-        self._environment = _merge(self._template.environment, self._environment_overrides)
+        self._environment = _merge(self._template.environment, self._environment_overrides)  # type: ignore[union-attr]
 
         if not await self._elicit_project_name(ctx):
             return "Project creation cancelled."
@@ -442,7 +451,7 @@ class _TemplateApplicator:
             if result.action == "cancel":
                 return False
             if result.action == "accept":
-                self._project_name = result.data.project_name or default_name
+                self._project_name = result.data.project_name or default_name  # type: ignore[attr-defined]
         except Exception as e:
             logger.debug(
                 "Elicitation not supported by this client (%s); using default project name.", e
@@ -475,7 +484,7 @@ class _TemplateApplicator:
             if result.action == "cancel":
                 return False
             if result.action == "accept":
-                self._num_cores = result.data.num_cores
+                self._num_cores = result.data.num_cores  # type: ignore[attr-defined]
         except Exception as e:
             logger.debug(
                 "Elicitation not supported by this client (%s); using template default "
@@ -489,10 +498,10 @@ class _TemplateApplicator:
 
     async def _elicit_input_files(self, ctx: Context) -> bool:
         """Elicit local paths for required input files not already provided."""
-        template_files = {f.name: f for f in (self._template.input_files or [])}
+        template_files = {f.name: f for f in (self._template.input_files or [])}  # type: ignore[union-attr]
         template_eval_paths = {
             PurePath(getattr(f, "evaluation_path", None) or f.name).name: f.name
-            for f in (self._template.input_files or [])
+            for f in (self._template.input_files or [])  # type: ignore[union-attr]
         }
 
         # Pre-populate from files provided by the caller.
@@ -518,7 +527,7 @@ class _TemplateApplicator:
         provided_names = {f["name"] for f in self._elicited_files}
         missing = [
             f
-            for f in (self._template.input_files or [])
+            for f in (self._template.input_files or [])  # type: ignore[union-attr]
             if getattr(f, "required", True) and f.name not in provided_names
         ]
         model = _build_files_model(missing)
@@ -550,8 +559,8 @@ class _TemplateApplicator:
     def _resolve_software_version(self) -> None:
         self._sw_name = None
         self._sw_version = self._software_version
-        if self._template.software_requirements:
-            req = self._template.software_requirements[0]
+        if self._template.software_requirements:  # type: ignore[union-attr]
+            req = self._template.software_requirements[0]  # type: ignore[union-attr]
             self._sw_name = req.name
             if self._sw_version is None and req.versions:
                 self._sw_version = req.versions[-1]
@@ -563,20 +572,20 @@ class _TemplateApplicator:
 
     def _copy_execution_script(self, project_api):
         use_exec_script = bool(
-            self._template.use_execution_script
-            and self._template.use_execution_script is not missing
+            self._template.use_execution_script  # type: ignore[union-attr]
+            and self._template.use_execution_script is not missing  # type: ignore[union-attr]
         )
         if not use_exec_script:
             return None
         try:
-            return project_api.copy_execution_script(self._template)
+            return project_api.copy_execution_script(self._template)  # type: ignore[arg-type]
         except Exception as e:
             logger.warning("Could not copy execution script: %s", e)
             return None
 
     def _create_files(self, project_api) -> tuple[list, list, list]:
         files_to_create = []
-        for tf in self._template.input_files or []:
+        for tf in self._template.input_files or []:  # type: ignore[union-attr]
             ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
@@ -585,7 +594,7 @@ class _TemplateApplicator:
                     type=getattr(tf, "type", "application/octet-stream"),
                 )
             )
-        for tf in self._template.output_files or []:
+        for tf in self._template.output_files or []:  # type: ignore[union-attr]
             ep = getattr(tf, "evaluation_path", None) or tf.name
             files_to_create.append(
                 File(
@@ -612,8 +621,8 @@ class _TemplateApplicator:
         created_files = project_api.create_files(files_to_create) if files_to_create else []
         file_ids = {f.name: f.id for f in created_files}
 
-        template_input_names = {tf.name for tf in (self._template.input_files or [])}
-        template_output_names = {tf.name for tf in (self._template.output_files or [])}
+        template_input_names = {tf.name for tf in (self._template.input_files or [])}  # type: ignore[union-attr]
+        template_output_names = {tf.name for tf in (self._template.output_files or [])}  # type: ignore[union-attr]
         user_input_names = {uf["name"] for uf in self._elicited_files}
 
         input_file_ids = [
@@ -633,7 +642,7 @@ class _TemplateApplicator:
         )
 
         td_kwargs: dict[str, Any] = {
-            "name": self._template.name,
+            "name": self._template.name,  # type: ignore[union-attr]
             "execution_level": 0,
             "max_execution_time": self._max_execution_time,
             "resource_requirements": ResourceRequirements(**rr_kwargs),
@@ -685,7 +694,7 @@ class _TemplateApplicator:
     ) -> str:
         parts = [
             f"Project created: {project.name} (id={project.id})",
-            f"Template: {self._template.name}",
+            f"Template: {self._template.name}",  # type: ignore[union-attr]
         ]
         if self._sw_name:
             parts.append(f"Software: {self._sw_name} {self._sw_version or ''}")
@@ -733,20 +742,32 @@ async def apply_task_definition_template(
     ``input_files`` is always a dict ``{"key": "/local/path"}``, even for
     a single file; matching is done by filename.
 
-    Args:
-        ctx: MCP server context.
-        id: Required — ID of the task definition template to apply
-            (obtain it from ``get_task_definition_templates``).
-        project_name: Name for the new project. Prompted if omitted.
-        software_version: Software version to use (e.g. ``"2024 R2"``).
-        num_cores: CPU cores per job. Equivalent to
-            ``resource_requirements={"num_cores": N}``. Prompted if omitted.
-        max_execution_time: Max seconds per job (default 3600).
-        num_jobs: Number of jobs to create immediately (default 0).
-        input_files: Dict ``{"key": "/local/path"}`` for each required file.
-        execution_context: Dict of solver/application-specific overrides.
-        resource_requirements: Dict of hardware/scheduler overrides.
-        environment: Dict of environment variable overrides.
+    Parameters
+    ----------
+    ctx : Context
+        MCP server context.
+    id : str, optional
+        Required — ID of the task definition template to apply
+        (obtain it from ``get_task_definition_templates``).
+    project_name : str, optional
+        Name for the new project. Prompted if omitted.
+    software_version : str, optional
+        Software version to use (e.g. ``"2024 R2"``).
+    num_cores : int, optional
+        CPU cores per job. Equivalent to
+        ``resource_requirements={"num_cores": N}``. Prompted if omitted.
+    max_execution_time : float
+        Max seconds per job (default 3600).
+    num_jobs : int
+        Number of jobs to create immediately (default 0).
+    input_files : dict, optional
+        Dict ``{"key": "/local/path"}`` for each required file.
+    execution_context : dict, optional
+        Dict of solver/application-specific overrides.
+    resource_requirements : dict, optional
+        Dict of hardware/scheduler overrides.
+    environment : dict, optional
+        Dict of environment variable overrides.
 
     """
     if (client := get_client(ctx)) is None:

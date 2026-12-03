@@ -40,11 +40,10 @@ executable path:
 
   Connect me to HPS-Lite using C:\\Users\\me\\Downloads\\hps-lite\\hps-lite.exe
 
-The ``connect_to_hps_lite`` tool uses PyHPS's ``HpsLite.run()`` helper, which
-invokes the trusted executable with ``run --json`` and parses its status. It
-starts HPS-Lite if necessary. HPS-Lite restricts its proxy to the loopback
-address. MCP keeps the returned API key in memory without logging or saving it.
-Only use an executable you trust.
+The ``connect_to_hps_lite`` tool uses PyHPS's ``create_hps_lite_client()``
+helper, which starts HPS-Lite if needed and creates an authenticated client.
+HPS-Lite restricts its proxy to the local machine. Only use an executable
+you trust.
 
 HPS-Lite connection and stop tools are available only when the installed PyHPS
 build provides the required helpers. If they are unavailable, the tools report
