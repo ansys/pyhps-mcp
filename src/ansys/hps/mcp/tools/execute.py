@@ -26,7 +26,7 @@ logger = get_logger(__name__)
 
 
 @app.tool(tags={"core", "execute"})
-async def execute_python_code(ctx: Context, code: str) -> str:
+async def execute_python_code(ctx: Context, code: str, timeout: int = 300) -> str:
     """Execute a Python script with the HPS client available as ``client``.
 
     This is a **fallback tool** — prefer dedicated tools when they can fulfil
@@ -34,14 +34,17 @@ async def execute_python_code(ctx: Context, code: str) -> str:
     such as creating job definitions, task definitions, uploading files,
     or submitting jobs.
 
-    The ``client`` variable is pre-injected and already authenticated.
+    The ``client`` variable is pre-injected and already authenticated, and
+    follows the server selected with ``connect_to_hps``.
     All ``ansys.hps.client`` imports are available. Use
     ``list_docs`` / ``get_doc`` first to learn the API.
+
+    The call waits until the script finishes or ``timeout`` seconds elapse.
 
     """
     logger.info("Executing user code (%d chars)", len(code))
 
-    result = await _common_execute(ctx, code)
+    result = await _common_execute(ctx, code, timeout=timeout)
 
     # Trim very long output to avoid blowing up the context window.
     max_len = 50_000

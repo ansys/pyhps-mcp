@@ -24,12 +24,27 @@ from ansys.common.mcp.logging_config import get_logger
 from ansys.hps.mcp.auth import (
     API_KEY_ENV_VAR,
     HPSCredentials,
+    build_client_code,
     create_hps_client,
     resolve_credentials,
 )
 from ansys.hps.mcp.context import PyHPSContext
 
 logger = get_logger(__name__)
+
+
+class HPSPythonSession(PersistentPythonSession):
+    """Persistent Python session that waits for each snippet to finish.
+
+    The base session stops collecting output after 1.2 seconds of silence,
+    which loses the output of slow HPS calls and leaves it to leak into the
+    next execution. Here collection runs until the snippet completes or
+    ``timeout`` expires.
+    """
+
+    def execute(self, code: str, timeout: int = 60, no_output_timeout: float | None = None):
+        """Execute ``code`` and wait for completion or ``timeout``."""
+        return super().execute(code, timeout=timeout, no_output_timeout=no_output_timeout)
 
 
 class PyHPSMCP(PyAnsysBaseMCP):
@@ -59,9 +74,19 @@ class PyHPSMCP(PyAnsysBaseMCP):
             help="pyhps refresh-token storage backend",
         )
         parser.add_argument("--keyring-service", help="pyhps keyring service name")
+        parser.add_argument(
+            "--hide-tools",
+            action="store_true",
+            help=(
+                "Expose only core tools at startup; other tools must be unlocked "
+                "with enable_tools. Useful for clients with small context windows."
+            ),
+        )
 
     def _configure_from_cli(self, args):
         """Resolve HPS credentials before the shared CLI starts the server."""
+        if args.hide_tools:
+            self.enable(tags={"core"}, only=True, components={"tool"})
         if args.api_key:
             os.environ[API_KEY_ENV_VAR] = args.api_key
         self.credentials = resolve_credentials(
@@ -86,39 +111,10 @@ class PyHPSMCP(PyAnsysBaseMCP):
             Context instance with Python session and command history.
 
         """
-        # Build startup code that creates the HPS client in the subprocess
-        startup_lines = ["import os", "from ansys.hps.client import Client"]
-        credentials = self.credentials
-        if credentials.url:
-            parts = [f"url={credentials.url!r}"]
-            for name in (
-                "username",
-                "password",
-                "access_token",
-                "refresh_token",
-                "client_secret",
-            ):
-                if value := getattr(credentials, name):
-                    parts.append(f"{name}={value!r}")
-            if credentials.api_key:
-                parts.append(f"api_key=os.environ.get({API_KEY_ENV_VAR!r})")
-            if credentials.token_metadata:
-                parts.append(f"token_metadata={credentials.token_metadata!r}")
-            parts.append(f"client_id={credentials.client_id!r}")
-            token_storage = "memory" if credentials.api_key else credentials.token_storage
-            parts.append(f"token_storage={token_storage!r}")
-            startup_lines.append(f"client = Client({', '.join(parts)})")
-            startup_lines.append(
-                'print(f"HPS client connected to {client.url} as {client.username}")'
-            )
-        else:
-            startup_lines.append("client = None")
-            startup_lines.append('print("No HPS URL configured. client is None.")')
-
-        startup_code = "\n".join(startup_lines)
+        startup_code = build_client_code(self.credentials)
 
         return PyHPSContext(
-            python_session=PersistentPythonSession(
+            python_session=HPSPythonSession(
                 python_executable=self.python_executable,
                 working_directory=self.working_directory,
                 startup_code=startup_code,
@@ -169,10 +165,10 @@ app = PyHPSMCP(
         "You can manage projects, jobs, evaluators, files, and templates "
         "programmatically — no web UI needed.\n\n"
         "If uncertain, check the quickstart guide using get_doc('Quickstart Guide').\n\n"
-        "IMPORTANT — Most tools are hidden until you enable them.\n\n"
         "WORKFLOW:\n"
-        "1. Call enable_tools() to unlock HPS tools.\n"
-        "2. Call call_tool(name, arguments) to invoke any enabled tool.\n"
+        "1. Call connect_to_hps(url) to connect to (and if needed log in to) an HPS server.\n"
+        "2. Call the HPS tools directly. If a tool is not visible (server started with "
+        "--hide-tools), call enable_tools() or call_tool(name, arguments).\n"
         "3. Call list_docs / get_doc if you need API guidance.\n\n"
         "TIP: Use list_tools() to browse available tools and their tags.\n\n"
         "IMPORTANT — Always prefer using the dedicated MCP tools over writing and "

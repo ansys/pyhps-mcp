@@ -20,6 +20,8 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 import ansys.hps.mcp.tools.discovery as discovery_tools
 from ansys.hps.mcp.tools.discovery import (
     _matches_query,
@@ -239,3 +241,31 @@ async def test_call_tool_returns_text_content():
 
     assert result == "project results"
     tool.run.assert_awaited_once_with({"limit": 1})
+
+
+async def test_enable_tools_falls_back_to_server_wide_without_session(monkeypatch):
+    """Session-less connections enable tools on the server instead of failing."""
+    project = _FakeTool("get_projects", tags={"projects"})
+    ctx = MagicMock()
+    ctx.enable_components = AsyncMock(
+        side_effect=RuntimeError("This unauthenticated request carries no client identity")
+    )
+    server_enable = MagicMock()
+    monkeypatch.setattr(discovery_tools, "_get_all_tools", AsyncMock(return_value=[project]))
+    monkeypatch.setattr(discovery_tools, "_log_visibility", AsyncMock())
+    ctx.fastmcp.enable = server_enable
+
+    result = json.loads(await enable_tools(ctx, tags="projects"))
+
+    assert result["enabled_tools"] == ["get_projects"]
+    server_enable.assert_called_once_with(names={"get_projects"}, components={"tool"})
+
+
+async def test_enable_tools_propagates_unrelated_visibility_errors():
+    ctx = MagicMock()
+    ctx.enable_components = AsyncMock(side_effect=RuntimeError("State store unavailable"))
+
+    with pytest.raises(RuntimeError, match="State store unavailable"):
+        await discovery_tools._enable_tool_names(ctx, {"get_projects"})
+
+    ctx.fastmcp.enable.assert_not_called()

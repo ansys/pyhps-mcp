@@ -132,6 +132,44 @@ def resolve_credentials(
     )
 
 
+def build_client_code(credentials: HPSCredentials, *, verify: bool | str | None = None) -> str:
+    """Build Python source that (re)creates ``client`` in the persistent Python session.
+
+    The API key is never embedded: the generated code reads it from the
+    ``PYHPS_MCP_API_KEY`` environment variable of the session process. If the
+    client cannot be created, ``client`` is set to ``None`` instead of being
+    left undefined or pointing to a previous server.
+    """
+    lines = ["import os", "from ansys.hps.client import Client", "client = None"]
+    if not credentials.url:
+        lines.append('print("No HPS URL configured. client is None.")')
+        return "\n".join(lines)
+
+    parts = [f"url={credentials.url!r}"]
+    for name in ("username", "password", "access_token", "refresh_token", "client_secret"):
+        if value := getattr(credentials, name):
+            parts.append(f"{name}={value!r}")
+    if credentials.api_key:
+        parts.append(f"api_key=os.environ.get({API_KEY_ENV_VAR!r})")
+    if credentials.token_metadata:
+        parts.append(f"token_metadata={credentials.token_metadata!r}")
+    parts.append(f"client_id={credentials.client_id!r}")
+    token_storage = "memory" if credentials.api_key else credentials.token_storage
+    parts.append(f"token_storage={token_storage!r}")
+    if verify is not None:
+        parts.append(f"verify={verify!r}")
+
+    lines += [
+        "try:",
+        f"    client = Client({', '.join(parts)})",
+        '    print(f"HPS client connected to {client.url} as {client.username}")',
+        "except Exception as _pyhps_mcp_error:",
+        '    print(f"HPS client could not be created: {_pyhps_mcp_error}")',
+        "    raise",
+    ]
+    return "\n".join(lines)
+
+
 def login(
     hps_url: str,
     *,

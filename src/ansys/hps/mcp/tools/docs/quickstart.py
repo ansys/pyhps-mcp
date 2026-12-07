@@ -27,7 +27,12 @@ For advanced workflows not covered by the tools, see
 Full Ansys HPS documentation:
 https://ansyshelp.ansys.com/public/account/secured?returnurl=/Views/Secured/prod_page.html?pn=Ansys%20HPC%20Platform%20Services&prodver=1.3.0&lang=en
 
-## 1. Check Server Status
+## 1. Connect and Check Server Status
+
+Connect to any HPS server; a saved login is reused, otherwise a browser
+opens for SSO login:
+
+    connect_to_hps(url="https://hps.example.com/hps")
 
 Verify the HPS backend is reachable:
 
@@ -36,13 +41,14 @@ Verify the HPS backend is reachable:
 Returns version info and readiness flags for JMS, RMS, Data Transfer,
 and Keycloak services.
 
-## 2. Discover and Enable Tools
+## 2. Discover Tools
 
-Only core tools are visible at startup. Browse all available tools:
+All tools are visible by default. Browse them grouped by tag:
 
     list_tools()
 
-Enable the groups you need (or omit `tags` to enable everything):
+If the server was started with `--hide-tools`, only core tools are visible
+and the other groups must be enabled first (omit `tags` to enable everything):
 
     enable_tools()                        # enable ALL tool groups
     enable_tools(tags="templates")        # enable only templates

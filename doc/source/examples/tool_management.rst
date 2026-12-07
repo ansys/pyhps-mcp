@@ -1,17 +1,23 @@
 Tool Management
 ===============
 
-This page explains the hybrid tool visibility model used by PyHPS MCP through
+This page explains the tool visibility model used by PyHPS MCP through
 natural-language prompts.
 
 Overview
 --------
 
-On startup, only core tools are exposed. Additional tools can be enabled at runtime
-using the ``enable_tools`` tool.
+By default, all tools are exposed when the server starts. Start the server with
+``--hide-tools`` to expose only core tools at startup; additional tools can then
+be enabled at runtime using the ``enable_tools`` tool. This is useful for MCP
+clients with small context windows.
 
-Typical Flow
-------------
+When the MCP connection has no session (for example, unauthenticated
+MCP 2026-07-28 HTTP connections), ``enable_tools`` and ``call_tool`` enable the
+tools for the whole server instead of only the current session.
+
+Typical Flow with ``--hide-tools``
+----------------------------------
 
 1. List startup tools.
 2. Call ``enable_tools``.

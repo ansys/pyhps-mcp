@@ -16,6 +16,10 @@
 
 """One-shot, conversational connection to an HPS server."""
 
+import os
+from pathlib import Path
+import tempfile
+
 from ansys.hps.client import Client
 
 try:
@@ -31,7 +35,9 @@ import requests
 
 from ansys.hps.mcp import app
 from ansys.hps.mcp.auth import (
+    API_KEY_ENV_VAR,
     HPSCredentials,
+    build_client_code,
     create_hps_client,
     login,
     resolve_credentials,
@@ -59,6 +65,48 @@ def _certificate_message(url: str) -> str:
         f"with a self-signed certificate), call connect_to_hps(url={url!r}, "
         "insecure=True) to proceed without certificate verification."
     )
+
+
+def _sync_python_client(
+    ctx: Context, credentials: HPSCredentials | None, verify: bool | None = None
+) -> None:
+    """Point ``client`` in the ``execute_python_code`` session at the active connection.
+
+    Passing ``credentials=None`` clears ``client``. Failures are logged and
+    raised so a partial connection is not reported as fully successful.
+    """
+    session = getattr(ctx.fastmcp._lifespan_result, "python_session", None)
+    if session is None or not session.is_running():
+        return
+
+    secret_path = None
+    try:
+        if credentials is None:
+            code = "client = None"
+        else:
+            code = build_client_code(credentials, verify=verify)
+            if credentials.api_key:
+                # Hand the API key over through a private temporary file so it
+                # never appears in the generated code or in logs.
+                fd, secret_path = tempfile.mkstemp(prefix="pyhps-mcp-")
+                with os.fdopen(fd, "w") as f:
+                    f.write(credentials.api_key)
+                code = (
+                    "import os\n"
+                    f"with open({secret_path!r}) as _pyhps_mcp_f:\n"
+                    f"    os.environ[{API_KEY_ENV_VAR!r}] = _pyhps_mcp_f.read()\n"
+                    f"os.remove({secret_path!r})\n"
+                    f"{code}"
+                )
+        result = session.execute(code, timeout=60)
+        if not result.get("success"):
+            raise RuntimeError(f"Could not update the Python session client: {result.get('error')}")
+    except Exception:
+        logger.exception("Could not update the Python session client.")
+        raise
+    finally:
+        if secret_path:
+            Path(secret_path).unlink(missing_ok=True)
 
 
 def _try_build_client(
@@ -110,6 +158,7 @@ def connect_to_hps_lite(ctx: Context, executable_path: str) -> str:
         return "Could not connect to HPS-Lite. Check the executable path and startup logs."
 
     ctx.fastmcp._lifespan_result.client = client
+    _sync_python_client(ctx, credentials, verify=True)
     return f"Connected to HPS-Lite at {client.url}."
 
 
@@ -134,6 +183,7 @@ def stop_hps_lite(ctx: Context, executable_path: str) -> str:
         return "Could not stop HPS-Lite. Check the executable path and startup logs."
 
     ctx.fastmcp._lifespan_result.client = None
+    _sync_python_client(ctx, None)
     return "Stopped HPS-Lite and disconnected the MCP client."
 
 
@@ -176,6 +226,7 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
         client, error = _try_build_client(credentials, verify)
         if client is not None:
             ctx.fastmcp._lifespan_result.client = client  # type: ignore[union-attr]
+            _sync_python_client(ctx, credentials, verify)
             return f"Connected to {client.url} as {client.username} (using saved credentials)."
         if error and "certificate" in error:
             return error
@@ -208,4 +259,5 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
         return error or "Failed to connect to HPS server"
 
     ctx.fastmcp._lifespan_result.client = client  # type: ignore[union-attr]
+    _sync_python_client(ctx, credentials, verify)
     return f"Connected to {client.url} as {client.username}."

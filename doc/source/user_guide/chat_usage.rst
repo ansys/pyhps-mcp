@@ -15,14 +15,15 @@ plain language, and the assistant selects and calls the tools for you.
 How the assistant finds tools
 -----------------------------
 
-Only ``core``-tagged tools are visible when the server starts. This keeps the
-initial tool list short so the model is not overwhelmed. The remaining tools
-are grouped under these tags:
+All tools are visible when the server starts. If the server is started with
+``--hide-tools``, only ``core``-tagged tools are visible, which keeps the
+initial tool list short for clients with small context windows. The remaining
+tools are grouped under these tags:
 
 ``projects``, ``templates``, ``evaluators``, ``objects``, ``execute``,
 ``docs``, ``status``, ``files``
 
-The assistant works through this in two steps:
+With ``--hide-tools``, the assistant works through this in two steps:
 
 1. ``list_tools`` browses what exists, grouped by tag. It does not activate
    anything.
