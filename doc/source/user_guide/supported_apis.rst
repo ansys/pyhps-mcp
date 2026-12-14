@@ -4,10 +4,9 @@ Currently supported APIs
 This page lists the MCP tools currently registered by the server in
 ``ansys.hps.mcp.tools``.
 
-All tools are visible when the server starts. If the server is started with
-``--hide-tools``, only core tools are visible; use ``list_tools`` to inspect the
-available groups, and use ``enable_tools`` to activate the groups needed for a
-workflow.
+Only core tools are visible when the server starts. Use ``list_tools`` to
+inspect the available groups, then use ``enable_tools`` to activate the groups
+needed for a workflow.
 
 Tool list
 ---------

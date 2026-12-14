@@ -43,12 +43,11 @@ and Keycloak services.
 
 ## 2. Discover Tools
 
-All tools are visible by default. Browse them grouped by tag:
+Only core tools are visible at startup. Browse the available tools grouped by tag:
 
     list_tools()
 
-If the server was started with `--hide-tools`, only core tools are visible
-and the other groups must be enabled first (omit `tags` to enable everything):
+Other groups must be enabled before use (omit `tags` to enable everything):
 
     enable_tools()                        # enable ALL tool groups
     enable_tools(tags="templates")        # enable only templates

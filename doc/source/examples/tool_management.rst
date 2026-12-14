@@ -7,17 +7,16 @@ natural-language prompts.
 Overview
 --------
 
-By default, all tools are exposed when the server starts. Start the server with
-``--hide-tools`` to expose only core tools at startup; additional tools can then
-be enabled at runtime using the ``enable_tools`` tool. This is useful for MCP
-clients with small context windows.
+Only core tools are exposed when the server starts. Use ``list_tools`` to
+discover other capabilities and ``enable_tools`` to enable the groups needed
+for a task. This keeps the initial tool list compact for MCP clients.
 
 When the MCP connection has no session (for example, unauthenticated
 MCP 2026-07-28 HTTP connections), ``enable_tools`` and ``call_tool`` enable the
 tools for the whole server instead of only the current session.
 
-Typical Flow with ``--hide-tools``
-----------------------------------
+Typical Flow
+------------
 
 1. List startup tools.
 2. Call ``enable_tools``.

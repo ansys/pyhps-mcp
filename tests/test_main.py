@@ -22,8 +22,6 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-import pytest
-
 from ansys.hps.mcp import __main__
 
 
@@ -211,25 +209,3 @@ def test_main_debug_mode_adds_ansys_log_filter():
     assert debug_filter.filter(logging.LogRecord("ansys.hps", logging.DEBUG, "", 0, "", (), None))
     assert not debug_filter.filter(logging.LogRecord("httpx", logging.DEBUG, "", 0, "", (), None))
     assert debug_filter.filter(logging.LogRecord("httpx", logging.INFO, "", 0, "", (), None))
-
-
-@pytest.mark.parametrize("hide_tools", [False, True])
-def test_hide_tools_option_controls_startup_visibility(monkeypatch, hide_tools):
-    """All tools are visible by default; --hide-tools exposes only core tools."""
-    import argparse
-
-    from ansys.hps.mcp.server import PyHPSMCP
-
-    server = PyHPSMCP(name="visibility-test")
-    parser = argparse.ArgumentParser()
-    server._add_cli_arguments(parser)
-    args = parser.parse_args(["--hide-tools"] if hide_tools else [])
-    monkeypatch.setattr("ansys.hps.mcp.server.resolve_credentials", MagicMock())
-    monkeypatch.setattr(server, "enable", MagicMock())
-
-    server._configure_from_cli(args)
-
-    if hide_tools:
-        server.enable.assert_called_once_with(tags={"core"}, only=True, components={"tool"})
-    else:
-        server.enable.assert_not_called()

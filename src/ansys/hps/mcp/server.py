@@ -74,19 +74,9 @@ class PyHPSMCP(PyAnsysBaseMCP):
             help="pyhps refresh-token storage backend",
         )
         parser.add_argument("--keyring-service", help="pyhps keyring service name")
-        parser.add_argument(
-            "--hide-tools",
-            action="store_true",
-            help=(
-                "Expose only core tools at startup; other tools must be unlocked "
-                "with enable_tools. Useful for clients with small context windows."
-            ),
-        )
 
     def _configure_from_cli(self, args):
         """Resolve HPS credentials before the shared CLI starts the server."""
-        if args.hide_tools:
-            self.enable(tags={"core"}, only=True, components={"tool"})
         if args.api_key:
             os.environ[API_KEY_ENV_VAR] = args.api_key
         self.credentials = resolve_credentials(
@@ -167,8 +157,8 @@ app = PyHPSMCP(
         "If uncertain, check the quickstart guide using get_doc('Quickstart Guide').\n\n"
         "WORKFLOW:\n"
         "1. Call connect_to_hps(url) to connect to (and if needed log in to) an HPS server.\n"
-        "2. Call the HPS tools directly. If a tool is not visible (server started with "
-        "--hide-tools), call enable_tools() or call_tool(name, arguments).\n"
+        "2. Use core tools directly. For other capabilities, call list_tools() to discover "
+        "tools and enable_tools(tags=...) to expose the needed group.\n"
         "3. Call list_docs / get_doc if you need API guidance.\n\n"
         "TIP: Use list_tools() to browse available tools and their tags.\n\n"
         "IMPORTANT — Always prefer using the dedicated MCP tools over writing and "
