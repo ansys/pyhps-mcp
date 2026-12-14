@@ -1,12 +1,12 @@
-Currently supported APIs
-========================
+Supported APIs
+==============
 
-This page lists the MCP tools currently registered by the server in
+Use this page to review the MCP tools registered by the server in
 ``ansys.hps.mcp.tools``.
 
-Only core tools are visible when the server starts. Use ``list_tools`` to
-inspect the available groups, and use ``enable_tools`` to activate the groups
-needed for a workflow.
+When the server starts, you see only core tools. Use ``list_tools`` to inspect
+available groups, and use ``enable_tools`` to activate the groups you need for
+your workflow.
 
 Tool list
 ---------
@@ -86,7 +86,7 @@ File tools
 ^^^^^^^^^^
 
 ``download_hps_file(ctx, project_id: str, file_id: str, target_directory: str, filename: str | None = None, overwrite: bool = False) -> dict``
-    Download one complete stored HPS file to the MCP server machine. Supports
+    Download one complete stored HPS file to the machine that runs the MCP server. Supports
     optional byte-progress notifications and protects existing files by default.
     See :doc:`../examples/file_downloads` for file discovery and usage.
 
@@ -193,8 +193,9 @@ code before it runs.
 Startup behavior
 ^^^^^^^^^^^^^^^^
 
-When the MCP server starts, it creates a PyHPS-backed context using the HPS URL
-and credentials passed on the command line. If HPS is unreachable, credentials
-are invalid, or TLS verification is not configured for your deployment, tools
-that require the HPS client return a connection-oriented error. Fix the server
-configuration and restart the MCP session before retrying those calls.
+When you start the MCP server, it creates a PyHPS-backed context using the HPS
+URL and credentials that you pass on the command line. If HPS is unreachable,
+credentials are invalid, or TLS verification is not configured for your
+deployment, tools that require the HPS client return a connection-oriented
+error. Fix the server configuration and restart the MCP session before you
+retry those calls.

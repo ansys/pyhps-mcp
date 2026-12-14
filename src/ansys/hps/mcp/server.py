@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""MCP server for PyHPS MCP."""
+"""MCP server for PyHPS-MCP."""
 
 import os
 
@@ -33,7 +33,7 @@ logger = get_logger(__name__)
 
 
 class PyHPSMCP(PyAnsysBaseMCP):
-    """MCP server for PyHPS MCP.
+    """MCP server for PyHPS-MCP.
 
     This server enables AI assistants to interact with
     Ansys HPC Platform Services via the PyHPS client.
@@ -133,7 +133,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
         credentials. If connection fails, the server continues with a ``None``
         client so that tools can report the error gracefully.
         """
-        logger.info("Starting PyHPS MCP backend...")
+        logger.info("Starting PyHPS-MCP backend...")
 
         self.context.client = None
         credentials = self.credentials
@@ -156,9 +156,9 @@ class PyHPSMCP(PyAnsysBaseMCP):
     def product_cleanup(self):
         """Clean up when the server stops."""
         if self.context.client is not None:
-            logger.info("Closing PyHPS MCP backend...")
+            logger.info("Closing PyHPS-MCP backend...")
             self.context.client = None
-            logger.info("PyHPS MCP backend closed.")
+            logger.info("PyHPS-MCP backend closed.")
 
 
 # Create the MCP server instance used by tools.py and __main__.py

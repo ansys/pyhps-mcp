@@ -1,13 +1,21 @@
 Installation
 ============
 
-Install PyHPS MCP in user mode with pip:
+Choose one of these installation methods to install PyHPS-MCP in user mode.
+
+Install from PyPI
+-----------------
+
+Install PyHPS-MCP from PyPI with pip:
 
 .. code:: bash
 
     pip install ansys-hps-mcp
 
-To install the latest version from the GitHub repository instead, run:
+Install from GitHub source
+--------------------------
+
+Install the latest version from the GitHub repository:
 
 .. code:: bash
 

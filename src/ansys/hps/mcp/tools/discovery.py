@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tool discovery for the PyHPS MCP server.
+"""Tool discovery for the PyHPS-MCP server.
 
 Provides ``list_tools`` (read-only discovery), ``enable_tools``
 (activation), and ``call_tool`` (invocation) so that LLMs can

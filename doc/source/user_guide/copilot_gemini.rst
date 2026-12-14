@@ -1,8 +1,7 @@
-Using with Copilot and Gemini
-=============================
+Copilot and Gemini setup
+========================
 
-This guide shows how to connect the PyHPS MCP server to both
-GitHub Copilot and Gemini clients.
+Use this page to connect PyHPS-MCP to GitHub Copilot and Gemini.
 
 Authentication and startup
 --------------------------
@@ -22,15 +21,15 @@ If TLS verification fails, the assistant explains that the certificate is not
 trusted and asks for confirmation before retrying with verification turned off.
 
 For automation or non-OIDC deployments, explicit credential options such as
-``--username`` and ``--password`` are also supported.
+``--username`` and ``--password`` are available.
 
-Stdio transport
+STDIO transport
 ---------------
 
-The MCP client launches and owns the server process when using stdio. Use
-this mode when the client is allowed to start a local MCP process.
+When you use STDIO, your MCP client launches and owns the server process. Use
+this mode when your client can start a local MCP process.
 
-The command launched by either client is:
+Run this command in either client:
 
 .. code-block:: text
 
@@ -80,8 +79,8 @@ Add this configuration to ``.gemini/settings.json``:
 HTTP transport
 --------------
 
-With HTTP, you start the MCP server separately and the client connects to it.
-Start it before connecting to HPS:
+With HTTP, you start the MCP server separately, and your client connects to it.
+Start the server before you connect to HPS:
 
 .. code-block:: text
 
@@ -93,31 +92,31 @@ Configure the client with the MCP endpoint:
 
   http://127.0.0.1:8080/mcp
 
-Keep the server process running while using the client. The HTTP transport
+Keep the server process running while you use the client. The HTTP transport
 uses the ``/mcp`` endpoint.
 
-Manual command-line login remains available for automation and clients that do not
-expose the ``connect_to_hps`` tool:
+Use manual command-line login for automation and for clients that do not expose
+the ``connect_to_hps`` tool:
 
 .. code-block:: text
 
   python -m ansys.hps.mcp login --url <hps-url> --storage keyring
 
-How to use from chat
----------------------
+Chat usage
+----------
 
-After the MCP server is connected, ask the assistant to call tools.
+After the MCP server connects, ask the assistant to call tools.
 
-For example:
+Use prompts such as:
 
-- "Check whether HPS is reachable."
-- "List the available HPS MCP tools."
-- "Enable the project tools and list active projects."
-- "Enable the evaluator tools and show available evaluator resources."
-- "Find task definition templates related to Fluent."
-- "Create a project from the selected task definition template and ask for
-  any missing inputs."
-- "Enable the monitor tools and show the latest logs for task <task-id>."
+- ``Check whether HPS is reachable.``
+- ``List available MCP tools.``
+- ``Enable project tools and list active projects.``
+- ``Enable evaluator tools and show available evaluator resources.``
+- ``Find task definition templates related to Fluent.``
+- ``Create a project from the selected task definition template and ask for
+  any missing inputs.``
+- ``Enable monitor tools and show the latest logs for task <task-id>.``
 
 Most non-core tools are hidden when the server starts. If the assistant cannot
 find a capability, ask it to call ``list_tools`` and then enable the relevant
@@ -126,20 +125,20 @@ tool group with ``enable_tools``.
 Troubleshooting
 ---------------
 
-Server does not respond
-^^^^^^^^^^^^^^^^^^^^^^^
+Server response issues
+^^^^^^^^^^^^^^^^^^^^^^
 
 - Confirm all product prerequisites are met (licenses, services, etc.).
 - Confirm the HPS URL is reachable from the machine running the MCP server.
 - Confirm the HPS username and password are valid.
 - Confirm ``uvx`` is available on ``PATH`` or use an absolute path to the
   executable in the MCP configuration.
-- For local development, confirm the ``uv run --directory`` path points to the
-  PyHPS MCP checkout.
+- Confirm the ``uv run --directory`` path points to the PyHPS-MCP checkout for
+  local development.
 
-Tool returns a startup/connection error
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Startup or connection errors
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- Check that the HPS deployment is running and accepting requests.
+- Confirm the HPS deployment is running and accepting requests.
 - Confirm that TLS/certificate settings are appropriate for your HPS deployment.
 - Restart the MCP client session so the server relaunches.

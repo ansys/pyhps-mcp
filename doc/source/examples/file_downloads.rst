@@ -1,8 +1,8 @@
-Downloading HPS Files
-=====================
+HPS file download
+=================
 
-Use ``download_hps_file`` to download a complete stored file, rather than a
-bounded set of monitor messages. Follow :ref:`ref_getting_started` to start
+Use ``download_hps_file`` to download one complete stored file instead of a
+bounded set of monitor messages. See :ref:`ref_getting_started` to start
 the MCP server and connect to HPS first.
 
 Prerequisites
@@ -12,14 +12,15 @@ Prerequisites
 - Available HPS data-transfer services and a working data-transfer worker
 - A writable destination directory on the machine running the MCP server
 
-Downloads are saved on the MCP server machine. With a remote MCP server, the
-destination is not your chat client's filesystem. The PyHPS client manages
-the data-transfer worker; the tool does not require a separate transfer script.
+Your download is saved on the machine that runs the MCP server. With a remote
+MCP server, the destination is not your chat client filesystem. The PyHPS
+client manages the data-transfer worker, so you do not need a separate
+transfer script.
 
-Download a Project File
------------------------
+Project file download
+---------------------
 
-Ask the assistant:
+Ask your assistant:
 
 .. code-block:: text
 
@@ -31,7 +32,7 @@ The assistant calls ``enable_tools(tags="files")`` and then
 ``download_hps_file``. To discover file IDs, enable the ``objects`` group and
 query ``get_objects`` with ``object_type="files"``.
 
-Tool Arguments
+Tool arguments
 --------------
 
 ``project_id`` and ``file_id``
@@ -51,8 +52,8 @@ Tool Arguments
     Defaults to ``False``. Set it to ``True`` only to explicitly replace an
     existing destination file.
 
-Download Task Results
----------------------
+Task result file downloads
+--------------------------
 
 Task result files have their own file records. Use the task's
 ``output_file_ids`` to select the actual result. A job ID or an empty
@@ -68,7 +69,7 @@ queries its output files with ``get_objects(object_type="files")``, and calls
 ``download_hps_file`` with the chosen file ID. The tool downloads one file per
 call and reports an error when no stored content is available.
 
-Progress and Results
+Progress and results
 --------------------
 
 Clients that request MCP progress notifications receive downloaded-byte
@@ -94,7 +95,7 @@ A successful result contains:
 Failures return ``success=false`` and an ``error`` message. File contents are
 not embedded in the tool response.
 
-Executable Example
+Executable example
 ------------------
 
 The repository includes ``examples/04_download_file.py``. It connects to an

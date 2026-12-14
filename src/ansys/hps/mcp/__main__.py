@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Entry point for running the PyHPS MCP server."""
+"""Entry point for running the PyHPS-MCP server."""
 
 import argparse
 import json
@@ -145,7 +145,7 @@ def _setup_run_logging(debug: bool):
 
 
 def main():
-    """Run the PyHPS MCP MCP server."""
+    """Run the PyHPS-MCP MCP server."""
     argv = sys.argv[1:]
     if argv and argv[0] == "config":
         args = _parse_config_args(argv[1:])

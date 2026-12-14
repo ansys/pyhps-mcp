@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for the PyHPS MCP command-line entry point."""
+"""Tests for the PyHPS-MCP command-line entry point."""
 
 import json
 import logging

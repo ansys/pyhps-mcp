@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""PyHPS MCP package."""
+"""PyHPS-MCP package."""
 
 import importlib.metadata as importlib_metadata
 
@@ -22,7 +22,7 @@ from ansys.hps.mcp.context import PyHPSContext
 from ansys.hps.mcp.server import PyHPSMCP, app
 
 __version__ = importlib_metadata.version(__name__.replace(".", "-"))
-"""PyHPS MCP version."""
+"""PyHPS-MCP version."""
 
 __all__ = [
     "PyHPSMCP",

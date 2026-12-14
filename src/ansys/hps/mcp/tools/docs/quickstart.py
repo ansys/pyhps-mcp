@@ -19,7 +19,7 @@
 QUICKSTART_TEXT = r"""
 # PyHPS Quickstart
 
-This guide walks through the MCP tools exposed by PyHPS MCP.
+This guide walks through the MCP tools exposed by PyHPS-MCP.
 **Always prefer calling MCP tools directly** over writing Python code.
 For advanced workflows not covered by the tools, see
 `get_doc("Python API Reference")`.

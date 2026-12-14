@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Context for PyHPS MCP server."""
+"""Context for PyHPS-MCP server."""
 
 from dataclasses import dataclass
 from typing import Optional
@@ -25,7 +25,7 @@ from ansys.hps.client import Client
 
 @dataclass
 class PyHPSContext(PyAnsysBaseAppContext):
-    """Application context for PyHPS MCP server.
+    """Application context for PyHPS-MCP server.
 
     Inherits the client and other fields from PyAnsysBaseAppContext.
 
