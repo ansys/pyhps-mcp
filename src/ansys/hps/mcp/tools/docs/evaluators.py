@@ -20,7 +20,7 @@ EVALUATORS_TEXT = r"""
 # Evaluators and Compute Resources
 
 HPS compute infrastructure is managed by RMS (Resource Management Service).
-Access via `RmsApi(client)` — same client used for JMS.
+Access using ``RmsApi(client)``, which is the same client used for JMS.
 
 ## Key Concepts
 
@@ -77,8 +77,8 @@ count = rms_api.get_scalers_count()
 ```python
 crs_list = rms_api.get_compute_resource_sets(limit=50)
 crs = rms_api.get_compute_resource_set(crs_id)
-# crs.backend — KubernetesKedaBackend, OrchestrationInterfacesBackend, LocalBackend, etc.
-# crs.available_resources — HW specs
+# crs.backend — such as KubernetesKedaBackend, OrchestrationInterfacesBackend, and LocalBackend.
+# crs.available_resources — Hardwarespecs
 # crs.available_applications — installed software
 ```
 

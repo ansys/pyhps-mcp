@@ -128,7 +128,7 @@ Troubleshooting
 Server response issues
 ^^^^^^^^^^^^^^^^^^^^^^
 
-- Confirm all product prerequisites are met (licenses, services, etc.).
+- Confirm all product prerequisites, including licenses and services, are met.
 - Confirm the HPS URL is reachable from the machine running the MCP server.
 - Confirm the HPS username and password are valid.
 - Confirm ``uvx`` is available on ``PATH`` or use an absolute path to the

@@ -36,7 +36,7 @@ class PyHPSMCP(PyAnsysBaseMCP):
     """MCP server for PyHPS-MCP.
 
     This server enables AI assistants to interact with
-    Ansys HPC Platform Services via the PyHPS client.
+    Ansys HPC Platform Services using the PyHPS client.
     """
 
     credentials: HPSCredentials = HPSCredentials()

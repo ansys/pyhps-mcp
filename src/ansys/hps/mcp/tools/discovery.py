@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tool discovery for the PyHPS-MCP server.
+"""Tool discovery for PyHPS-MCP.
 
 Provides ``list_tools`` (read-only discovery), ``enable_tools``
 (activation), and ``call_tool`` (invocation) so that LLMs can
@@ -111,7 +111,7 @@ async def list_tools(
 ) -> str:
     """Browse available HPS tools grouped by tag.
 
-    This is read-only — it does NOT enable anything.
+    This is read-only. It does not enable anything.
     Call ``enable_tools`` to activate tools before using them.
     Known tags: ``projects``, ``templates``, ``evaluators``, ``execute``,
     ``docs``, ``status``, ``objects``, ``files``, ``monitor``.

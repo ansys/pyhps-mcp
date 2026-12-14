@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""PyHPS-MCP tools — importing this package registers all tools with the server."""
+"""PyHPS-MCP tools. Importing this package registers all tools with the server."""
 
 from ansys.hps.mcp.tools import (
     connect,

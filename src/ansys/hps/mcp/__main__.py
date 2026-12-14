@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Entry point for running the PyHPS-MCP server."""
+"""Entry point for running PyHPS-MCP."""
 
 import argparse
 import json
@@ -36,7 +36,7 @@ logger = get_logger(__name__)
 
 
 def _build_stdio_server(args) -> dict:
-    """Build the stdio server entry (command + args) for the given mode."""
+    """Build the STDIO server entry (command plus arguments) for the given mode."""
     if args.mode == "production":
         return {
             "command": "uvx",
@@ -65,9 +65,10 @@ def _build_http_server(args) -> dict:
 def _dump_config(args):
     """Print an example MCP client config snippet.
 
-    Supports lmstudio, vscode, and opencode config formats.
-    With ``--mode dev`` (default): uses ``uv run --directory <project>``.
-    With ``--mode production``: uses ``uvx ansys-hps-mcp``.
+    Supports ``lmstudio``, ``vscode``, and ``opencode`` configuration formats.
+
+    - With ``--mode dev`` (default): uses ``uv run --directory <project>``.
+    - With ``--mode production``: uses ``uvx ansys-hps-mcp``.
     """
     client = args.client
     is_stdio = args.transport == "stdio"
@@ -145,7 +146,7 @@ def _setup_run_logging(debug: bool):
 
 
 def main():
-    """Run the PyHPS-MCP MCP server."""
+    """Run PyHPS-MCP."""
     argv = sys.argv[1:]
     if argv and argv[0] == "config":
         args = _parse_config_args(argv[1:])

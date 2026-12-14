@@ -36,12 +36,12 @@ CLIENT_NOT_CONNECTED = "HPS client not connected. Check configuration and creden
 
 
 def get_client(ctx: Context):
-    """Return the HPS client from context, or None if not connected."""
+    """Return the HPS client from context, or ``None`` if not connected."""
     return ctx.fastmcp._lifespan_result.client  # type: ignore[union-attr]
 
 
 def fmt(obj) -> str:
-    """Serialise a pyhps resource object to a compact JSON string."""
+    """Serialize a PyHPS resource object to a compact JSON string."""
     if hasattr(obj, "__dict__"):
         d = {
             k: v
@@ -56,5 +56,5 @@ def fmt(obj) -> str:
 
 
 def fmt_list(objects) -> str:
-    """Serialise a list of pyhps resource objects to a JSON array string."""
+    """Serialise a list of PyHPS-MCP resource objects to a JSON array string."""
     return json.dumps([json.loads(fmt(o)) for o in objects], indent=2, default=str)

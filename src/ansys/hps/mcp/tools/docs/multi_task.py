@@ -17,15 +17,15 @@
 """HPS multi-task workflow guide — passing data between sequential tasks."""
 
 MULTI_TASK_TEXT = r"""
-# PyHPS Multi-Task Workflows
+# PyHPS multi-task workflows
 
 ## execution_level
 
 - Same `execution_level` → run **in parallel**
 - Different levels → run **sequentially** (lower first)
-- Level 0 must complete before level 1 starts, etc.
+- Level 0 must complete before level 1 starts. Follow the same order for higher levels.
 
-## Passing Files Between Tasks
+## Passing files between tasks
 
 Make a file the **output** of a level-0 task and **input** of a level-1 task.
 The evaluator handles the handoff automatically.
@@ -38,7 +38,7 @@ The evaluator handles the handoff automatically.
 | `%file:file_name%`   | Path to a registered file (by name) |
 | `%param:param_name%` | Value of a parameter                |
 
-## Example: 2-Step Pipeline
+## Example: Two-step pipeline
 
 ```python
 files = project_api.create_files(
@@ -94,7 +94,7 @@ Step 1 writes `data.json`, step 2 reads it. Both go in the same
 `JobDefinition.task_definition_ids`. The file's `evaluation_path`
 determines the filename on disk.
 
-## Parallel vs Sequential
+## Parallel versus sequential
 
 ```python
 # Parallel (same level)

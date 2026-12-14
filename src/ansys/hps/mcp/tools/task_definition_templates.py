@@ -62,7 +62,7 @@ def _fmt_param_group(raw) -> Optional[dict]:
     if isinstance(raw, dict):
         items = raw.items()
     else:
-        # Schema object (e.g. TemplateResourceRequirements) — iterate non-missing attrs
+        # Schema object (such as TemplateResourceRequirements) — iterate non-missing attrs
         items = ((k, v) for k, v in vars(raw).items() if v is not missing)  # type: ignore[assignment]
     return {k: _fmt_param(v) for k, v in items}
 
@@ -259,7 +259,7 @@ def get_task_definition_templates(
     a template once you've found the one you want.
 
     Each template in the output includes ``resource_requirements_params``,
-    ``execution_context_params``, and ``environment_params`` — use these
+    ``execution_context_params``, and ``environment_params``, Use these
     to discover valid override keys for ``apply_task_definition_template``.
 
     Parameters
@@ -267,16 +267,16 @@ def get_task_definition_templates(
     ctx : Context
         MCP server context.
     id : str or list of str, optional
-        Filter by template ID. Accepts a single ID string or a list
-        of ID strings.
+        Filter by template ID. This parameter accepts a single ID string or
+        a list of ID strings.
     name : str, optional
         Substring filter on template name (case-insensitive),
-        e.g. ``name="mapdl"``.
+        such as ``name="mapdl"``.
     version : str, optional
         Substring filter on version (case-insensitive),
-        e.g. ``"2027 R1"``.
+        such as ``"2027 R1"``.
     fields : str or list of str, optional
-        Comma-separated fields to return, e.g. ``"id,name,version"``.
+        Comma-separated fields to return, such as ``"id,name,version"``.
     limit : int, optional
         Maximum number of templates to return.
     query_params : dict, optional
@@ -423,8 +423,9 @@ class _TemplateApplicator:
         if not templates:
             return f"Template not found: {template_id}"
         self._template = templates[0]
-        # Pre-merge resource_requirements from the template so distributed, num_cores, etc. are
-        # applied even if the caller doesn't explicitly set them.  Caller overrides win.
+        # Pre-merge resource_requirements from the template so distributed, num_cores, and
+        # other settings are applied even if the caller doesn't explicitly set them.
+        # Caller overrides win.
         rr_raw = getattr(self._template, "resource_requirements", None)
         self._resource_requirements = _merge(rr_raw, self._resource_requirements_overrides)
 
@@ -730,43 +731,44 @@ async def apply_task_definition_template(
 
     Creates a project with a job definition, task definition (from the
     template), files, and optionally jobs ready to submit. Defaults from
-    the template are applied automatically; pass only keys you want to
+    the template are applied automatically. Pass only keys you want to
     override.
 
     Override keys belong in whichever of ``resource_requirements``,
     ``execution_context``, or ``environment`` they appear under in the
     template. Inspect a template with
     ``get_task_definition_templates(id=...)`` to see
-    the exact structure and discover which dict each key lives in.
+    the exact structure and discover which dictionary each key lives in.
 
     ``input_files`` is always a dict ``{"key": "/local/path"}``, even for
-    a single file; matching is done by filename.
+    a single file. Matching is done by filename.
 
     Parameters
     ----------
     ctx : Context
         MCP server context.
-    id : str, optional
+    id : str, default: None
         Required — ID of the task definition template to apply
         (obtain it from ``get_task_definition_templates``).
-    project_name : str, optional
-        Name for the new project. Prompted if omitted.
-    software_version : str, optional
-        Software version to use (e.g. ``"2024 R2"``).
-    num_cores : int, optional
+    project_name : str, default: None
+        Name for the new project. You are prompted if the project
+        name is omitted.
+    software_version : str, default: None
+        Software version to use (such as ``"2024 R2"``).
+    num_cores : int, default: None
         CPU cores per job. Equivalent to
         ``resource_requirements={"num_cores": N}``. Prompted if omitted.
-    max_execution_time : float
-        Max seconds per job (default 3600).
-    num_jobs : int
-        Number of jobs to create immediately (default 0).
-    input_files : dict, optional
-        Dict ``{"key": "/local/path"}`` for each required file.
-    execution_context : dict, optional
-        Dict of solver/application-specific overrides.
-    resource_requirements : dict, optional
-        Dict of hardware/scheduler overrides.
-    environment : dict, optional
+    max_execution_time : float, default: 3600.0
+        Maximum seconds per job .
+    num_jobs : int, default: 0
+        Number of jobs to create immediately.
+    input_files : dict, default: None
+        Dictionary ``{"key": "/local/path"}`` for each required file.
+    execution_context : dict, default: None
+        Dictionary of solver/application-specific overrides.
+    resource_requirements : dict, default: None
+        Dictionary of hardware/scheduler overrides.
+    environment : dict, default: None
         Dict of environment variable overrides.
 
     """
@@ -827,7 +829,7 @@ def update_task_definition_templates(
 ) -> str:
     """Update one or more existing task definition templates on the HPS server.
 
-    Each dict must include an ``id`` field plus any fields to modify.
+    Each dictionary must include an ``id`` field plus any fields to modify.
 
     """
     if (client := get_client(ctx)) is None:

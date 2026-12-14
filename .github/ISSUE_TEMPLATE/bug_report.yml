@@ -59,7 +59,7 @@ body:
       description: Share relevant operating system, HPS deployment, and installation
         details. Remove sensitive values.
       placeholder: Windows 11, Linux, macOS, uvx, pip, editable install, HPS version,
-        etc.
+        and so on
     validations:
       required: false
   - type: textarea

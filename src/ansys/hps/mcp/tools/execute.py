@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Execute arbitrary Python code with access to the HPS client."""
+"""Execution of arbitrary Python code with access to the HPS client."""
 
 from ansys.common.mcp.logging_config import get_logger
 from ansys.common.mcp.tools import execute_python_code as _common_execute
@@ -29,14 +29,14 @@ logger = get_logger(__name__)
 async def execute_python_code(ctx: Context, code: str) -> str:
     """Execute a Python script with the HPS client available as ``client``.
 
-    This is a **fallback tool** — prefer dedicated tools when they can fulfil
+    This is a **fallback tool**. Prefer dedicated tools when they can fulfil
     the request. Use this only for operations not covered by other tools,
     such as creating job definitions, task definitions, uploading files,
     or submitting jobs.
 
     The ``client`` variable is pre-injected and already authenticated.
     All ``ansys.hps.client`` imports are available. Use
-    ``list_docs`` / ``get_doc`` first to learn the API.
+    ``list_docs`` and ``get_doc`` first to learn the API.
 
     """
     logger.info("Executing user code (%d chars)", len(code))
