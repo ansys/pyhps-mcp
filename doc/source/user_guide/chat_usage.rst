@@ -56,7 +56,7 @@ what runs behind the scenes, so you can recognize it in the client tool log.
      - ``enable_tools``, then ``get_projects``
    * - "Show only the active projects, newest first."
      - ``get_projects`` with filters and sorting
-   * - "Which evaluators are registered, and are any idle?"
+   * - "Which evaluators are registered and are any idle?"
      - ``get_evaluators``, ``analyze_resources``
    * - "What task definition templates are available?"
      - ``get_task_definition_templates``

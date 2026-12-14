@@ -30,9 +30,9 @@ GitHub Copilot (VS Code)
 2. Add a server entry named ``ansys-hps-mcp``.
 3. Set ``command`` to ``uvx`` and use these arguments:
 
-  .. code-block:: text
+   .. code-block:: text
 
-    ["--from", "git+https://github.com/ansys-internal/pyhps-mcp", "ansys-hps-mcp"]
+     ["--from", "git+https://github.com/ansys-internal/pyhps-mcp", "ansys-hps-mcp"]
 
 **Example:**
 
