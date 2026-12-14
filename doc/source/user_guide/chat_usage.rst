@@ -27,8 +27,8 @@ The assistant uses this two-step flow:
 1. ``list_tools`` browses what exists, grouped by tag. It does not activate
    anything.
 2. ``enable_tools`` activates a group so it can be called. Call it with no
-  arguments to enable everything, or call it with tags to enable only those
-  groups.
+   arguments to enable everything, or call it with tags to enable only those
+   groups.
 
 You usually do not need to mention this flow. If the assistant says a
 capability is unavailable, ask it to enable the relevant group. For example,
