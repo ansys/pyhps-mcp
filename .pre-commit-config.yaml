@@ -11,7 +11,7 @@ repos:
 
   # Add copyright statement to files
   - repo: https://github.com/ansys/pre-commit-hooks
-    rev: 55c5b6a5439abd847613579c6924da750e8b78b2  # frozen: v0.8.0
+    rev: 5040e1fffc2867225e12b55a15e11d207663f1a6  # frozen: v0.8.4
     hooks:
     - id: add-license-headers
       args:
@@ -29,7 +29,7 @@ repos:
 
   # Type checking with mypy (official mirror)
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: 7ff8d35ae36a7d2b968f2f90b4c723e292e594ee  # frozen: v2.3.1
+    rev: ad26ebfa797fcb9b8f83275937c1c1d6e126719c  # frozen: v2.4.1
     hooks:
       - id: mypy
         args: [--config-file=pyproject.toml]
