@@ -37,7 +37,7 @@ The assistant enables the ``templates`` group and calls
 Inspect a template
 ~~~~~~~~~~~~~~~~~~
 
-To inspect one template in more detail, continue with:
+To inspect one template in more detail, continue with a prompt like this one:
 
 .. code-block:: text
 

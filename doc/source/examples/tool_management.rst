@@ -1,7 +1,7 @@
 Tool management
 ===============
 
-Use this page to work with the hybrid tool visibility model in PyHPS-MCP
+Use this example to work with the hybrid tool visibility model in PyHPS-MCP
 through natural-language prompts.
 
 Overview
