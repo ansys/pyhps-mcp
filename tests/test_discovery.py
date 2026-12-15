@@ -20,6 +20,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+from mcp.types import ToolListChangedNotification
 import pytest
 
 import ansys.hps.mcp.tools.discovery as discovery_tools
@@ -250,6 +251,7 @@ async def test_enable_tools_falls_back_to_server_wide_without_session(monkeypatc
     ctx.enable_components = AsyncMock(
         side_effect=RuntimeError("This unauthenticated request carries no client identity")
     )
+    ctx.send_notification = AsyncMock()
     server_enable = MagicMock()
     monkeypatch.setattr(discovery_tools, "_get_all_tools", AsyncMock(return_value=[project]))
     monkeypatch.setattr(discovery_tools, "_log_visibility", AsyncMock())
@@ -259,6 +261,7 @@ async def test_enable_tools_falls_back_to_server_wide_without_session(monkeypatc
 
     assert result["enabled_tools"] == ["get_projects"]
     server_enable.assert_called_once_with(names={"get_projects"}, components={"tool"})
+    ctx.send_notification.assert_awaited_once_with(ToolListChangedNotification())
 
 
 async def test_enable_tools_propagates_unrelated_visibility_errors():

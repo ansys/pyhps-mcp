@@ -33,6 +33,7 @@ from fastmcp.server.transforms.visibility import (
 from fastmcp.tools.base import Tool
 
 from ansys.hps.mcp import app
+from mcp.types import ToolListChangedNotification
 
 logger = get_logger(__name__)
 
@@ -62,6 +63,7 @@ async def _enable_tool_names(ctx: Context, names: set[str]) -> None:
             raise
         logger.info("Session-scoped enable unavailable (%s); enabling tools server-wide.", e)
         ctx.fastmcp.enable(names=names, components={"tool"})
+        await ctx.send_notification(ToolListChangedNotification())
 
 
 def _matches_query(tool: Tool, query: str) -> bool:
