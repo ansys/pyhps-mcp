@@ -17,7 +17,7 @@
 """HPS object types reference."""
 
 OBJECT_TYPES_TEXT = r"""
-# PyHPS Object Types
+# PyHPS object types
 
 All types are in `ansys.hps.client.jms` unless noted.
 
@@ -87,7 +87,7 @@ Key fields: `name`, `mode` (`"input"` or `"output"`), `default`,
 Binds a parameter to a location in a file. Key fields:
 `parameter_definition_id`, `file_id`, `key_string`, `tokenizer`.
 
-## Helper Types
+## Helper types
 
 - `Software(name, version)` — software requirement for a task definition.
 - `ResourceRequirements(num_cores, memory, disk_space)` — resource limits
@@ -95,7 +95,7 @@ Binds a parameter to a location in a file. Key fields:
 - `SuccessCriteria(return_code, require_all_output_files,
   require_all_output_parameters)` — how to determine task success.
 
-## API Classes
+## API classes
 
 - `JmsApi(client)` — project-level operations (from `ansys.hps.client`).
 - `ProjectApi(client, project_id)` — all operations within a project.
@@ -103,7 +103,7 @@ Binds a parameter to a location in a file. Key fields:
   (from `ansys.hps.client`).
 
 **Python API:** All `get_*` methods accept `**query_params` directly
-(e.g. `project_api.get_jobs(eval_status="evaluated", limit=10)`).
+(for example, `project_api.get_jobs(eval_status="evaluated", limit=10)`).
 
 **MCP tools** (`get_objects`, `get_projects`, `get_task_definition_templates`):
 common parameters (`name`, `fields`, `limit`, `offset`, `active`) are explicit

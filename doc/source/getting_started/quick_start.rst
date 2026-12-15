@@ -1,8 +1,8 @@
 Quick start
 ===========
 
-After configuring and starting PyHPS MCP, verify the connection from your
-assistant by asking:
+After you configure and start PyHPS-MCP, verify the connection by asking your
+assistant:
 
 .. code-block:: text
 
@@ -12,17 +12,17 @@ assistant by asking:
 
 The assistant calls ``get_hps_status`` and reports the live response. A healthy
 response includes the HPS URL, authenticated user, service versions, build
-dates, and readiness information.
+dates, and readiness details.
 
-You can then ask the assistant to show available tools, list projects, or help
-you submit a job. For example:
+Then ask the assistant to show available tools, list projects, or help you
+prepare a job submission. For example:
 
 .. code-block:: text
 
     List the available HPS tools, then show my projects with their IDs and
     active status.
 
-Other useful prompts include:
+Use prompts such as:
 
 * ``Check whether I am connected to HPS and show the authenticated user.``
 * ``Help me find the project I should use for this analysis.``

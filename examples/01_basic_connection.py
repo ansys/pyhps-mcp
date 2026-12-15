@@ -16,7 +16,7 @@
 
 """Example 1: basic MCP server connection.
 
-This example demonstrates how to connect to the PyHPS MCP server
+This example demonstrates how to connect to the PyHPS-MCP server
 and list available tools.
 
 Usage

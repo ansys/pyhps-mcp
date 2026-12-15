@@ -64,7 +64,7 @@ def _build_registry() -> dict[str, ObjectTypeInfo]:
 
     Walks all subclasses of the PyHPS ``Object`` base, filters to those
     with a ``Meta.rest_name`` and at least one CRUD method on
-    ``ProjectApi``, and detects polymorphic subtypes (e.g.
+    ``ProjectApi``, and detects polymorphic subtypes (such as
     parameter definitions) automatically.
     """
     # Get the Object base from any concrete model's MRO
@@ -185,7 +185,7 @@ def _extract_fields(cls: type) -> list[dict[str, str]]:
 def resolve_model_class(info: ObjectTypeInfo, data: dict) -> type:
     """Determine the correct model class for a data dict.
 
-    For types with subtypes (e.g. ``parameter_definitions``), looks at
+    For types with subtypes (such as ``parameter_definitions``), looks at
     the ``type`` key to pick the right subclass.
     """
     if info.subtypes:

@@ -1,11 +1,11 @@
-# PyHPS MCP Examples
+# PyHPS-MCP Examples
 
-This directory contains examples demonstrating how to use the PyHPS MCP (Model Context Protocol) server.
+This directory contains examples demonstrating how to use the PyHPS-MCP (Model Context Protocol) server.
 
 ## Examples
 
 ### 01_basic_connection.py
-Demonstrates how to connect to the PyHPS MCP server and list available tools.
+Demonstrates how to connect to the PyHPS-MCP server and list available tools.
 
 ```bash
 python examples/01_basic_connection.py
@@ -96,7 +96,7 @@ To run examples with full HPS integration:
 ## Requirements
 
 - Python 3.12 or higher
-- PyHPS MCP installed with development dependencies
+- PyHPS-MCP installed with development dependencies
 - (Optional) Access to an HPS server for full functionality
 
 ## Troubleshooting
@@ -114,6 +114,6 @@ This indicates HPS configuration is missing. The server will run without HPS con
 
 ## See Also
 
-- [PyHPS MCP Documentation](https://hps-mcp.docs.pyansys.com/)
+- [PyHPS-MCP Documentation](https://hps-mcp.docs.pyansys.com/)
 - [Getting Started Guide](../doc/source/getting_started/)
 - [Contributing](../CONTRIBUTING.md)

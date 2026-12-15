@@ -5,7 +5,7 @@ User guide
 ==========
 
 Explore the supported MCP tools, connect an assistant, and learn how to use
-PyHPS MCP from chat.
+PyHPS-MCP from chat.
 
 .. grid:: 1 2 2 3
    :gutter: 2
@@ -15,16 +15,16 @@ PyHPS MCP from chat.
       :link: supported_apis
       :link-type: doc
 
-      Learn what PyHPS MCP provides and browse its registered tools.
+      Learn what PyHPS-MCP provides and browse its registered tools.
 
-   .. grid-item-card:: Copilot and Gemini :material-regular:`forum`
+   .. grid-item-card:: GitHub Copilot and Gemini :material-regular:`forum`
       :padding: 2 2 2 2
       :link: copilot_gemini
       :link-type: doc
 
       Connect the server to GitHub Copilot or Gemini.
 
-   .. grid-item-card:: Chat Usage :material-regular:`chat`
+   .. grid-item-card:: Chat usage :material-regular:`chat`
       :padding: 2 2 2 2
       :link: chat_usage
       :link-type: doc

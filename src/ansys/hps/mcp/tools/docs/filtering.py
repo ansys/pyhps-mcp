@@ -14,12 +14,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""HPS filtering, sorting and pagination guide."""
+"""HPS filtering, sorting, and pagination guide."""
 
 FILTERING_TEXT = r"""
-# Filtering, Sorting & Pagination
+# Filtering, sorting, and pagination
 
-## MCP Tools
+## MCP tools
 
 Common parameters are explicit top-level arguments on all `get_*` MCP tools:
 
@@ -27,7 +27,7 @@ Common parameters are explicit top-level arguments on all `get_*` MCP tools:
     get_task_definition_templates(name="Fluent", fields=["id", "name", "version"], limit=10)
     get_objects(project_id="<id>", object_type="jobs", limit=50, fields="id,name,eval_status")
 
-Use `query_params` only for advanced filter operators not covered by explicit args:
+Use ``query_params`` only for advanced filter operators not covered by explicit arguments:
 
     get_objects(
         project_id="<id>",
@@ -36,11 +36,11 @@ Use `query_params` only for advanced filter operators not covered by explicit ar
     )
     get_projects(query_params={"creation_time.gt": "2025-01-01", "sort": "-creation_time"})
 
-## Filter Operators (for query_params)
+## Filter operators (for ``query_params``)
 
 Syntax: `field.operator=value`. No operator means equals. Multiple filters combine with AND.
 
-| Suffix       | Meaning             | Example key / value                        |
+| Suffix       | Meaning             | Example key/value                          |
 |--------------|---------------------|--------------------------------------------|
 | *(none)*     | equals              | `"eval_status": "evaluated"`               |
 | `.ne`        | not equal           | `"eval_status.ne": "pending"`              |
@@ -52,19 +52,19 @@ Syntax: `field.operator=value`. No operator means equals. Multiple filters combi
 | `.contains`  | substring           | `"name.contains": "sim"`                   |
 | `.icontains` | case-insensitive    | `"name.icontains": "SIM"`                  |
 
-## Sort & Pagination
+## Sort and pagination
 
-| Param    | Purpose                                                      |
-|----------|--------------------------------------------------------------|
-| `fields` | Comma-separated fields to return, e.g. `"id,name,values"`   |
-| `limit`  | Max number of results                                        |
-| `offset` | Skip N results (for pagination)                              |
-| `sort`   | Field to sort by; `-` prefix = descending, e.g. `"-creation_time"` |
+| Parameter  | Purpose                                                              |
+|------------|----------------------------------------------------------------------|
+| `fields`   | Comma-separated fields to return, such as `"id,name,values"`         |
+| `limit`    | Max number of results                                                |
+| `offset`   | Skip N results (for pagination)                                      |
+| `sort`     | Field to sort by; `-` prefix = descending, such as `"-creation_time"`|
 
-## Python API (inside execute_python_code only)
+## Python API (inside ``execute_python_code`` only)
 
-The underlying PyHPS client methods all take `**query_params`, so `fields`,
-`limit`, `sort` etc. are passed as plain kwargs — but only in Python code:
+The underlying PyHPS client methods all take ``**query_params``, so ``fields``,
+``limit``, ``sort``, and more are passed as plain kwargs, but only in Python code:
 
 ```python
 jobs = project_api.get_jobs(

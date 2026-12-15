@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Download one file through a running PyHPS MCP server.
+"""Download one file through a running PyHPS-MCP server.
 
 Usage: python examples/04_download_file.py PROJECT_ID FILE_ID TARGET_DIRECTORY
 The MCP server must already be connected to HPS.

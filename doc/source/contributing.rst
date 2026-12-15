@@ -3,19 +3,17 @@
 Contribute
 ##########
 
-Overall guidance on contributing to a PyAnsys library appears in the
-`Contributing <https://dev.docs.pyansys.com/how-to/contributing.html>`_ topic
-in the *PyAnsys developer's guide*. Ensure that you are thoroughly familiar
-with this guide before attempting to contribute to PyHPS MCP.
+For general guidance on contributing to a PyAnsys library, read the
+`Contributing <https://dev.docs.pyansys.com/how-to/contributing.html>`_ page
+in the *PyAnsys developer's guide*.
 
-The following contribution information is specific to PyHPS MCP.
+Use this page for contribution information specific to PyHPS-MCP.
 
 Install in developer mode
 --------------------------
 
-Installing PyHPS MCP in developer mode allows you to modify and enhance the source.
-
-To clone and install the latest PyHPS MCP release in development mode, run these commands:
+To modify the source code, clone the repository and install PyHPS-MCP in
+developer mode with these commands:
 
 .. code::
 
@@ -27,34 +25,34 @@ To clone and install the latest PyHPS MCP release in development mode, run these
 Run tests
 ---------
 
-PyHPS MCP uses `pytest <https://docs.pytest.org/en/stable/>`_ for testing.
+Run tests with `pytest <https://docs.pytest.org/en/stable/>`_:
 
-#. Prior to running tests, you must run this command to install test dependencies::
+#. Install the test dependencies::
 
     pip install -e .[tests]
 
-#. To then run the tests, navigate to the root directory of the repository and run this command::
+#. From the repository root, run the tests::
 
     pytest
 
-Adhere to code style
---------------------
+Follow the code style
+---------------------
 
-PyHPS MCP follows the PEP8 standard as outlined in
+PyHPS-MCP follows the PEP8 standard as outlined in
 `PEP 8 <https://dev.docs.pyansys.com/coding-style/pep8.html>`_ in
 the *PyAnsys developer's guide* and implements style checking using
 `pre-commit <https://pre-commit.com/>`_.
 
-To ensure your code meets minimum code styling standards, run these commands::
+To check your code style, run these commands::
 
   pip install pre-commit
   pre-commit run --all-files
 
-You can also install this as a pre-commit hook by running this command::
+To run these checks before each commit, install the pre-commit hook::
 
   pre-commit install
 
-This way, it's not possible for you to push code that fails the style checks::
+After you install the hook, it runs these checks each time you commit. For example::
 
   $ pre-commit install
   $ git commit -am "added my cool feature"
@@ -72,15 +70,13 @@ This way, it's not possible for you to push code that fails the style checks::
 Build the documentation
 -----------------------
 
-You can build PyHPS MCP documentation locally.
+To build the documentation locally, follow these steps:
 
-#. Prior to building the documentation, you must run this command to install
-   documentation dependencies::
+#. Install the documentation dependencies::
 
       pip install -e .[doc]
 
-#. To then build the documentation, navigate to the ``doc`` directory and run
-   this command::
+#. From the ``doc`` directory, build the documentation::
 
     # On Linux or macOS
     make html
@@ -88,9 +84,9 @@ You can build PyHPS MCP documentation locally.
     # On Windows
     ./make.bat html
 
-The documentation is built in the ``doc/_build/html`` directory.
+Find the generated documentation in the ``doc/_build/html`` directory.
 
-You can clean the documentation build by running this command::
+To remove the generated documentation, run this command::
 
   # On Linux or macOS
   make clean
@@ -101,13 +97,10 @@ You can clean the documentation build by running this command::
 Post issues
 -----------
 
-Use the PyHPS MCP
-`Issues <https://github.com/ansys/pyhps-mcp/issues>`_
-page to report bugs and request new features. When possible, use the issue
-templates provided. If your issue does not fit into one of these templates,
-click the link for opening a blank issue.
+To report bugs or request features, use the PyHPS-MCP
+`issues <https://github.com/ansys/pyhps-mcp/issues>`_ page. Use an issue
+template that matches your issue. If none fits, open a blank issue.
 
-If you have general questions about the PyAnsys ecosystem, email
-`pyansys.core@ansys.com <pyansys.core@ansys.com>`_. If your
-question is specific to PyHPS MCP, ask your
-question in an issue as described in the previous paragraph.
+Email `pyansys.core@ansys.com <pyansys.core@ansys.com>`_ with general
+questions about the PyAnsys ecosystem. For questions about PyHPS-MCP, open an
+issue as described in the preceding paragraph.

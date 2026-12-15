@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement or new capability for PyHPS MCP.
+description: Suggest an improvement or new capability for PyHPS-MCP.
 title: "Feature: "
 labels:
   - enhancement
@@ -12,7 +12,7 @@ body:
     id: problem
     attributes:
       label: Problem or use case
-      description: What are you trying to do with PyHPS MCP?
+      description: What are you trying to do with PyHPS-MCP?
       placeholder: Describe the workflow, limitation, or user need.
     validations:
       required: true

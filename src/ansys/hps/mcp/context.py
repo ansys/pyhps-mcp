@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Context for PyHPS MCP server."""
+"""Context for PyHPS-MCP."""
 
 from dataclasses import dataclass
 from typing import Optional
@@ -25,20 +25,20 @@ from ansys.hps.client import Client
 
 @dataclass
 class PyHPSContext(PyAnsysBaseAppContext):
-    """Application context for PyHPS MCP server.
+    """Application context for PyHPS-MCP.
 
-    Inherits the client and other fields from PyAnsysBaseAppContext.
+    Inherits the client and other fields from ``PyAnsysBaseAppContext``.
 
     """
 
     @property
     def product_instance(self) -> Optional[Client]:
-        """Return the HPS client as the product instance.
+        """HPS client as the product instance.
 
         Returns
         -------
         Optional[Client]
-            The HPS client, or None if not connected.
+            HPS client, or ``None`` if not connected.
 
         """
         return self.client  # type: ignore[attr-defined]

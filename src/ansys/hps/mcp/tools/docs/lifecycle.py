@@ -17,7 +17,7 @@
 """HPS object lifecycle guide — updating, deleting, and chaining."""
 
 LIFECYCLE_TEXT = r"""
-# PyHPS Object Lifecycle
+# PyHPS object lifecycle
 
 ## Updating
 
@@ -66,7 +66,7 @@ project_api.delete_parameter_definitions([param])  # param defs
 project_api.delete_parameter_mappings([mapping])  # mappings
 ```
 
-## Useful Patterns
+## Useful patterns
 
 ```python
 # Recreate project (delete + create)

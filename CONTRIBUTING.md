@@ -3,7 +3,7 @@
 Overall guidance on contributing to a PyAnsys library appears in the
 [Contributing] topic in the *PyAnsys Developer's Guide*. Ensure that you
 are thoroughly familiar with this guide before attempting to contribute to
-PyHPS MCP.
+PyHPS-MCP.
 
 [Contributing]: https://dev.docs.pyansys.com/how-to/contributing.html
 
@@ -11,9 +11,9 @@ PyHPS MCP.
 
 ## Additional Resources
 
-Additional information specific to PyHPS MCP can be found in the
+Additional information specific to PyHPS-MCP can be found in the
 [Contributing](https://hps-mcp.docs.pyansys.com/contribute.html) section of
-the PyHPS MCP documentation.
+the PyHPS-MCP documentation.
 
 ## Development Setup
 

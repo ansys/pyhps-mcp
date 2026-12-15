@@ -17,7 +17,7 @@
 """Optimization workflow guide — running design optimization on existing HPS projects."""
 
 OPTIMIZATION_TEXT = r"""
-# Optimization of Existing HPS Projects
+# Optimization of existing HPS projects
 
 This guide describes how to set up and run a design optimization on an
 existing HPS project that already has parameterized job definitions,
@@ -31,7 +31,7 @@ evaluated jobs, and working evaluators.
   - At least one successfully evaluated job (proves the simulation works)
   - Active evaluators that can run the jobs
 
-## Step 1: Discover the Project Structure
+## Step 1: Discover the project structure
 
 ```python
 from ansys.hps.client.jms import JmsApi, ProjectApi
@@ -42,7 +42,7 @@ project = projects[0]
 project_api = ProjectApi(client, project.id)
 ```
 
-### Identify Design Variables and Outputs
+### Identify design variables and outputs
 
 ```python
 job_defs = project_api.get_job_definitions()
@@ -60,17 +60,17 @@ for p in param_defs:
 Inputs with `mode="input"` are **design variables**.
 Outputs with `mode="output"` are **objectives/constraints**.
 
-### Classify Parameter Types
+### Classify parameter types
 
 HPS supports several parameter definition types. The optimizer must
 handle each type differently:
 
-| Class                        | Python type | Optimizer treatment             |
-|------------------------------|-------------|---------------------------------|
+| Class                        | Python type | Optimizer treatment                    |
+|------------------------------|-------------|----------------------------------------|
 | `FloatParameterDefinition`   | `float`     | Continuous **or** discrete (see below) |
 | `IntParameterDefinition`     | `int`       | Integer variable with bounds           |
 | `BoolParameterDefinition`    | `bool`      | Binary variable (0 or 1)               |
-| `StringParameterDefinition`  | `str`       | Categorical / discrete variable        |
+| `StringParameterDefinition`  | `str`       | Categorical/discrete variable          |
 
 **Float parameters can be discrete.** A `FloatParameterDefinition` is
 continuous only when it has plain `lower_limit` / `upper_limit` bounds.
@@ -179,7 +179,7 @@ for var in discrete_vars:
         var["choices"] = sorted(seen)
 ```
 
-### Check Existing Evaluated Jobs
+### Check existing evaluated jobs
 
 ```python
 jobs = project_api.get_jobs(eval_status="evaluated", fields="all")
@@ -193,7 +193,7 @@ for key, val in jobs[0].values.items():
 Use existing jobs to understand the design space, feasible ranges,
 and correlations between variables and outputs.
 
-## Step 2: Analyze the Design Space
+## Step 2: Analyze the design space
 
 Before optimizing, analyze existing data to understand:
 - Which inputs most affect each output (correlation analysis)
@@ -211,7 +211,7 @@ for j in jobs:
 best = min(data, key=lambda d: d["my_objective"])
 ```
 
-## Step 3: Create New Jobs for Optimization
+## Step 3: Create new jobs for optimization
 
 HPS evaluates designs by creating jobs. An optimization loop:
 1. Generates candidate designs (parameter values)
@@ -219,7 +219,7 @@ HPS evaluates designs by creating jobs. An optimization loop:
 3. Waits for evaluation
 4. Reads results and generates next candidates
 
-### Creating a Batch of Jobs
+### Create a batch of jobs
 
 ```python
 from ansys.hps.client.jms import Job
@@ -245,9 +245,9 @@ job_ids = [j.id for j in created]
 ```
 
 **Important:** Set `eval_status="pending"` to submit immediately.
-Use descriptive names (e.g., `"opt_gen5_ind12"`) for tracking.
+Use descriptive names (such as ``"opt_gen5_ind12"`) for tracking.
 
-### Waiting for Results
+### Wait for results
 
 ```python
 import time
@@ -262,7 +262,7 @@ while True:
     time.sleep(10)
 ```
 
-### Reading Results
+### Read results
 
 ```python
 results = []
@@ -271,7 +271,7 @@ for j in jobs:
         results.append({name: float(j.values[name]) for name in output_param_names})
 ```
 
-## Step 4: Seed from Existing Knowledge
+## Step 4: Seed from existing knowledge
 
 A key advantage of HPS is that all previously evaluated jobs persist.
 When starting or restarting an optimization, **reuse all existing results**:
@@ -290,12 +290,12 @@ for j in all_evaluated:
 
 This avoids re-evaluating designs and gives the optimizer a head start.
 
-## Step 5: Handle Edge Cases
+## Step 5: Handle edge cases
 
-### Transient Server Errors
+### Handle transient server errors
 
-HPS may return transient errors (e.g., database deadlocks) when creating
-many jobs simultaneously. Wrap `create_jobs` with retry logic:
+HPS might return transient errors (such as database deadlocks) when creating
+many jobs simultaneously. Wrap ``create_jobs`` with retry logic:
 
 ```python
 for attempt in range(5):
@@ -309,7 +309,7 @@ for attempt in range(5):
             raise
 ```
 
-### Failed or Aborted Jobs
+### Handle failed or aborted jobs
 
 Some designs may fail (solver divergence, timeout). Treat them as
 infeasible with a large penalty rather than crashing:
@@ -319,7 +319,7 @@ if j.eval_status in ("eval_failed", "aborted"):
     fitness = 1e6  # large penalty
 ```
 
-## Step 6: Retrieving Output Files
+## Step 6: Retrieve output files
 
 Jobs may produce output files (images, reports). To download them:
 
@@ -337,7 +337,7 @@ for f in output_files:
         project_api.download_file(f, target_path="best_design.jpg")
 ```
 
-## Optimization Strategy Tips
+## Optimization strategy tips
 
 - **Start with exploration:** Run a diverse initial sample to understand
   the design space before focusing the optimizer.

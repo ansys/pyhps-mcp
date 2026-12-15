@@ -53,7 +53,7 @@ def get_evaluators(
     """List evaluators registered with the HPS Resource Management Service.
 
     Evaluators are compute nodes that pick up and execute tasks.
-    Filter by ``platform`` (``"linux"`` or ``"windows"``).
+    Filter by ``platform``. Options are ``"linux"`` and ``"windows"``.
 
     """
     if (client := get_client(ctx)) is None:

@@ -1,18 +1,18 @@
-Monitoring HPS Jobs
-===================
+HPS job monitoring
+==================
 
-This example demonstrates how to inspect running HPS tasks and services through
-natural-language prompts. The assistant enables the monitor tools and calls the
+Use this example to inspect running HPS tasks and services through
+natural-language prompts. The assistant enables monitor tools and calls the
 appropriate HPS monitor APIs.
 
 Prerequisites
 -------------
 
-To use this example, you need:
+Before you use this example, make sure that you have:
 
-- An HPS server running and accessible
+- An accessible HPS server
 - Valid HPS credentials configured
-- A task, task definition, or service with monitor messages available
+- A task, task definition, or service with available monitor messages
 
 Monitor WebSocket connections inherit the active HPS client's TLS settings.
 If you explicitly approve insecure TLS when connecting to a trusted HPS
@@ -22,7 +22,7 @@ CA bundle. Monitoring does not automatically bypass certificate errors.
 The ``login --insecure`` command alone does not save this preference for later
 connections.
 
-Discover Monitor Capabilities
+Discover monitor capabilities
 -----------------------------
 
 Ask the assistant to discover and enable the monitor tools:
@@ -36,7 +36,7 @@ The assistant calls ``enable_tools(tags="monitor")`` and can then use the
 monitoring tools. Each request collects a bounded number of messages so it does
 not remain open indefinitely.
 
-Inspect Available Topics
+Inspect available topics
 ------------------------
 
 To see which monitor filters are available on the connected HPS server, send:
@@ -49,7 +49,7 @@ To see which monitor filters are available on the connected HPS server, send:
 The assistant calls ``list_monitor_topics``. This is useful when you do not yet
 know the exact task or file filter to use.
 
-Read Task Logs
+Read task logs
 --------------
 
 Ask for recent output from a task:
@@ -62,7 +62,7 @@ Ask for recent output from a task:
 The assistant calls ``get_task_logs`` with the task ID, optional filename,
 backlog, and message limit.
 
-Inspect Task Activity
+Inspect task activity
 ---------------------
 
 To understand what a task is doing, send:
@@ -82,7 +82,7 @@ For host resource usage, ask:
 The assistant uses ``get_task_process_tree`` or ``get_task_host_resources`` as
 appropriate.
 
-Inspect Services and Schedulers
+Inspect services and schedulers
 -------------------------------
 
 For service diagnostics, ask:
@@ -103,9 +103,9 @@ The assistant calls ``get_service_logs`` or ``get_scheduler_job_status``. It
 uses the HPS monitor WebSocket service through the authenticated MCP session;
 you do not need to write a Python client or manage the WebSocket connection.
 
-See Also
+See also
 --------
 
-- :doc:`tool_management` - Learn about enabling tool groups
-- :doc:`basic_connection` - Verify the HPS connection
-- :doc:`task_templates` - Create projects and tasks from templates
+- Learn about enabling tool groups in :doc:`tool_management`.
+- Verify the HPS connection in :doc:`basic_connection`.
+- Create projects and tasks from templates in :doc:`task_templates`.

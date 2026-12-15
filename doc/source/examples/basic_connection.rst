@@ -1,18 +1,18 @@
-Basic Connection
+Basic connection
 ================
 
-This example demonstrates how to verify a PyHPS MCP connection from an assistant
-such as GitHub Copilot or Gemini.
+Use this example to verify your PyHPS-MCP connection with an assistant such as
+GitHub Copilot or Gemini.
 
 Overview
 --------
 
-The PyHPS MCP server provides a Model Context Protocol interface to interact with
-Ansys HPS (HPC Platform Services). After the server is configured in your MCP
-client, describe the operation you want in a chat message. The assistant selects
-and calls the appropriate tools.
+PyHPS-MCP provides an MCP interface for Ansys HPS (HPC
+Platform Services). After you configure the server in your MCP client,
+describe the operation you want in a chat message. The assistant selects and
+calls the appropriate tools.
 
-Verify the Connection
+Verify the connection
 ---------------------
 
 Send this prompt after configuring and starting the MCP server:
@@ -27,7 +27,7 @@ The assistant calls ``get_hps_status`` and reports the live response. A healthy
 response includes the HPS URL, authenticated user, service versions, build dates,
 and readiness information.
 
-Discover Capabilities
+Discover capabilities
 ---------------------
 
 To see what the server can do, send:
@@ -37,19 +37,19 @@ To see what the server can do, send:
     Use the HPS MCP server to list the available tools. Group them by capability
     and tell me which tools are currently hidden.
 
-The assistant calls ``list_tools``. If you want to use a hidden capability, ask
-it to enable the relevant group, for example:
+The assistant calls ``list_tools``. If you want a hidden capability, ask
+it to enable the relevant group. For example:
 
 .. code-block:: text
 
     Enable the project tools, then list the first ten HPS projects with their IDs,
     names, and active status.
 
-This causes the assistant to call ``enable_tools`` and then ``get_projects``.
+The assistant then calls ``enable_tools`` and ``get_projects``.
 
-Next Steps
+Next steps
 ----------
 
-- Learn how to :doc:`enable and manage tools <tool_management>`
-- See :doc:`how to retrieve task definition templates <task_templates>`
-- Check the `Getting Started <../getting_started/index.html>`_ guide
+- Learn how to :doc:`enable and manage tools <tool_management>`.
+- Learn how to :doc:`retrieve task definition templates <task_templates>`.
+- Learn how to get started in `Getting started <../getting_started/index.html>`_.
