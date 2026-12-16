@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Download HPS files using the authenticated data-transfer client."""
+"""HPS file downloads using the authenticated data-transfer client."""
 
 from collections.abc import Callable
 import os
@@ -199,14 +199,14 @@ async def download_hps_file(
     project_id : str
         Project containing the file record.
     file_id : str
-        File record ID, including a task output-file ID when downloading results.
+        File record ID, including the ID for a task output file when downloading results.
     target_directory : str
-        Destination directory on the MCP server machine; created if necessary.
-    filename : str, optional
-        Safe single filename override. Defaults to the file's evaluation path.
+        Destination directory on the MCP server machine. This directory is created if necessary.
+    filename : str, default: None
+        Safe single filename override. When ``None``, the file's evaluation path is used.
         Supply an override if that path contains directories or wildcards.
-    overwrite : bool
-        Replace an existing destination only when explicitly requested.
+    overwrite : bool, default: False
+        Whether to replace an existing destination only when explicitly requested.
 
     Returns
     -------
@@ -291,7 +291,7 @@ async def download_hps_files(
     -------
     dict
         A result containing downloaded file IDs, paths, and sizes, plus IDs of
-        skipped files; or an error when the batch cannot be completed.
+        skipped files, or an error when the batch cannot be completed.
 
     """
     client = get_client(ctx)

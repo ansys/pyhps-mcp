@@ -1,43 +1,44 @@
-Using the server from chat
-==========================
+Chat usage
+==========
 
-This page shows what working with PyHPS MCP actually looks like once it is
-connected to an assistant such as GitHub Copilot or Gemini.
+Use this page to learn how to work with PyHPS-MCP after you connect it to
+an assistant such as GitHub Copilot or Gemini.
 
 For installation, authentication, client configuration, and server startup,
 see :ref:`ref_getting_started` first.
 
 The examples in :doc:`../examples/index` drive the server directly from Python,
-which is useful for testing and for embedding the server in your own code.
-In normal use you never call a tool yourself: you describe what you want in
-plain language, and the assistant selects and calls the tools for you.
+which helps you test workflows and embed the server in your own code. In
+normal use, you do not call tools yourself. Describe what you want in plain
+language, and the assistant selects and calls tools for you.
 
-How the assistant finds tools
------------------------------
+Tool discovery
+--------------
 
-Only ``core``-tagged tools are visible when the server starts. The remaining
-tools are grouped under these tags:
+When the server starts, you see only ``core``-tagged tools. This keeps the
+initial tool list short so the model is not overwhelmed. The remaining tools
+are grouped under these tags:
 
 ``projects``, ``templates``, ``evaluators``, ``objects``, ``execute``,
 ``docs``, ``status``, ``files``
 
-To use a non-core capability, the assistant works through these two steps:
+The assistant uses this two-step flow:
 
 1. ``list_tools`` browses what exists, grouped by tag. It does not activate
    anything.
-2. ``enable_tools`` activates a group so it can be called. Called with no
-   arguments it enables everything; called with tags it enables only those
+2. ``enable_tools`` activates a group so it can be called. Call it with no
+   arguments to enable everything, or call it with tags to enable only those
    groups.
 
-You do not normally have to mention this. If the assistant claims a
-capability is unavailable, ask it to enable the relevant group, for example
+You usually do not need to mention this flow. If the assistant says a
+capability is unavailable, ask it to enable the relevant group. For example,
 "Enable the project tools and try again."
 
-A typical session
------------------
+Typical session
+---------------
 
-The following prompts show the usual progression. The right-hand column is
-what runs behind the scenes, so you can recognize it in the client's tool log.
+The following prompts show the usual progression. The right-hand column shows
+what runs behind the scenes, so you can recognize it in the client tool log.
 
 .. list-table::
    :header-rows: 1
@@ -55,7 +56,7 @@ what runs behind the scenes, so you can recognize it in the client's tool log.
      - ``enable_tools``, then ``get_projects``
    * - "Show only the active projects, newest first."
      - ``get_projects`` with filters and sorting
-   * - "Which evaluators are registered, and are any idle?"
+   * - "Which evaluators are registered and are any idle?"
      - ``get_evaluators``, ``analyze_resources``
    * - "What task definition templates are available?"
      - ``get_task_definition_templates``
@@ -66,11 +67,11 @@ what runs behind the scenes, so you can recognize it in the client's tool log.
 
 Because the tools accept filters directly, you can push detail into the
 request rather than post-processing the answer yourself. For example,
-"List the projects that have failed jobs, and return only the id and name"
+"List the projects that have failed jobs, and return only the ID and name"
 maps onto the ``eval_status`` and ``fields`` arguments of ``get_projects``.
 
-When there is no dedicated tool
--------------------------------
+Fallback tools
+--------------
 
 For complete log or result files, use ``download_hps_file`` rather than
 ``get_task_logs``, which returns monitor messages. See
@@ -81,7 +82,7 @@ submitting jobs, have no dedicated tool. For these the assistant falls back to
 ``execute_python_code``, which runs a script with an authenticated HPS client
 already available as ``client``.
 
-This is powerful, so treat it accordingly:
+Treat this fallback carefully:
 
 - Ask to see the code before it runs if the operation changes or deletes data.
 - Prefer a dedicated tool when one exists. The fallback is a last resort.

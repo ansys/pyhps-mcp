@@ -191,7 +191,7 @@ def stop_hps_lite(ctx: Context, executable_path: str) -> str:
 def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
     """Connect to an HPS server in one step.
 
-    This is the preferred way to connect: it reuses a saved OIDC token for the
+    This is the preferred way to connect. It reuses a saved OIDC token for the
     given URL if one exists, and opens a browser for SSO login if it does not.
     There is no need to run a separate login command first.
 
@@ -205,9 +205,9 @@ def connect_to_hps(ctx: Context, url: str, insecure: bool = False) -> str:
     ctx : Context
         MCP request context used to store the connected HPS client.
     url : str
-        Base URL of the HPS server, for example ``https://hps.example.com/hps``.
-    insecure : bool
-        Disable TLS certificate verification for this connection. Only use
+        Base URL of the HPS server (for example, ``https://hps.example.com/hps``).
+    insecure : bool, default: False
+        Whether to disable TLS certificate verification for this connection. Only use
         this after the user confirms they trust the server, typically in
         response to a certificate-verification message from a previous call.
 

@@ -1,4 +1,4 @@
-PyHPS MCP
+PyHPS-MCP
 =========
 |pyansys| |python| |pypi| |Apache| |GH-CI| |pre-commit|
 
@@ -29,20 +29,20 @@ PyHPS MCP
 Overview
 --------
 
-PyHPS MCP is a `Model Context Protocol (MCP) <https://modelcontextprotocol.io/>`_
-server for interacting with Ansys HPC Platform Services (HPS) through
-`PyHPS <https://github.com/ansys/pyhps>`_. It lets MCP clients such as GitHub
-Copilot, Gemini, Claude, or other assistant hosts discover HPS capabilities and
-call them through natural-language workflows.
+PyHPS-MCP is a `Model Context Protocol (MCP) <https://modelcontextprotocol.io/>`_
+server that you can use to interact with Ansys HPC Platform Services (HPS)
+through `PyHPS <https://github.com/ansys/pyhps>`_. It lets MCP clients, such as
+GitHub Copilot, Gemini, Claude, and other assistant hosts, discover HPS
+capabilities and use them through natural-language workflows.
 
-The server is built on
-`ansys-common-mcp <https://github.com/ansys/pyansys-common-mcp>`_ and provides a
-persistent PyHPS-backed session for HPS operations.
+The server, built on PyAnsys Common MCP
+(`ansys-common-mcp <https://github.com/ansys/pyansys-common-mcp>`_),
+gives you a persistent PyHPS-backed session for HPS operations.
 
-What PyHPS MCP does
+What PyHPS-MCP does
 -------------------
 
-PyHPS MCP provides tools for:
+PyHPS-MCP provides tools for:
 
 * Discovering and enabling HPS tools.
 * Checking HPS connectivity and status.
@@ -53,48 +53,51 @@ PyHPS MCP provides tools for:
 * Running custom PyHPS code through the persistent Python session.
 * Reading built-in usage documentation from the MCP server.
 
-Most tools are hidden by default. An MCP client can discover the available
-tools and enable the capabilities required for a task.
+Most tools are hidden by default. Your MCP client can discover available tools
+and enable the capabilities you need for a task.
 
 Requirements
 ------------
 
-* Python 3.12 or newer when running from a local installation.
-* `uv <https://docs.astral.sh/uv/>`_ for the no-clone ``uvx`` workflow.
-* Access to an HPS deployment and valid HPS credentials.
-* An MCP-compatible client, such as GitHub Copilot in VS Code or Gemini.
+* Use Python 3.12 or later when you run from a local installation.
+* Install `uv <https://docs.astral.sh/uv/>`_ when you use the no-clone ``uvx`` workflow.
+* Use valid credentials and ensure that you can access an HPS deployment.
+* Use an MCP-compatible client, such as GitHub Copilot in VS Code
+  or Gemini.
 
 Installation
 ------------
 
-Run without cloning the repository by installing `uv
-<https://docs.astral.sh/uv/getting-started/installation/>`_ first. On Windows,
-you can use:
+Run without cloning the repository by `installing uv
+<https://docs.astral.sh/uv/getting-started/installation/>`_ first.
+
+On Windows, run this command:
 
 .. code:: powershell
 
    winget install --id=astral-sh.uv -e
 
-Or install it with PowerShell:
+Or run this PowerShell command:
 
 .. code:: powershell
 
    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 
-Restart the terminal and verify that ``uvx --version`` works. ``uvx`` creates
-an isolated environment and runs PyHPS MCP directly from GitHub:
+Restart your terminal and verify that ``uvx --version`` runs successfully.
+``uvx`` creates an isolated environment and runs PyHPS-MCP directly from GitHub:
 
 .. code:: bash
 
       uvx --from git+https://github.com/ansys/pyhps-mcp ansys-hps-mcp
 
-For a local user installation, install the package from PyPI:
+For a local user installation, run this command to install from PyPI:
 
 .. code:: bash
 
       pip install ansys-hps-mcp
 
-For development, clone the repository and install it in editable mode:
+For a developer installation, clone the repository and install the package
+in editable mode:
 
 .. code:: bash
 
@@ -105,7 +108,7 @@ For development, clone the repository and install it in editable mode:
 Quick start
 -----------
 
-Configure your MCP client to start PyHPS MCP over STDIO. For VS Code with
+Configure your MCP client to start PyHPS-MCP over STDIO. For VS Code with
 GitHub Copilot, add this entry to ``.vscode/mcp.json``:
 
 .. code-block:: json
@@ -124,39 +127,42 @@ GitHub Copilot, add this entry to ``.vscode/mcp.json``:
          }
       }
 
-For HPS URL and authentication setup, see the
-`getting started guide <https://hps-mcp.docs.pyansys.com/version/stable/getting_started/index.html>`_.
-After connecting, ask the assistant to check HPS status or list the projects
+For HPS URL and authentication setup, see
+`Getting started <https://hps-mcp.docs.pyansys.com/version/stable/getting_started/index.html>`_
+in the PyHPS-MCP documentation.
+
+After you connect, ask the assistant to check HPS status or list the projects
 available to you. If the HPS backend is still starting, retry after a short
 wait.
 
 Tool reference
 --------------
 
-See the `user guide <https://hps-mcp.docs.pyansys.com/version/stable/user_guide/index.html>`_
-for supported APIs, client configuration, usage patterns, and prompt examples.
-The `examples <https://hps-mcp.docs.pyansys.com/version/stable/examples/index.html>`_
-provide more detailed workflows.
+See `User guide <https://hps-mcp.docs.pyansys.com/version/stable/user_guide/index.html>`_
+in the PyHPS-MCP documentation for supported APIs, client configuration, usage
+patterns, and prompt examples. See `Examples <https://hps-mcp.docs.pyansys.com/version/stable/examples/index.html>`_
+for more detailed workflows.
 
 Development
 -----------
 
-For contribution instructions, local documentation builds, testing, and
-coding standards, see `Contributing <https://hps-mcp.docs.pyansys.com/version/stable/contributing.html>`_.
-`GitHub issue tracker <https://github.com/ansys/pyhps-mcp/issues>`_.
-General PyAnsys questions can be sent to
+For contribution instructions, local documentation builds, testing, and coding
+standards, see `Contribute <https://hps-mcp.docs.pyansys.com/version/stable/contributing.html>`_
+in the PyHPS-MCP documentation. Use the repository's `Issues
+<https://github.com/ansys/pyhps-mcp/issues>`_ page to report bugs and request
+features. You can email general questions about the PyAnsys ecosystem to
 `pyansys.core@ansys.com <mailto:pyansys.core@ansys.com>`_.
 
 License
 -------
 
-PyHPS MCP is licensed under the
+PyHPS-MCP is licensed under the
 `Apache License 2.0 <https://github.com/ansys/pyhps-mcp/blob/main/LICENSE>`_.
 
 Resources
 ---------
 
-* `PyHPS <https://github.com/ansys/pyhps>`_
+* `PyHPS repository <https://github.com/ansys/pyhps>`_
 * `PyHPS documentation <https://hps.docs.pyansys.com/>`_
 * `PyAnsys documentation <https://docs.pyansys.com/>`_
-* `PyHPS MCP issues <https://github.com/ansys/pyhps-mcp/issues>`_
+* `PyHPS-MCP issues page <https://github.com/ansys/pyhps-mcp/issues>`_

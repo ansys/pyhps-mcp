@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Resolve HPS credentials using the authentication APIs provided by pyhps."""
+"""Resolve HPS credentials using the authentication APIs provided by PyHPS."""
 
 from dataclasses import dataclass
 from inspect import signature
@@ -97,9 +97,9 @@ def resolve_credentials(
     token_storage: str = "keyring",
     keyring_service: str | None = None,
 ) -> HPSCredentials:
-    """Resolve explicit values and saved pyhps credentials.
+    """Resolve explicit values and saved PyHPS credentials.
 
-    Explicit values take precedence. Persisted pyhps tokens are used only when
+    Explicit values take precedence. Persisted PyHPS tokens are used only when
     no explicit token or password was supplied.
     """
     if not any((access_token, refresh_token, password, api_key)):
@@ -180,7 +180,7 @@ def login(
     client_id: str = "rep-cli",
     verify_ssl: bool | str = True,
 ) -> None:
-    """Authenticate through OIDC and persist the pyhps refresh token."""
+    """Authenticate through OIDC and persist the PyHPS refresh token."""
     tokens = browser_login(
         hps_url,
         open_browser=open_browser,

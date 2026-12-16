@@ -1,13 +1,13 @@
 Authentication
 ==============
 
-This page describes how to connect PyHPS MCP to an HPS deployment and how to
-configure OIDC or API-key authentication.
+Use this page to connect PyHPS-MCP to an HPS deployment and configure OIDC or
+API key authentication.
 
 Connect to HPS from chat
 ------------------------
 
-Once the MCP server is connected to your client, ask the assistant to connect
+After you connect the MCP server to your client, ask the assistant to connect
 to your HPS deployment:
 
 .. code:: text
@@ -59,8 +59,8 @@ To stop HPS-Lite and disconnect the MCP client, ask the assistant:
 The ``stop_hps_lite`` tool delegates to PyHPS and clears the active MCP client
 after a successful stop. It does not expose credentials in its response.
 
-Manual OIDC login
------------------
+Log in to HPS manually (OIDC login)
+-----------------------------------
 
 The command-line tool provides a login command when you want to authenticate
 before starting the server, automate setup, or use a client without the
@@ -69,9 +69,9 @@ before starting the server, automate setup, or use a client without the
 OIDC browser login
 ^^^^^^^^^^^^^^^^^^
 
-Authentication is performed once before the MCP server starts. The login
-command opens a browser for the OIDC authorization-code and PKCE flow; complete
-SSO in the browser, and PyHPS stores the refresh token.
+Authenticate once before the MCP server starts. The login command opens a
+browser for the OIDC authorization-code and PKCE flow. Complete SSO in the
+browser. PyHPS stores the refresh token.
 
 Run the login command directly, replacing the example URL with your HPS
 deployment URL:
@@ -92,18 +92,18 @@ Credential Manager, macOS Keychain, or Linux Secret Service). PyHPS stores
 refresh-token data, never the password, and the MCP server loads the saved
 credentials on startup.
 
-As an optional convenience, GitHub Copilot can run the login command for you
-if it has permission to run terminal commands. For example, ask Copilot:
+If GitHub Copilot has permission to run terminal commands, it can run the
+login command for you. For example, ask GitHub Copilot:
 
 .. code:: text
 
-  Run the PyHPS MCP OIDC login command for
+  Run the PyHPS-MCP OIDC login command for
   https://hps.example.com/hps using the keyring backend. Wait for me to
   complete SSO in the browser. Do not ask me to provide or paste my password
   or tokens.
 
-The prompt is only an instruction to Copilot to launch the login command. It is
-not an MCP tool, and the user must still complete the browser sign-in.
+This prompt only instructs GitHub Copilot to launch the login command. It is
+not an MCP tool. You must still complete the browser sign-in.
 
 Alternative token storage
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -115,11 +115,11 @@ encrypted or permission-protected disk backend:
 
   python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage disk
 
-Alternatively, ask Copilot:
+Alternatively, ask GitHub Copilot:
 
 .. code:: text
 
-    Run the PyHPS MCP OIDC login command for https://hps.example.com/hps using
+    Run the PyHPS-MCP OIDC login command for https://hps.example.com/hps using
     the disk backend. Wait for me to complete SSO in the browser. Do not ask
     me to provide or paste my password or tokens.
 
@@ -131,19 +131,19 @@ option.
 Automation and compatibility
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-For automation and non-OIDC deployments, the server accepts explicit
+For automation and non-OIDC deployments, pass explicit options:
 ``--username``/``--password``, ``--access-token``, ``--refresh-token``,
-``--api-key``, and ``--client-secret`` options. Supply these values through
-the execution environment's secret-management mechanism; do not commit them to
-an MCP configuration file.
+``--api-key``, and ``--client-secret``. Supply these values through
+your execution environment's secret-management mechanism. Do not commit them
+to an MCP configuration file.
 
 .. _getting_started_http:
 
-HTTP server
------------
+Run PyHPS-MCP as an HTTP server
+-------------------------------
 
-To run PyHPS MCP as a local HTTP server with saved credentials, complete OIDC
-login first. Then start the server. The saved keyring token supplies the HPS
+To run PyHPS-MCP as a local HTTP server with saved credentials, complete OIDC
+login first. Then start the server. The saved keyring token provides the HPS
 URL and credentials:
 
 .. code:: bash
@@ -157,6 +157,6 @@ Configure the client to connect to:
   http://127.0.0.1:8080/mcp
 
 The HTTP server must remain running while the client uses it. The HPS URL and
-the MCP URL are separate: the former identifies the HPS backend, while the
-latter identifies the local MCP server. Use ``/sse`` only with the ``sse``
-transport; the ``http`` transport uses ``/mcp``.
+the MCP URL are separate. The HPS URL identifies the HPS backend, while the
+MCP URL identifies the local MCP server. Use ``/sse`` only with the ``sse``
+transport. The ``http`` transport uses ``/mcp``.

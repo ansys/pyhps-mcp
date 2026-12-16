@@ -31,7 +31,7 @@ logger = get_logger(__name__)
 
 @app.tool(tags={"core", "status"})
 def get_hps_status(ctx: Context) -> str:
-    """Return the current status of the HPS server and its services.
+    """Get the current status of the HPS server and its services.
 
     Queries JMS, RMS, Data Transfer, and Keycloak and returns version
     information, readiness flags, and resource counts.

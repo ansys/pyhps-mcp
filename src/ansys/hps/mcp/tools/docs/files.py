@@ -28,7 +28,7 @@ They are scoped to a project via `ProjectApi`.
 |-------|---------|
 | `name` | Reference name (used in `%file:name%` placeholders) |
 | `evaluation_path` | Filename on the evaluator's working directory |
-| `type` | MIME type (e.g. `"text/plain"`, `"application/octet-stream"`) |
+| `type` | MIME type (such as `"text/plain"` or `"application/octet-stream"`) |
 | `src` | Local path — set to upload content on creation |
 | `collect` | `True` to download output after evaluation |
 | `monitor` | `True` to stream content during evaluation |

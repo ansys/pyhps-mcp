@@ -19,7 +19,7 @@
 QUICKSTART_TEXT = r"""
 # PyHPS Quickstart
 
-This guide walks through the MCP tools exposed by PyHPS MCP.
+This guide walks through the MCP tools exposed by PyHPS-MCP.
 **Always prefer calling MCP tools directly** over writing Python code.
 For advanced workflows not covered by the tools, see
 `get_doc("Python API Reference")`.
@@ -27,7 +27,7 @@ For advanced workflows not covered by the tools, see
 Full Ansys HPS documentation:
 https://ansyshelp.ansys.com/public/account/secured?returnurl=/Views/Secured/prod_page.html?pn=Ansys%20HPC%20Platform%20Services&prodver=1.3.0&lang=en
 
-## 1. Connect and Check Server Status
+## Step 1: Connect to HPS
 
 Connect to any HPS server; a saved login is reused, otherwise a browser
 opens for SSO login:
@@ -41,7 +41,7 @@ Verify the HPS backend is reachable:
 Returns version info and readiness flags for JMS, RMS, Data Transfer,
 and Keycloak services.
 
-## 2. Discover Tools
+## Step 2: Discover and enable tools
 
 Only core tools are visible at startup. Browse the available tools grouped by tag:
 
@@ -56,17 +56,17 @@ Other groups must be enabled before use (omit `tags` to enable everything):
 Available tags: `projects`, `templates`, `evaluators`, `execute`, `docs`,
 `status`, `objects`, `monitor`.
 
-## 3. Create a Project from a Template (Recommended)
+## Step 3: Create a project from a template (recommended)
 
 Templates are the fastest way to create a fully configured project.
 
-### 3a. Browse Templates
+### Step 3a: Browse templates
 
     get_task_definition_templates()
     get_task_definition_templates(name="Fluent")
     get_task_definition_templates(name="MAPDL", fields=["id", "name", "version"])
 
-### 3b. Apply a Template
+### Step 3b: Apply a template
 
     apply_task_definition_template(
         id="<id-from-step-3a>",
@@ -86,7 +86,7 @@ variables are taken from the template defaults automatically.
 This creates the project, task definition, files, job definition, and
 (optionally) jobs in a single call.
 
-## 4. Manage Projects
+## Step 4: Manage projects
 
 List projects:
 
@@ -99,7 +99,7 @@ Delete projects (cascading — removes all children):
 
     delete_projects(project_ids=["<project-id>"])
 
-## 5. Check Compute Resources
+## Step 5: Check compute resources
 
 List registered evaluators (compute nodes):
 
@@ -115,7 +115,7 @@ Verify requirements can be satisfied before creating jobs:
         platform="linux",
     )
 
-## 6. Read Documentation
+## Step 6: Read documentation
 
 Browse available guides:
 
@@ -135,7 +135,7 @@ client. The variable `client` is pre-connected.
 
 See `get_doc("Python API Reference")` for the full Python API workflow.
 
-## eval_status Values
+## eval_status values
 
 inactive, pending, prolog, running, evaluated, failed, aborted, timeout
 """.strip()

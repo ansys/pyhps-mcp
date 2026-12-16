@@ -17,15 +17,15 @@
 """HPS task definition templates and execution scripts guide."""
 
 TASK_DEF_TEMPLATES_TEXT = r"""
-# PyHPS Templates & Execution Scripts
+# PyHPS templates and execution scripts
 
-## Task Definition Templates
+## Task definition templates
 
-Server-side blueprints for common software (MAPDL, Fluent, CFX, LS-DYNA, Python, etc.).
+Server-side blueprints for common software (such as MAPDL, Fluent, CFX, LS-DYNA, and Python).
 Each template defines software requirements, resource defaults, execution config,
 and input/output file definitions.
 
-### Listing & Querying Templates
+### List and query templates
 
 The best way to explore available templates is via the available tools.
 These can be enabled with `enable_tools(tags="templates")`.
@@ -48,7 +48,7 @@ for t in templates:
     print(t.name, t.version, [s.name for s in t.software_requirements])
 ```
 
-### Applying a Template
+### Apply a template
 
 The templates can be applied using the apply_task_definition_templates tool. It might
 have to be enabled first with `enable_tools(tags="templates")`.
@@ -67,7 +67,7 @@ from ansys.hps.client.jms import (
 
 project_api = ProjectApi(client, project.id)
 
-# 1. Find matching template
+# Step 1: Find matching template
 templates = jms_api.get_task_definition_templates()
 template = next(
     t
@@ -76,16 +76,16 @@ template = next(
     and "2024 R2" in t.software_requirements[0].versions
 )
 
-# 2. Copy execution script into project
+# Step 2: Copy execution script into project
 exec_script = project_api.copy_execution_script(template)
 
-# 3. Merge environment and execution_context defaults
+# Step 3: Merge environment and execution_context defaults
 environment = {k: v.default for k, v in (template.environment or {}).items()}
 execution_context = {
     k: v.default for k, v in (template.execution_context or {}).items()
 }
 
-# 4. Create task definition
+# Step 4: Create task definition
 task_def = project_api.create_task_definitions(
     [
         TaskDefinition(
@@ -107,7 +107,7 @@ task_def = project_api.create_task_definitions(
 )[0]
 ```
 
-### Template CRUD
+### Template create, read, update, delete (CRUD) operations
 
 ```python
 jms_api.create_task_definition_templates([template])
@@ -116,7 +116,7 @@ jms_api.delete_task_definition_templates([template])
 jms_api.copy_task_definition_templates([template])  # clone
 ```
 
-### Default Execution Scripts
+### Default execution scripts
 
 Copy a named default script (not from a template) into a project:
 
@@ -124,7 +124,7 @@ Copy a named default script (not from a template) into a project:
 exec_file = project_api.copy_default_execution_script("fluent-v2024-exec_fluent.py")
 ```
 
-## Execution Scripts vs Commands
+## Execution scripts versus commands
 
 Two ways to define how a task runs:
 

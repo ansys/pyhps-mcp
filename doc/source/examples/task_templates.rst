@@ -1,40 +1,43 @@
-Retrieving Task Definition Templates
-=====================================
+Task definition template retrieval
+==================================
 
-This example demonstrates how to discover and inspect task definition templates
-from a chat assistant connected to the HPS MCP server.
+Use this example to discover and inspect task definition templates with a chat
+assistant connected to PyHPS-MCP.
 
 Overview
 --------
 
-Task definition templates define the structure and requirements for tasks in HPS.
-The assistant can find the templates, explain their fields, and help prepare the
+Task definition templates define task structure and requirements in HPS. The
+assistant can find templates, explain their fields, and help you prepare the
 next request without requiring a Python MCP client script.
 
 Prerequisites
 -------------
 
-To use this example, you need:
+Before you use this example, make sure that you have:
 
-- An HPS server running and accessible
-- Valid HPS credentials configured
-- The server must have task definition templates available
+- An accessible HPS server
+- Valid configured HPS credentials
+- Available task definition templates on the server
 
-Prompt Workflow
+Prompt workflow
 ---------------
 
 Ask the assistant to find the available templates:
 
 .. code-block:: text
 
-    Enable the templates tools and list the task definition templates available
+    Enable the templates tool group and list the task definition templates available
     in HPS. For each one, show its name, version, software requirements, and
     required input files. Include the description when HPS provides one.
 
 The assistant enables the ``templates`` group and calls
 ``get_task_definition_templates``.
 
-To inspect one template in more detail, continue with:
+Inspect a template
+~~~~~~~~~~~~~~~~~~
+
+To inspect one template in more detail, continue with a prompt like this one:
 
 .. code-block:: text
 
@@ -49,32 +52,32 @@ Once you know the required fields, ask for a draft without changing HPS:
     description>. Show me the proposed definition and identify missing values;
     do not submit it.
 
-Understanding the Response
-~~~~~~~~~~~~~~~~~~~~~~~~~~
+Understand the response
+~~~~~~~~~~~~~~~~~~~~~~~
 
 The response from ``get_task_definition_templates`` contains template
-definitions. Depending on the template and the HPS data, it may include:
+definitions. Depending on the template and the HPS data, it can include:
 
 - Template ID, name, and version
 - Software requirements and supported versions
-- Required input files, including their names and descriptions
+- Required input files, including names and descriptions
 - Resource, execution-context, and environment parameters
-- A description, when one is defined by HPS
+- A description, when HPS defines one
 
-Working with Templates
-----------------------
+Template workflows
+------------------
 
-Once you have the templates, you can ask the assistant to:
+After you get templates, ask the assistant to:
 
-1. **List available templates** - See what templates exist
-2. **Explain a template** - Understand required fields
-3. **Draft a task definition** - Prepare values without submitting anything
-4. **Validate task definitions** - Check that the definition matches requirements
+- List available templates.
+- Explain one template.
+- Draft a task definition without submitting anything.
+- Validate a task definition against template requirements.
 
-Error Handling
-~~~~~~~~~~~~~~
+Error handling
+--------------
 
-If HPS is not available or configured, you may see:
+If HPS is unavailable or not configured, you might see:
 
 .. code-block:: text
 
@@ -83,13 +86,13 @@ If HPS is not available or configured, you may see:
 
 In this case:
 
-- The MCP server starts with core tools only
-- Template retrieval is not available
-- Configure HPS credentials to enable full capability
+- The MCP server starts with core tools only.
+- Template retrieval is unavailable.
+- Configure HPS credentials to enable full capability.
 
-See Also
+See also
 --------
 
-- :doc:`tool_management` - Learn about tool management
-- :doc:`basic_connection` - Verify the server connection
-- `HPS Documentation <https://hps.docs.pyansys.com/>`_
+- Learn about tool management in :doc:`tool_management`.
+- Verify the server connection in :doc:`basic_connection`.
+- Learn about HPS in the `HPS documentation <https://hps.docs.pyansys.com/>`_.

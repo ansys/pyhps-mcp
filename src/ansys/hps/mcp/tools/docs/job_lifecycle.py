@@ -17,9 +17,9 @@
 """PyHPS job and task lifecycle guide."""
 
 JOB_LIFECYCLE_TEXT = r"""
-# Job and Task Lifecycle
+# Job and task lifecycle
 
-## eval_status Flow
+## eval_status flow
 
 ```
 inactive → pending → prolog → running → evaluated
@@ -37,7 +37,7 @@ inactive → pending → prolog → running → evaluated
 - `timeout`: Exceeded `max_execution_time`.
 - `aborted`: Cancelled by user.
 
-## Querying Jobs
+## Querying jobs
 
 ```python
 # All jobs in a project
@@ -57,7 +57,7 @@ jobs = project_api.get_jobs(
 )
 ```
 
-## Querying Tasks
+## Querying tasks
 
 Each job creates one task per TaskDefinition (per execution level).
 
@@ -69,7 +69,7 @@ tasks = project_api.get_tasks(job_id=job.id)
 # task.prolog_time, task.running_time — phase durations
 ```
 
-## Waiting for Completion
+## Waiting for completion
 
 ```python
 import time
@@ -88,7 +88,7 @@ while True:
 project_api.sync_jobs(jobs)
 ```
 
-## Re-submitting Failed Jobs
+## Re-submitting failed jobs
 
 ```python
 failed = project_api.get_jobs(eval_status="failed")
@@ -97,7 +97,7 @@ for j in failed:
 project_api.update_jobs(failed)
 ```
 
-## Aborting Jobs
+## Aborting jobs
 
 Abort by setting the job's `eval_status` to `"aborted"`. The evaluator
 detects this and stops the running tasks — there is no direct task-level
@@ -110,7 +110,7 @@ for j in running:
 project_api.update_jobs(running)
 ```
 
-## Evaluator Ownership
+## Evaluator ownership
 
 Once a task enters `prolog` or `running`, it is fully under the control
 of the evaluator. Do **not** attempt to modify tasks or their files
@@ -118,7 +118,7 @@ while in these states — changes will be ignored or cause conflicts.
 To stop execution, abort the **job** (see above); the evaluator will
 handle task cleanup.
 
-## Success Criteria
+## Success criteria
 
 Set on TaskDefinition to define what "evaluated" means:
 
@@ -132,9 +132,9 @@ SuccessCriteria(
 )
 ```
 
-## Copying Jobs
+## Copying jobs
 
-Duplicate jobs (e.g., to re-run with different params):
+Duplicate jobs (for example, to re-run with different parameters):
 
 ```python
 new_jobs = project_api.copy_jobs(

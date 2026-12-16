@@ -17,7 +17,7 @@
 """PyHPS Python API reference — fallback for advanced workflows."""
 
 PYTHON_API_TEXT = r"""
-# Python API Reference
+# Python API reference
 
 **This is a fallback guide.** Prefer using MCP tools directly (see
 `get_doc("Quickstart Guide")`). Use `execute_python_code(code=...)` only
@@ -54,7 +54,7 @@ from ansys.hps.client.jms import (
 
 ## Workflow
 
-### 1. Create Project
+### Step 1: Create project
 
 ```python
 jms_api = JmsApi(client)
@@ -64,7 +64,7 @@ project_api = ProjectApi(client, project.id)
 
 Pass `replace=True` to delete any existing project with the same name first.
 
-### 2. Create Files
+### Step 2: Create files
 
 ```python
 files = project_api.create_files(
@@ -90,7 +90,7 @@ file_ids = {f.name: f.id for f in files}
 `src` = local path to upload. `evaluation_path` = filename on evaluator.
 `collect=True` downloads after eval. `monitor=True` streams during eval.
 
-### 3. Define Parameters
+### Step 3: Define parameters
 
 ```python
 params = project_api.create_parameter_definitions(
@@ -110,9 +110,9 @@ params = project_api.create_parameter_definitions(
 
 `mode`: `"input"` or `"output"`. Inputs can have `lower_limit`, `upper_limit`, `default`.
 
-### 4. Parameter Mappings (optional)
+### Step 4: Map parameters (optional)
 
-Bind parameters to file content via key-value tokenization:
+Bind parameters to file content using key-value tokenization:
 
 ```python
 mappings = project_api.create_parameter_mappings(
@@ -127,7 +127,7 @@ mappings = project_api.create_parameter_mappings(
 )
 ```
 
-### 5. Task Definitions
+### Step 5: Define tasks
 
 **`execution_level` is mandatory.** Mandatory fields: `name`, `execution_level`.
 
@@ -153,9 +153,9 @@ task_def = project_api.create_task_definitions(
 )[0]
 ```
 
-### 6. Job Definition
+### Step 6: Define job
 
-Ties parameters, task definitions, and mappings together:
+Tie parameters, task definitions, and mappings together:
 
 ```python
 job_def = project_api.create_job_definitions(
@@ -171,7 +171,7 @@ job_def = project_api.create_job_definitions(
 )[0]
 ```
 
-### 7. Create Jobs
+### Step 7: Create jobs
 
 Each job is one evaluation. `eval_status="pending"` submits immediately;
 default `"inactive"` waits until updated.
@@ -195,14 +195,14 @@ jobs = project_api.create_jobs(
 )
 ```
 
-### 8. Query Results
+### Step 8: Query results
 
 ```python
 done = project_api.get_jobs(eval_status="evaluated", fields="id,name,values")
 tasks = project_api.get_tasks(job_id=done[0].id)
 ```
 
-## eval_status Values
+## eval_status values
 
 inactive, pending, prolog, running, evaluated, failed, aborted, timeout
 """.strip()

@@ -28,7 +28,7 @@ from ansys.hps.mcp.tools._utils import CLIENT_NOT_CONNECTED, get_client
 
 
 def _get_monitor(ctx: Context) -> MonitorApi | None:
-    """Return a monitor API for the authenticated client."""
+    """Get a monitor API for the authenticated client."""
     client = get_client(ctx)
     if client is None:
         return None
@@ -49,7 +49,7 @@ def _json_messages(messages) -> str:
 
 @app.tool(tags={"monitor"})
 def get_monitor_build_info(ctx: Context) -> str:
-    """Return build information for the HPS monitor service."""
+    """Get build information for the HPS monitor service."""
     api = _get_monitor(ctx)
     if api is None:
         return CLIENT_NOT_CONNECTED

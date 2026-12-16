@@ -47,7 +47,7 @@ def describe_object_type(object_type: str) -> str:
     valid field names and types for the given resource. Pass an invalid name
     to see all valid types.
 
-    This is a schema-only lookup — no ``project_id`` needed.
+    This is a schema-only lookup. No ``project_id`` needed.
 
     """
     try:
@@ -76,15 +76,15 @@ def get_objects(
     project_id : str
         ID of the project to query objects from.
     object_type : str
-        Type of object to query (e.g. ``"jobs"``, ``"task_definitions"``).
-    fields : str or list of str, optional
-        Comma-separated fields to return, e.g. ``"id,name,eval_status"``.
-    limit : int, optional
+        Type of object to query (such as ``"jobs"`` or ``"task_definitions"``).
+    fields : str or list of str, default: None
+        Comma-separated fields to return (such as ``"id,name,eval_status"``).
+    limit : int, default: None
         Maximum number of results to return.
-    offset : int, optional
+    offset : int, default: None
         Number of results to skip (for pagination).
-    query_params : dict, optional
-        Any additional filter/sort parameters, e.g.
+    query_params : dict, default: None
+        Any additional filter/sort parameters, such as
         ``{"eval_status": "evaluated", "sort": "-creation_time"}``.
 
     Returns
@@ -171,7 +171,8 @@ def update_objects(
 ) -> str:
     """Update one or more existing HPS objects within a project.
 
-    Each dict in ``objects`` must include an ``"id"`` field. Only provided fields are modified.
+    Each dictionary in ``objects`` must include an ``"id"`` field.
+    Only provided fields are modified.
 
     """
     if (client := get_client(ctx)) is None:

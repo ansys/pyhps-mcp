@@ -56,12 +56,12 @@ def get_projects(
     limit : int, optional
         Maximum number of projects to return.
     fields : str or list of str, optional
-        Comma-separated fields to return, e.g. ``"id,name,active"``.
+        Comma-separated fields to return, such as ``"id,name,active"``.
     eval_status : str, optional
         Return only projects that have jobs with this status,
-        e.g. ``"running"``, ``"failed"``.
+        such as ``"running"`` or ``"failed"``.
     query_params : dict, optional
-        Any additional query parameters, e.g.
+        Any additional query parameters, such as
         ``{"sort": "-creation_time"}``.
 
     Returns
@@ -125,7 +125,7 @@ def delete_projects(
 ) -> str:
     """Delete one or more HPS projects by ID.
 
-    Deleting a project removes **all** of its children (jobs, tasks, files, definitions).
+    Deleting a project removes all of its children (jobs, tasks, files, and definitions).
 
     Parameters
     ----------
