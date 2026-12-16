@@ -62,8 +62,8 @@ class TestGetProjectsQueryParams:
         assert call_kwargs["limit"] == 10
         assert call_kwargs["active"] is True
 
-    def test_eval_status_forces_fields_all(self, mock_ctx):
-        """eval_status overrides fields to 'all' even if query_params sets it."""
+    def test_eval_status_requests_statistics(self, mock_ctx):
+        """eval_status requests statistics and keeps them in restricted fields."""
         mock_jms_cls = MagicMock()
         mock_project = MagicMock()
         mock_project.statistics = {"eval_status": {"running": 1}}
@@ -77,7 +77,8 @@ class TestGetProjectsQueryParams:
             projects_tools.JmsApi = original_jms_api
 
         call_kwargs = mock_jms_cls.return_value.get_projects.call_args[1]
-        assert call_kwargs["fields"] == "all"
+        assert call_kwargs["statistics"] is True
+        assert call_kwargs["fields"] == ["id", "name", "statistics"]
 
     def test_filters_by_evaluation_status(self, mock_ctx):
         """Only projects with the requested evaluation status are returned."""
@@ -93,7 +94,7 @@ class TestGetProjectsQueryParams:
         finally:
             projects_tools.JmsApi = original_jms_api
 
-        mock_jms_cls.return_value.get_projects.assert_called_once_with(fields="all")
+        mock_jms_cls.return_value.get_projects.assert_called_once_with(statistics=True)
 
 
 def test_delete_projects_reports_successes_and_failures(mock_ctx):

@@ -8,7 +8,11 @@ Overview
 --------
 
 When the server starts, you see only core MCP tools. You can enable additional
-tools at runtime with ``enable_tools``.
+tools at runtime with ``enable_tools``. This keeps the initial tool list
+compact for MCP clients.
+
+For HTTP requests without a client identity, ``enable_tools`` and ``call_tool``
+enable tools for the whole server rather than only the current session.
 
 Typical flow
 ------------

@@ -37,7 +37,7 @@ def test_generated_session_code_does_not_embed_api_key(monkeypatch):
     api_key = "test-api-key"
     session = MagicMock()
     create_session = MagicMock(return_value=session)
-    monkeypatch.setattr("ansys.hps.mcp.server.PersistentPythonSession", create_session)
+    monkeypatch.setattr("ansys.hps.mcp.server.HPSPythonSession", create_session)
     server = PyHPSMCP(name="connect-test")
     server.credentials = HPSCredentials(
         url="http://hps.example/hps",
@@ -217,3 +217,86 @@ def test_connect_to_hps_explains_tls_login_failure(mock_ctx, monkeypatch):
 
     assert "presented a certificate that could not be verified" in result
     assert "insecure=True" in result
+
+
+@pytest.mark.parametrize("saved_login", [True, False])
+def test_runtime_connect_updates_python_client(mock_ctx, monkeypatch, saved_login):
+    """Both saved-token and fresh-login connections update the Python client."""
+    url = "https://new-hps.example/hps"
+    credentials = HPSCredentials(url=url)
+    connected = SimpleNamespace(url=url, username="user")
+    session = MagicMock()
+    mock_ctx.fastmcp._lifespan_result.python_session = session
+    namespace = {"client": SimpleNamespace(url="https://old-hps.example/hps")}
+    create_client = MagicMock(return_value=connected)
+
+    def execute(code, timeout):
+        exec(code, namespace)
+        return {"success": True}
+
+    session.execute.side_effect = execute
+    monkeypatch.setattr("ansys.hps.client.Client", create_client)
+    monkeypatch.setattr(
+        connect_tools,
+        "load_tokens",
+        MagicMock(side_effect=[{"hps_url": url}] if saved_login else [{}, {"hps_url": url}]),
+    )
+    monkeypatch.setattr(connect_tools, "resolve_credentials", MagicMock(return_value=credentials))
+    monkeypatch.setattr(
+        connect_tools, "_try_build_client", MagicMock(return_value=(connected, None))
+    )
+    monkeypatch.setattr(connect_tools, "login", MagicMock())
+
+    result = connect_to_hps(mock_ctx, url, insecure=True)
+
+    assert result.startswith(f"Connected to {url}")
+    assert namespace["client"] is connected
+    assert create_client.call_args.kwargs["url"] == url
+    assert create_client.call_args.kwargs["verify"] is False
+
+
+def test_python_client_construction_failure_clears_old_connection(monkeypatch):
+    from ansys.hps.mcp.auth import build_client_code
+
+    namespace = {"client": object()}
+    monkeypatch.setattr(
+        "ansys.hps.client.Client", MagicMock(side_effect=RuntimeError("Connection failed"))
+    )
+
+    with pytest.raises(RuntimeError, match="Connection failed"):
+        exec(build_client_code(HPSCredentials(url="https://hps.example/hps")), namespace)
+
+    assert namespace["client"] is None
+
+
+def test_python_sync_failure_is_not_reported_as_success(mock_ctx):
+    session = MagicMock()
+    session.execute.return_value = {"success": False, "error": "Connection failed"}
+    mock_ctx.fastmcp._lifespan_result.python_session = session
+
+    with pytest.raises(RuntimeError, match="Connection failed"):
+        connect_tools._sync_python_client(mock_ctx, HPSCredentials(url="https://hps.example/hps"))
+
+
+def test_python_sync_transfers_api_key_without_embedding_it(mock_ctx, monkeypatch):
+    import os
+
+    monkeypatch.setenv(API_KEY_ENV_VAR, "")
+    client_factory = MagicMock()
+    monkeypatch.setattr("ansys.hps.client.Client", client_factory)
+    session = MagicMock()
+    mock_ctx.fastmcp._lifespan_result.python_session = session
+    namespace = {}
+
+    def execute(code, timeout):
+        assert "test-api-key" not in code
+        exec(code, namespace)
+        return {"success": True}
+
+    session.execute.side_effect = execute
+    connect_tools._sync_python_client(
+        mock_ctx, HPSCredentials(url="http://localhost", api_key="test-api-key"), verify=True
+    )
+
+    assert client_factory.call_args.kwargs["api_key"] == "test-api-key"
+    assert os.environ[API_KEY_ENV_VAR] == "test-api-key"

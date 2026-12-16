@@ -27,7 +27,12 @@ For advanced workflows not covered by the tools, see
 Full Ansys HPS documentation:
 https://ansyshelp.ansys.com/public/account/secured?returnurl=/Views/Secured/prod_page.html?pn=Ansys%20HPC%20Platform%20Services&prodver=1.3.0&lang=en
 
-## Step 1: Check server status
+## Step 1: Connect to HPS
+
+Connect to any HPS server; a saved login is reused, otherwise a browser
+opens for SSO login:
+
+    connect_to_hps(url="https://hps.example.com/hps")
 
 Verify the HPS backend is reachable:
 
@@ -38,11 +43,11 @@ and Keycloak services.
 
 ## Step 2: Discover and enable tools
 
-Only core tools are visible at startup. Browse all available tools:
+Only core tools are visible at startup. Browse the available tools grouped by tag:
 
     list_tools()
 
-Enable the groups you need (or omit `tags` to enable everything):
+Other groups must be enabled before use (omit `tags` to enable everything):
 
     enable_tools()                        # enable ALL tool groups
     enable_tools(tags="templates")        # enable only templates

@@ -95,7 +95,13 @@ def get_projects(
                     f"Invalid eval_status '{eval_status}'. "
                     f"Valid values: {', '.join(EVAL_STATUS_VALUES)}"
                 )
-            params["fields"] = "all"
+            # JMS only returns statistics when explicitly requested.
+            params["statistics"] = True
+            requested = params.get("fields")
+            if isinstance(requested, str) and requested != "all":
+                requested = [f.strip() for f in requested.split(",")]
+            if isinstance(requested, list) and "statistics" not in requested:
+                params["fields"] = [*requested, "statistics"]
 
         projects = JmsApi(client).get_projects(**params)
 

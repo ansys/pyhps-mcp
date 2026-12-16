@@ -35,4 +35,20 @@ async def test_execute_python_code_truncates_large_output():
         execute_tools._common_execute = original_execute
 
     assert result.endswith("... (truncated, 50001 total chars)")
-    mock_execute.assert_awaited_once_with(ctx, "print('hello')")
+    mock_execute.assert_awaited_once_with(ctx, "print('hello')", timeout=300)
+
+
+def test_hps_python_session_waits_for_silent_code():
+    """Output after more than 1.2 s of silence is still returned."""
+    from ansys.hps.mcp.server import HPSPythonSession
+
+    session = HPSPythonSession()
+    session.start()
+    try:
+        result = session.execute("import time; time.sleep(2); print('done')", timeout=10)
+        follow_up = session.execute("print('next')", timeout=10)
+    finally:
+        session.stop()
+
+    assert result["stdout"] == "done"
+    assert follow_up["stdout"] == "next"

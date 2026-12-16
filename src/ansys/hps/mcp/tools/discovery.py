@@ -33,6 +33,7 @@ from fastmcp.server.transforms.visibility import (
 from fastmcp.tools.base import Tool
 
 from ansys.hps.mcp import app
+from mcp.types import ToolListChangedNotification
 
 logger = get_logger(__name__)
 
@@ -46,6 +47,23 @@ async def _get_all_tools(ctx: Context) -> list[Tool]:
 
     server = ctx.fastmcp
     return list(await AggregateProvider.list_tools(server))
+
+
+async def _enable_tool_names(ctx: Context, names: set[str]) -> None:
+    """Enable tools for the current session, or server-wide without one.
+
+    Session-scoped visibility needs a client identity. Session-less transports
+    (for example MCP 2026-07-28 HTTP without authentication) have none, so the
+    tools are enabled on the server itself instead.
+    """
+    try:
+        await ctx.enable_components(names=names, components={"tool"})
+    except RuntimeError as e:
+        if "carries no client identity" not in str(e):
+            raise
+        logger.info("Session-scoped enable unavailable (%s); enabling tools server-wide.", e)
+        ctx.fastmcp.enable(names=names, components={"tool"})
+        await ctx.send_notification(ToolListChangedNotification())
 
 
 def _matches_query(tool: Tool, query: str) -> bool:
@@ -181,7 +199,7 @@ async def enable_tools(
         )
 
     tool_names = {t.name for t in matched}
-    await ctx.enable_components(names=tool_names, components={"tool"})
+    await _enable_tool_names(ctx, tool_names)
     logger.info("Enabled %d tools: %s", len(tool_names), ", ".join(tool_names))
 
     # Log post-enable state
@@ -233,7 +251,7 @@ async def call_tool(
     logger.info("call_tool: invoking %s(%s)", name, arguments or {})
 
     # Auto-enable so the tool becomes directly callable on later turns.
-    await ctx.enable_components(names={name}, components={"tool"})
+    await _enable_tool_names(ctx, {name})
 
     result = await tool.run(arguments or {})
 

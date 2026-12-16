@@ -118,9 +118,9 @@ Use prompts such as:
   any missing inputs.``
 - ``Enable monitor tools and show the latest logs for task <task-id>.``
 
-Most non-core tools are hidden when the server starts. If the assistant cannot
-find a capability, ask it to call ``list_tools`` and then enable the relevant
-tool group with ``enable_tools``.
+Only core tools are visible at startup. If the assistant cannot find a
+capability, ask it to call ``list_tools`` and then enable the relevant tool
+group with ``enable_tools``.
 
 Troubleshooting
 ---------------
