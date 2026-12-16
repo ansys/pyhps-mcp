@@ -1,4 +1,5 @@
 (?i)Ansys
+pyansys
 API
 APIs
 args
