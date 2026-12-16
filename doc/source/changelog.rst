@@ -35,7 +35,7 @@ All notable changes to this project are documented in this page.
   Synchronize the Python client after runtime connections, wait for silent
   scripts to complete, and request project statistics when filtering by job
   status.
-          - 
+          -
 
 
   .. tab-item:: Documentation
