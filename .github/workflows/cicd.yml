@@ -109,6 +109,7 @@ jobs:
         uses: ansys/actions/doc-style@0d6b85c113763118d54066303e7fb187249b582a # v11.2.2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          ignore-changelogd: false
 
   wheelhouse:
     name: "Wheelhouse / ${{ matrix.os }} / ${{ matrix.python }}"

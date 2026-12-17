@@ -8,5 +8,6 @@ docstrings
 pytest
 pyhps
 pyhps's
+sessionless
 synopsys
 uv
