@@ -28,6 +28,13 @@ monitoring HPS jobs.
 
       Find and inspect task definition templates through chat.
 
+   .. grid-item-card:: Job submission :material-regular:`play_arrow`
+      :padding: 2 2 2 2
+      :link: job_submission
+      :link-type: doc
+
+      Create and submit a job from an existing job definition.
+
    .. grid-item-card:: File downloads :material-regular:`download`
       :padding: 2 2 2 2
       :link: file_downloads
@@ -50,5 +57,6 @@ For executable Python examples, see the `examples/ <../../../examples/README.htm
    basic_connection
    tool_management
    task_templates
+   job_submission
    file_downloads
    monitoring
