@@ -1,0 +1,194 @@
+
+
+
+
+
+
+The ``docs`` package
+========================
+
+.. py:module:: ansys.hps.mcp.tools.docs
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: docs
+.. tab-set::
+
+
+    .. tab-item:: Submodules
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.evaluators`
+            - PyHPS evaluators and compute resources guide.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.files`
+            - PyHPS file management guide.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.filtering`
+            - HPS filtering, sorting, and pagination guide.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.job_lifecycle`
+            - PyHPS job and task lifecycle guide.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.lifecycle`
+            - HPS object lifecycle guide — updating, deleting, and chaining.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.multi_task`
+            - HPS multi-task workflow guide — passing data between sequential tasks.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.object_types`
+            - HPS object types reference.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.optimization`
+            - Optimization workflow guide — running design optimization on existing HPS projects.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.python_api`
+            - PyHPS Python API reference — fallback for advanced workflows.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.quickstart`
+            - PyHPS quickstart guide — MCP tool workflow.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs.task_definition_templates`
+            - HPS task definition templates and execution scripts guide.
+
+
+
+
+
+
+
+
+
+    .. tab-item:: Constants
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~EVALUATORS_TEXT`
+            - 
+
+
+          * - :py:obj:`~FILES_TEXT`
+            - 
+
+
+          * - :py:obj:`~FILTERING_TEXT`
+            - 
+
+
+          * - :py:obj:`~JOB_LIFECYCLE_TEXT`
+            - 
+
+
+          * - :py:obj:`~LIFECYCLE_TEXT`
+            - 
+
+
+          * - :py:obj:`~MULTI_TASK_TEXT`
+            - 
+
+
+          * - :py:obj:`~OBJECT_TYPES_TEXT`
+            - 
+
+
+          * - :py:obj:`~PYTHON_API_TEXT`
+            - 
+
+
+          * - :py:obj:`~QUICKSTART_TEXT`
+            - 
+
+
+          * - :py:obj:`~TASK_DEF_TEMPLATES_TEXT`
+            - 
+
+
+          * - :py:obj:`~DOCS`
+            - 
+
+
+
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-fa-file"></span> evaluators</api/ansys/hps/mcp/tools/docs/evaluators/index>
+    <span class="nf nf-fa-file"></span> files</api/ansys/hps/mcp/tools/docs/files/index>
+    <span class="nf nf-fa-file"></span> filtering</api/ansys/hps/mcp/tools/docs/filtering/index>
+    <span class="nf nf-fa-file"></span> job_lifecycle</api/ansys/hps/mcp/tools/docs/job_lifecycle/index>
+    <span class="nf nf-fa-file"></span> lifecycle</api/ansys/hps/mcp/tools/docs/lifecycle/index>
+    <span class="nf nf-fa-file"></span> multi_task</api/ansys/hps/mcp/tools/docs/multi_task/index>
+    <span class="nf nf-fa-file"></span> object_types</api/ansys/hps/mcp/tools/docs/object_types/index>
+    <span class="nf nf-fa-file"></span> optimization</api/ansys/hps/mcp/tools/docs/optimization/index>
+    <span class="nf nf-fa-file"></span> python_api</api/ansys/hps/mcp/tools/docs/python_api/index>
+    <span class="nf nf-fa-file"></span> quickstart</api/ansys/hps/mcp/tools/docs/quickstart/index>
+    <span class="nf nf-fa-file"></span> task_definition_templates</api/ansys/hps/mcp/tools/docs/task_definition_templates/index>
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+Documentation texts for HPS context tools.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+
+
+
+
+
+
+
+
+
+
+.. py:data:: DOCS
+   :type:  dict[str, str]
+
+
+

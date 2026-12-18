@@ -1,0 +1,13 @@
+{% if sections %}
+{% for section, fragments in sections.items() %}
+{{ section }}
+{{ "-" * section|length }}
+
+{% for fragment in fragments %}
+- {{ fragment.content }}
+{% endfor %}
+
+{% endfor %}
+{% else %}
+No significant changes.
+{% endif %}

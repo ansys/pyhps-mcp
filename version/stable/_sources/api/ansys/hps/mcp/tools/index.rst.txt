@@ -1,0 +1,142 @@
+
+
+
+
+
+
+The ``tools`` package
+=========================
+
+.. py:module:: ansys.hps.mcp.tools
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: tools
+.. tab-set::
+
+    .. tab-item:: Subpackages
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.docs`
+            - Documentation texts for HPS context tools.
+
+
+
+    .. tab-item:: Submodules
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.connect`
+            - One-shot, conversational connection to an HPS server.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.context`
+            - HPS documentation context tools.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.discovery`
+            - Tool discovery for PyHPS-MCP.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.evaluators`
+            - HPS evaluator and compute resource tools (RMS API).
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.execute`
+            - Execution of arbitrary Python code with access to the HPS client.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.files`
+            - HPS file downloads using the authenticated data-transfer client.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.monitor`
+            - HPS monitor tools for logs and task metrics.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.objects`
+            - Generic CRUD tools for HPS project-scoped objects.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.projects`
+            - HPS project tools.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.status`
+            - HPS server status tool.
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools.task_definition_templates`
+            - HPS task definition template tools.
+
+
+
+
+
+
+
+
+
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-md-package"></span> docs</api/ansys/hps/mcp/tools/docs/index>
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-fa-file"></span> connect</api/ansys/hps/mcp/tools/connect/index>
+    <span class="nf nf-fa-file"></span> context</api/ansys/hps/mcp/tools/context/index>
+    <span class="nf nf-fa-file"></span> discovery</api/ansys/hps/mcp/tools/discovery/index>
+    <span class="nf nf-fa-file"></span> evaluators</api/ansys/hps/mcp/tools/evaluators/index>
+    <span class="nf nf-fa-file"></span> execute</api/ansys/hps/mcp/tools/execute/index>
+    <span class="nf nf-fa-file"></span> files</api/ansys/hps/mcp/tools/files/index>
+    <span class="nf nf-fa-file"></span> monitor</api/ansys/hps/mcp/tools/monitor/index>
+    <span class="nf nf-fa-file"></span> objects</api/ansys/hps/mcp/tools/objects/index>
+    <span class="nf nf-fa-file"></span> projects</api/ansys/hps/mcp/tools/projects/index>
+    <span class="nf nf-fa-file"></span> status</api/ansys/hps/mcp/tools/status/index>
+    <span class="nf nf-fa-file"></span> task_definition_templates</api/ansys/hps/mcp/tools/task_definition_templates/index>
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+PyHPS-MCP tools. Importing this package registers all tools with the server.
+
+
+
+
+
+

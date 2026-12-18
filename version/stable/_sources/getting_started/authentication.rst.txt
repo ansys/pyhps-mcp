@@ -1,0 +1,162 @@
+Authentication
+==============
+
+Use this page to connect PyHPS-MCP to an HPS deployment and configure OIDC or
+API key authentication.
+
+Connect to HPS from chat
+------------------------
+
+After you connect the MCP server to your client, ask the assistant to connect
+to your HPS deployment:
+
+.. code:: text
+
+  Connect me to https://hps.example.com/hps
+
+The ``connect_to_hps`` tool reuses a saved keyring token for that HPS URL. If
+there is no saved token, it opens the browser for OIDC sign-in and saves the
+refresh token in the keyring. You do not need to run a separate login command
+first.
+
+For a local or development deployment, use the normal prompt first. If the
+certificate cannot be verified, the assistant explains the problem and asks
+you to confirm before retrying with certificate verification turned off:
+
+.. code:: text
+
+  Connect me to https://localhost:8443/hps
+
+Only confirm insecure TLS for a server you trust, such as a local development
+instance with a self-signed certificate.
+
+Connect to HPS-Lite from its executable
+---------------------------------------
+
+If HPS-Lite is installed locally, ask the assistant to connect using its
+executable path:
+
+.. code:: text
+
+  Connect me to HPS-Lite using C:\\Users\\me\\Downloads\\hps-lite\\hps-lite.exe
+
+The ``connect_to_hps_lite`` tool uses PyHPS's ``create_hps_lite_client()``
+helper, which starts HPS-Lite if needed and creates an authenticated client.
+HPS-Lite restricts its proxy to the local machine. Only use an executable
+you trust.
+
+HPS-Lite connection and stop tools are available only when the installed PyHPS
+build provides the required helpers. If they are unavailable, the tools report
+that HPS-Lite is unsupported; connecting to a regular HPS deployment with
+``connect_to_hps`` is unaffected.
+
+To stop HPS-Lite and disconnect the MCP client, ask the assistant:
+
+.. code:: text
+
+  Stop HPS-Lite using C:\\Users\\me\\Downloads\\hps-lite\\hps-lite.exe
+
+The ``stop_hps_lite`` tool delegates to PyHPS and clears the active MCP client
+after a successful stop. It does not expose credentials in its response.
+
+Log in to HPS manually (OIDC login)
+-----------------------------------
+
+The command-line tool provides a login command when you want to authenticate
+before starting the server, automate setup, or use a client without the
+``connect_to_hps`` tool.
+
+OIDC browser login
+^^^^^^^^^^^^^^^^^^
+
+Authenticate once before the MCP server starts. The login command opens a
+browser for the OIDC authorization-code and PKCE flow. Complete SSO in the
+browser. PyHPS stores the refresh token.
+
+Run the login command directly, replacing the example URL with your HPS
+deployment URL:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage keyring
+
+For a local HPS deployment that uses a self-signed certificate, turn off TLS
+verification explicitly for the login command:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://localhost:8443/hps --storage keyring --insecure
+
+The ``keyring`` backend uses the operating system credential manager (Windows
+Credential Manager, macOS Keychain, or Linux Secret Service). PyHPS stores
+refresh-token data, never the password, and the MCP server loads the saved
+credentials on startup.
+
+If GitHub Copilot has permission to run terminal commands, it can run the
+login command for you. For example, ask GitHub Copilot:
+
+.. code:: text
+
+  Run the PyHPS-MCP OIDC login command for
+  https://hps.example.com/hps using the keyring backend. Wait for me to
+  complete SSO in the browser. Do not ask me to provide or paste my password
+  or tokens.
+
+This prompt only instructs GitHub Copilot to launch the login command. It is
+not an MCP tool. You must still complete the browser sign-in.
+
+Alternative token storage
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For environments without a usable keyring, run the login command with PyHPS's
+encrypted or permission-protected disk backend:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp login --url https://hps.example.com/hps --storage disk
+
+Alternatively, ask GitHub Copilot:
+
+.. code:: text
+
+    Run the PyHPS-MCP OIDC login command for https://hps.example.com/hps using
+    the disk backend. Wait for me to complete SSO in the browser. Do not ask
+    me to provide or paste my password or tokens.
+
+The disk location is managed by PyHPS (``%USERPROFILE%\\.ansys\\hps`` on
+Windows and ``~/.ansys/hps`` on Unix-like systems). To use a non-default OIDC
+issuer or client, include the appropriate ``--issuer`` or ``--client-id``
+option.
+
+Automation and compatibility
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For automation and non-OIDC deployments, pass explicit options:
+``--username``/``--password``, ``--access-token``, ``--refresh-token``,
+``--api-key``, and ``--client-secret``. Supply these values through
+your execution environment's secret-management mechanism. Do not commit them
+to an MCP configuration file.
+
+.. _getting_started_http:
+
+Run PyHPS-MCP as an HTTP server
+-------------------------------
+
+To run PyHPS-MCP as a local HTTP server with saved credentials, complete OIDC
+login first. Then start the server. The saved keyring token provides the HPS
+URL and credentials:
+
+.. code:: bash
+
+  python -m ansys.hps.mcp run --transport http --http-host 127.0.0.1 --http-port 8080 --token-storage keyring
+
+Configure the client to connect to:
+
+.. code:: text
+
+  http://127.0.0.1:8080/mcp
+
+The HTTP server must remain running while the client uses it. The HPS URL and
+the MCP URL are separate. The HPS URL identifies the HPS backend, while the
+MCP URL identifies the local MCP server. Use ``/sse`` only with the ``sse``
+transport. The ``http`` transport uses ``/mcp``.
