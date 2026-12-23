@@ -1,0 +1,75 @@
+
+
+
+
+
+
+:class:`PyHPSContext`
+=====================
+
+
+.. py:class:: ansys.hps.mcp.context.PyHPSContext
+
+   Bases: :py:obj:`ansys.common.mcp.PyAnsysBaseAppContext`
+
+
+   Application context for PyHPS-MCP.
+
+   Inherits the client and other fields from ``PyAnsysBaseAppContext``.
+
+
+
+
+.. py:currentmodule:: PyHPSContext
+
+Overview
+--------
+
+.. tab-set::
+
+
+
+
+   .. tab-item:: Properties
+
+      .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+          * - :py:attr:`~product_instance`
+            - HPS client as the product instance.
+
+
+
+
+
+
+
+Import detail
+-------------
+
+.. code-block:: python
+
+    from ansys.hps.mcp.context import PyHPSContext
+
+Property detail
+---------------
+
+.. py:property:: product_instance
+   :type: Optional[ansys.hps.client.Client]
+
+
+   HPS client as the product instance.
+
+   Returns
+   -------
+   Optional[Client]
+       HPS client, or ``None`` if not connected.
+
+
+
+
+
+
+
+

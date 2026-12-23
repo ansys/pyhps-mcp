@@ -1,0 +1,171 @@
+
+
+
+
+
+
+The ``objects.py`` module
+=========================
+
+.. py:module:: ansys.hps.mcp.tools.objects
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: objects
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~describe_object_type`
+            - Describe the schema fields and available operations for an HPS object type.
+
+
+          * - :py:obj:`~get_objects`
+            - Query HPS objects of any type within a project.
+
+
+          * - :py:obj:`~create_objects`
+            - Create one or more HPS objects within a project.
+
+
+          * - :py:obj:`~update_objects`
+            - Update one or more existing HPS objects within a project.
+
+
+          * - :py:obj:`~delete_objects`
+            - Delete one or more HPS objects from a project by their IDs.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+Generic CRUD tools for HPS project-scoped objects.
+
+Provides ``describe_object_type``, ``get_objects``, ``create_objects``,
+``update_objects``, and ``delete_objects`` that work with any resource
+type registered in the object type registry.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: describe_object_type(object_type: str) -> str
+
+   Describe the schema fields and available operations for an HPS object type.
+
+   Call this before ``create_objects`` or ``update_objects`` to discover
+   valid field names and types for the given resource. Pass an invalid name
+   to see all valid types.
+
+   This is a schema-only lookup. No ``project_id`` needed.
+
+
+
+.. py:function:: get_objects(ctx: fastmcp.server.Context, project_id: str, object_type: str, fields: Optional[Union[str, List[str]]] = None, limit: Optional[int] = None, offset: Optional[int] = None, query_params: Optional[dict] = None) -> str
+
+   Query HPS objects of any type within a project.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP server context.
+   project_id : str
+       ID of the project to query objects from.
+   object_type : str
+       Type of object to query (such as ``"jobs"`` or ``"task_definitions"``).
+   fields : str or list of str, default: None
+       Comma-separated fields to return (such as ``"id,name,eval_status"``).
+   limit : int, default: None
+       Maximum number of results to return.
+   offset : int, default: None
+       Number of results to skip (for pagination).
+   query_params : dict, default: None
+       Any additional filter/sort parameters, such as
+       ``{"eval_status": "evaluated", "sort": "-creation_time"}``.
+
+   Returns
+   -------
+   str
+       Formatted list of objects matching the filters, or an error message.
+
+
+
+.. py:function:: create_objects(ctx: fastmcp.server.Context, project_id: str, object_type: str, objects: list[dict]) -> str
+
+   Create one or more HPS objects within a project.
+
+   Call ``describe_object_type`` first to discover valid fields. For
+   ``parameter_definitions``, include a ``"type"`` field (``"float"``,
+   ``"int"``, ``"bool"``, or ``"string"``).
+
+
+
+.. py:function:: update_objects(ctx: fastmcp.server.Context, project_id: str, object_type: str, objects: list[dict]) -> str
+
+   Update one or more existing HPS objects within a project.
+
+   Each dictionary in ``objects`` must include an ``"id"`` field.
+   Only provided fields are modified.
+
+
+
+.. py:function:: delete_objects(ctx: fastmcp.server.Context, project_id: str, object_type: str, object_ids: list[str]) -> str
+
+   Delete one or more HPS objects from a project by their IDs.
+
+
+.. py:data:: logger
+
+
+

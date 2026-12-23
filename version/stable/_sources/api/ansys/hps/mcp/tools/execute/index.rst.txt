@@ -1,0 +1,106 @@
+
+
+
+
+
+
+The ``execute.py`` module
+=========================
+
+.. py:module:: ansys.hps.mcp.tools.execute
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: execute
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~execute_python_code`
+            - Execute a Python script with the HPS client available as ``client``.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+Execution of arbitrary Python code with access to the HPS client.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: execute_python_code(ctx: fastmcp.server.Context, code: str, timeout: int = 300) -> str
+   :async:
+
+
+   Execute a Python script with the HPS client available as ``client``.
+
+   This is a **fallback tool**. Prefer dedicated tools when they can fulfil
+   the request. Use this only for operations not covered by other tools,
+   such as creating job definitions, task definitions, uploading files,
+   or submitting jobs.
+
+   The ``client`` variable is pre-injected and already authenticated, and
+   follows the server selected with ``connect_to_hps``.
+   All ``ansys.hps.client`` imports are available. Use
+   ``list_docs`` and ``get_doc`` first to learn the API.
+
+   The call waits until the script finishes or ``timeout`` seconds elapse.
+
+
+
+.. py:data:: logger
+
+
+

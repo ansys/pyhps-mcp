@@ -1,0 +1,135 @@
+
+
+
+
+
+
+The ``discovery.py`` module
+===========================
+
+.. py:module:: ansys.hps.mcp.tools.discovery
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: discovery
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~list_tools`
+            - Browse available HPS tools grouped by tag.
+
+
+          * - :py:obj:`~enable_tools`
+            - Enable tools so you can call them.
+
+
+          * - :py:obj:`~call_tool`
+            - Invoke any HPS tool by name.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+Tool discovery for PyHPS-MCP.
+
+Provides ``list_tools`` (read-only discovery), ``enable_tools``
+(activation), and ``call_tool`` (invocation) so that LLMs can
+find, unlock, and use tools on demand.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: list_tools(ctx: fastmcp.server.Context, query: Optional[str] = None, tags: Optional[str | list[str]] = None) -> str
+   :async:
+
+
+   Browse available HPS tools grouped by tag.
+
+   This is read-only. It does not enable anything.
+   Call ``enable_tools`` to activate tools before using them.
+   Known tags: ``projects``, ``templates``, ``evaluators``, ``execute``,
+   ``docs``, ``status``, ``objects``, ``files``, ``monitor``.
+
+
+
+.. py:function:: enable_tools(ctx: fastmcp.server.Context, tags: Optional[str | list[str]] = None) -> str
+   :async:
+
+
+   Enable tools so you can call them.
+
+   Call with no arguments to enable ALL tools.
+   Call with specific tags to enable only those groups.
+   Known tags: ``projects``, ``templates``, ``evaluators``, ``execute``,
+   ``docs``, ``status``, ``objects``, ``monitor``, ``files``.
+
+
+
+.. py:function:: call_tool(ctx: fastmcp.server.Context, name: str, arguments: Optional[dict[str, Any]] = None) -> str
+   :async:
+
+
+   Invoke any HPS tool by name.
+
+   Fallback for cases where a tool cannot be called directly.
+   Prefer calling tools directly by name whenever possible.
+
+
+
+.. py:data:: logger
+
+
+

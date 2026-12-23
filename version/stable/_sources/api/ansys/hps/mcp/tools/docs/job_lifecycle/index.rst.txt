@@ -1,0 +1,77 @@
+
+
+
+
+
+
+The ``job_lifecycle.py`` module
+===============================
+
+.. py:module:: ansys.hps.mcp.tools.docs.job_lifecycle
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: job_lifecycle
+.. tab-set::
+
+
+
+
+
+
+
+
+
+    .. tab-item:: Constants
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~JOB_LIFECYCLE_TEXT`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+PyHPS job and task lifecycle guide.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:data:: JOB_LIFECYCLE_TEXT
+   :value: ''
+
+
+
+

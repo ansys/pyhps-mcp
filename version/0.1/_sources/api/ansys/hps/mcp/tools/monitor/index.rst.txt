@@ -1,0 +1,132 @@
+
+
+
+
+
+
+The ``monitor.py`` module
+=========================
+
+.. py:module:: ansys.hps.mcp.tools.monitor
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: monitor
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~get_monitor_build_info`
+            - Get build information for the HPS monitor service.
+
+
+          * - :py:obj:`~list_monitor_topics`
+            - List available monitor subscription tags and values.
+
+
+          * - :py:obj:`~get_service_logs`
+            - Collect a bounded set of log messages for an HPS service.
+
+
+          * - :py:obj:`~get_task_logs`
+            - Collect a bounded set of live or historical log messages for a task.
+
+
+          * - :py:obj:`~get_task_process_tree`
+            - Collect process-tree metric snapshots for a task.
+
+
+          * - :py:obj:`~get_task_host_resources`
+            - Collect CPU and memory metric updates for a task's evaluator host.
+
+
+          * - :py:obj:`~get_scheduler_job_status`
+            - Collect scheduler status metrics for a task definition.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+HPS monitor tools for logs and task metrics.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: get_monitor_build_info(ctx: fastmcp.server.Context) -> str
+
+   Get build information for the HPS monitor service.
+
+
+.. py:function:: list_monitor_topics(ctx: fastmcp.server.Context, limit: int = 1000, include_noisy: bool = False) -> str
+
+   List available monitor subscription tags and values.
+
+
+.. py:function:: get_service_logs(ctx: fastmcp.server.Context, client_type: str, backlog: int = 100, max_messages: int = 100) -> str
+
+   Collect a bounded set of log messages for an HPS service.
+
+
+.. py:function:: get_task_logs(ctx: fastmcp.server.Context, task_id: str, file_path: Optional[str] = None, backlog: int = 100, max_messages: int = 100) -> str
+
+   Collect a bounded set of live or historical log messages for a task.
+
+
+.. py:function:: get_task_process_tree(ctx: fastmcp.server.Context, task_id: str, backlog: int = 100, max_messages: int = 200) -> str
+
+   Collect process-tree metric snapshots for a task.
+
+
+.. py:function:: get_task_host_resources(ctx: fastmcp.server.Context, task_id: str, project_id: str, backlog: int = 100, max_messages: int = 100) -> str
+
+   Collect CPU and memory metric updates for a task's evaluator host.
+
+
+.. py:function:: get_scheduler_job_status(ctx: fastmcp.server.Context, task_definition_id: str, backlog: int = 100, max_messages: int = 100) -> str
+
+   Collect scheduler status metrics for a task definition.
+
+
+
+

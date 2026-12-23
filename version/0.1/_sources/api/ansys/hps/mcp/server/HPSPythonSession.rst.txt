@@ -1,0 +1,69 @@
+
+
+
+
+
+
+:class:`HPSPythonSession`
+=========================
+
+
+.. py:class:: ansys.hps.mcp.server.HPSPythonSession(python_executable: Optional[str] = None, startup_code: Optional[str] = None, working_directory: Optional[str] = None)
+
+   Bases: :py:obj:`ansys.common.mcp.PersistentPythonSession`
+
+
+   Persistent Python session that waits for each snippet to finish.
+
+   The base session stops collecting output after 1.2 seconds of silence,
+   which loses the output of slow HPS calls and leaves it to leak into the
+   next execution. Here collection runs until the snippet completes or
+   ``timeout`` expires.
+
+
+
+.. py:currentmodule:: HPSPythonSession
+
+Overview
+--------
+
+.. tab-set::
+
+
+
+   .. tab-item:: Methods
+
+      .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+          * - :py:attr:`~execute`
+            - Execute ``code`` and wait for completion or ``timeout``.
+
+
+
+
+
+
+
+
+Import detail
+-------------
+
+.. code-block:: python
+
+    from ansys.hps.mcp.server import HPSPythonSession
+
+
+
+Method detail
+-------------
+
+.. py:method:: execute(code: str, timeout: int = 60, no_output_timeout: float | None = None)
+
+   Execute ``code`` and wait for completion or ``timeout``.
+
+
+
+
+

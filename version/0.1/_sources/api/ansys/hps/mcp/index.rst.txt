@@ -1,0 +1,161 @@
+
+
+
+
+
+
+The ``ansys.hps.mcp`` library
+=============================
+
+.. py:module:: ansys.hps.mcp
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+
+
+
+
+.. py:currentmodule:: mcp
+.. tab-set::
+
+    .. tab-item:: Subpackages
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.tools`
+            - PyHPS-MCP tools. Importing this package registers all tools with the server.
+
+
+
+    .. tab-item:: Submodules
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.__main__`
+            - Entry point for running PyHPS-MCP.
+
+
+          * - :py:obj:`~ansys.hps.mcp.auth`
+            - Resolve HPS credentials using the authentication APIs provided by PyHPS.
+
+
+          * - :py:obj:`~ansys.hps.mcp.context`
+            - Context for PyHPS-MCP.
+
+
+          * - :py:obj:`~ansys.hps.mcp.server`
+            - MCP server for PyHPS-MCP.
+
+
+
+
+    .. tab-item:: Classes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.PyHPSContext`
+            - Application context for PyHPS-MCP.
+
+
+          * - :py:obj:`~ansys.hps.mcp.PyHPSMCP`
+            - MCP server for PyHPS-MCP.
+
+
+
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~app`
+            - 
+
+
+          * - :py:obj:`~__version__`
+            - PyHPS-MCP version.
+
+
+
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-md-package"></span> tools</api/ansys/hps/mcp/tools/index>
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-fa-file"></span> __main__</api/ansys/hps/mcp/__main__/index>
+    <span class="nf nf-fa-file"></span> auth</api/ansys/hps/mcp/auth/index>
+    <span class="nf nf-fa-file"></span> context</api/ansys/hps/mcp/context/index>
+    <span class="nf nf-fa-file"></span> server</api/ansys/hps/mcp/server/index>
+
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-cod-symbol_class"></span> PyHPSContext</api/ansys/hps/mcp/PyHPSContext>
+    <span class="nf nf-cod-symbol_class"></span> PyHPSMCP</api/ansys/hps/mcp/PyHPSMCP>
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+PyHPS-MCP package.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+
+.. py:data:: __version__
+
+   PyHPS-MCP version.
+
+
+
+
