@@ -1,0 +1,157 @@
+
+
+
+
+
+
+The ``connect.py`` module
+=========================
+
+.. py:module:: ansys.hps.mcp.tools.connect
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: connect
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~connect_to_hps_lite`
+            - Connect to the local HPS-Lite instance managed by a trusted executable.
+
+
+          * - :py:obj:`~stop_hps_lite`
+            - Stop HPS-Lite using PyHPS's helper for the specified executable.
+
+
+          * - :py:obj:`~connect_to_hps`
+            - Connect to an HPS server in one step.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~HpsLite`
+            - 
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+One-shot, conversational connection to an HPS server.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: connect_to_hps_lite(ctx: fastmcp.server.Context, executable_path: str) -> str
+
+   Connect to the local HPS-Lite instance managed by a trusted executable.
+
+   Uses PyHPS's ``create_hps_lite_client()`` helper, which runs HPS-Lite and
+   creates an authenticated client. The API key is not returned or logged.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP request context used to store the connected HPS client.
+   executable_path : str
+       Path to the trusted HPS-Lite executable.
+
+
+
+.. py:function:: stop_hps_lite(ctx: fastmcp.server.Context, executable_path: str) -> str
+
+   Stop HPS-Lite using PyHPS's helper for the specified executable.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP request context containing the current HPS client.
+   executable_path : str
+       Path to the trusted HPS-Lite executable.
+
+
+
+.. py:function:: connect_to_hps(ctx: fastmcp.server.Context, url: str, insecure: bool = False) -> str
+
+   Connect to an HPS server in one step.
+
+   This is the preferred way to connect. It reuses a saved OIDC token for the
+   given URL if one exists, and opens a browser for SSO login if it does not.
+   There is no need to run a separate login command first.
+
+   If the server presents a certificate that cannot be verified (for example,
+   a local or development instance with a self-signed certificate), this tool
+   returns a message asking you to retry with ``insecure=True`` instead of
+   failing outright or requiring you to know about TLS flags in advance.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP request context used to store the connected HPS client.
+   url : str
+       Base URL of the HPS server (for example, ``https://hps.example.com/hps``).
+   insecure : bool, default: False
+       Whether to disable TLS certificate verification for this connection. Only use
+       this after the user confirms they trust the server, typically in
+       response to a certificate-verification message from a previous call.
+
+
+
+.. py:data:: HpsLite
+   :value: None
+
+
+.. py:data:: logger
+
+
+

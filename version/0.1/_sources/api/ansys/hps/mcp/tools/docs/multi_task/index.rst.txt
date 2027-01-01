@@ -1,0 +1,77 @@
+
+
+
+
+
+
+The ``multi_task.py`` module
+============================
+
+.. py:module:: ansys.hps.mcp.tools.docs.multi_task
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: multi_task
+.. tab-set::
+
+
+
+
+
+
+
+
+
+    .. tab-item:: Constants
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~MULTI_TASK_TEXT`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+HPS multi-task workflow guide — passing data between sequential tasks.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:data:: MULTI_TASK_TEXT
+   :value: ''
+
+
+
+

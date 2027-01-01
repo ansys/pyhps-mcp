@@ -1,0 +1,108 @@
+
+
+
+
+
+
+The ``evaluators.py`` module
+============================
+
+.. py:module:: ansys.hps.mcp.tools.evaluators
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: evaluators
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~get_evaluators`
+            - List evaluators registered with the HPS Resource Management Service.
+
+
+          * - :py:obj:`~analyze_resources`
+            - Check if resource and software requirements can be met by available evaluators.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+HPS evaluator and compute resource tools (RMS API).
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: get_evaluators(ctx: fastmcp.server.Context, platform: Optional[str] = None, query_params: Optional[dict] = None) -> str
+
+   List evaluators registered with the HPS Resource Management Service.
+
+   Evaluators are compute nodes that pick up and execute tasks.
+   Filter by ``platform``. Options are ``"linux"`` and ``"windows"``.
+
+
+
+.. py:function:: analyze_resources(ctx: fastmcp.server.Context, software_name: Optional[str] = None, version: Optional[str] = None, num_cores: Optional[int] = None, platform: Optional[str] = None, memory: Optional[int] = None) -> str
+
+   Check if resource and software requirements can be met by available evaluators.
+
+   Calls the RMS ``analyze`` endpoint to match requirements against registered evaluators
+   and scalers. All parameters are optional.
+
+
+
+.. py:data:: logger
+
+
+

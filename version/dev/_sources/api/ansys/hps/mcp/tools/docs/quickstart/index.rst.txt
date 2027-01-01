@@ -1,0 +1,77 @@
+
+
+
+
+
+
+The ``quickstart.py`` module
+============================
+
+.. py:module:: ansys.hps.mcp.tools.docs.quickstart
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: quickstart
+.. tab-set::
+
+
+
+
+
+
+
+
+
+    .. tab-item:: Constants
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~QUICKSTART_TEXT`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+PyHPS quickstart guide — MCP tool workflow.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:data:: QUICKSTART_TEXT
+   :value: ''
+
+
+
+

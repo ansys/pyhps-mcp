@@ -1,0 +1,107 @@
+
+
+
+
+
+
+:class:`PyHPSMCP`
+=================
+
+
+.. py:class:: ansys.hps.mcp.server.PyHPSMCP(python_executable: Optional[str] = None, working_directory: Optional[str] = None, need_python: bool = True, *args, **kwargs)
+
+   Bases: :py:obj:`ansys.common.mcp.PyAnsysBaseMCP`
+
+
+   MCP server for PyHPS-MCP.
+
+   This server enables AI assistants to interact with
+   Ansys HPC Platform Services using the PyHPS client.
+
+
+
+.. py:currentmodule:: PyHPSMCP
+
+Overview
+--------
+
+.. tab-set::
+
+
+
+   .. tab-item:: Methods
+
+      .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+          * - :py:attr:`~create_context`
+            - Create product-specific context.
+          * - :py:attr:`~product_startup`
+            - Launch the HPS client when the server starts.
+          * - :py:attr:`~product_cleanup`
+            - Clean up when the server stops.
+
+
+
+   .. tab-item:: Attributes
+
+      .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+          * - :py:attr:`~credentials`
+            - 
+
+
+
+
+
+
+Import detail
+-------------
+
+.. code-block:: python
+
+    from ansys.hps.mcp.server import PyHPSMCP
+
+
+Attribute detail
+----------------
+
+.. py:attribute:: credentials
+   :type:  ansys.hps.mcp.auth.HPSCredentials
+
+
+
+Method detail
+-------------
+
+.. py:method:: create_context() -> ansys.hps.mcp.context.PyHPSContext
+
+   Create product-specific context.
+
+   Returns
+   -------
+   PyHPSContext
+       Context instance with Python session and command history.
+
+
+
+.. py:method:: product_startup()
+
+   Launch the HPS client when the server starts.
+
+   Creates an ``ansys.hps.client.Client`` using the configured URL and
+   credentials. If connection fails, the server continues with a ``None``
+   client so that tools can report the error gracefully.
+
+
+.. py:method:: product_cleanup()
+
+   Clean up when the server stops.
+
+
+
+
+

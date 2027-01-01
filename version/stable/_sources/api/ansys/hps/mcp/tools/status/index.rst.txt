@@ -1,0 +1,95 @@
+
+
+
+
+
+
+The ``status.py`` module
+========================
+
+.. py:module:: ansys.hps.mcp.tools.status
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: status
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~get_hps_status`
+            - Get the current status of the HPS server and its services.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+HPS server status tool.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: get_hps_status(ctx: fastmcp.server.Context) -> str
+
+   Get the current status of the HPS server and its services.
+
+   Queries JMS, RMS, Data Transfer, and Keycloak and returns version
+   information, readiness flags, and resource counts.
+
+
+
+.. py:data:: logger
+
+
+

@@ -1,0 +1,97 @@
+
+
+
+
+
+
+The ``context.py`` module
+=========================
+
+.. py:module:: ansys.hps.mcp.tools.context
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: context
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~list_docs`
+            - List the available HPS documentation topics.
+
+
+          * - :py:obj:`~get_doc`
+            - Retrieve an HPS documentation guide by name.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+HPS documentation context tools.
+
+Provides ``list_docs`` and ``get_doc`` so that LLMs can discover and
+retrieve PyHPS API guides on demand.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: list_docs() -> str
+
+   List the available HPS documentation topics.
+
+   Returns the names that can be passed to ``get_doc`` to retrieve the full guide text.
+
+
+
+.. py:function:: get_doc(name: str) -> str
+
+   Retrieve an HPS documentation guide by name.
+
+   Use ``list_docs`` first to see available topics, then call this
+   tool with the exact name to get the full guide.
+
+
+
+
+

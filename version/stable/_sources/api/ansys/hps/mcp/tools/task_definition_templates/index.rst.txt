@@ -1,0 +1,218 @@
+
+
+
+
+
+
+The ``task_definition_templates.py`` module
+===========================================
+
+.. py:module:: ansys.hps.mcp.tools.task_definition_templates
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: task_definition_templates
+.. tab-set::
+
+
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~get_task_definition_templates`
+            - List task definition templates on the HPS server.
+
+
+          * - :py:obj:`~apply_task_definition_template`
+            - Create a complete HPS project from a task definition template.
+
+
+          * - :py:obj:`~create_task_definition_templates`
+            - Create one or more task definition templates on the HPS server.
+
+
+          * - :py:obj:`~update_task_definition_templates`
+            - Update one or more existing task definition templates on the HPS server.
+
+
+          * - :py:obj:`~delete_task_definition_templates`
+            - Delete one or more task definition templates from the HPS server.
+
+
+          * - :py:obj:`~copy_task_definition_templates`
+            - Copy one or more task definition templates on the HPS server.
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+HPS task definition template tools.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: get_task_definition_templates(ctx: fastmcp.server.Context, id: Optional[Union[str, List[str]]] = None, name: Optional[str] = None, version: Optional[str] = None, fields: Optional[Union[str, List[str]]] = None, limit: Optional[int] = None, query_params: Optional[dict] = None) -> str
+
+   List task definition templates on the HPS server.
+
+   Use ``apply_task_definition_template`` to create a full project from
+   a template once you've found the one you want.
+
+   Each template in the output includes ``resource_requirements_params``,
+   ``execution_context_params``, and ``environment_params``, Use these
+   to discover valid override keys for ``apply_task_definition_template``.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP server context.
+   id : str or list of str, optional
+       Filter by template ID. This parameter accepts a single ID string or
+       a list of ID strings.
+   name : str, optional
+       Substring filter on template name (case-insensitive),
+       such as ``name="mapdl"``.
+   version : str, optional
+       Substring filter on version (case-insensitive),
+       such as ``"2027 R1"``.
+   fields : str or list of str, optional
+       Comma-separated fields to return, such as ``"id,name,version"``.
+   limit : int, optional
+       Maximum number of templates to return.
+   query_params : dict, optional
+       Any additional query parameters.
+
+   Returns
+   -------
+   str
+       JSON-formatted string containing the list of task definition templates matching the filters,
+       or an error message.
+
+
+
+.. py:function:: apply_task_definition_template(ctx: fastmcp.server.Context, id: Optional[str] = None, project_name: Optional[str] = None, software_version: Optional[str] = None, num_cores: Optional[int] = None, max_execution_time: float = 3600.0, num_jobs: int = 0, input_files: Optional[dict] = None, execution_context: Optional[dict] = None, resource_requirements: Optional[dict] = None, environment: Optional[dict] = None) -> str
+   :async:
+
+
+   Create a complete HPS project from a task definition template.
+
+   Creates a project with a job definition, task definition (from the
+   template), files, and optionally jobs ready to submit. Defaults from
+   the template are applied automatically. Pass only keys you want to
+   override.
+
+   Override keys belong in whichever of ``resource_requirements``,
+   ``execution_context``, or ``environment`` they appear under in the
+   template. Inspect a template with
+   ``get_task_definition_templates(id=...)`` to see
+   the exact structure and discover which dictionary each key lives in.
+
+   ``input_files`` is always a dict ``{"key": "/local/path"}``, even for
+   a single file. Matching is done by filename.
+
+   Parameters
+   ----------
+   ctx : Context
+       MCP server context.
+   id : str, default: None
+       Required — ID of the task definition template to apply
+       (obtain it from ``get_task_definition_templates``).
+   project_name : str, default: None
+       Name for the new project. You are prompted if the project
+       name is omitted.
+   software_version : str, default: None
+       Software version to use (such as ``"2024 R2"``).
+   num_cores : int, default: None
+       CPU cores per job. Equivalent to
+       ``resource_requirements={"num_cores": N}``. Prompted if omitted.
+   max_execution_time : float, default: 3600.0
+       Maximum seconds per job .
+   num_jobs : int, default: 0
+       Number of jobs to create immediately.
+   input_files : dict, default: None
+       Dictionary ``{"key": "/local/path"}`` for each required file.
+   execution_context : dict, default: None
+       Dictionary of solver/application-specific overrides.
+   resource_requirements : dict, default: None
+       Dictionary of hardware/scheduler overrides.
+   environment : dict, default: None
+       Dict of environment variable overrides.
+
+
+
+.. py:function:: create_task_definition_templates(ctx: fastmcp.server.Context, templates: list[dict]) -> str
+
+   Create one or more task definition templates on the HPS server.
+
+
+.. py:function:: update_task_definition_templates(ctx: fastmcp.server.Context, templates: list[dict]) -> str
+
+   Update one or more existing task definition templates on the HPS server.
+
+   Each dictionary must include an ``id`` field plus any fields to modify.
+
+
+
+.. py:function:: delete_task_definition_templates(ctx: fastmcp.server.Context, template_ids: list[str]) -> str
+
+   Delete one or more task definition templates from the HPS server.
+
+
+.. py:function:: copy_task_definition_templates(ctx: fastmcp.server.Context, template_ids: list[str], wait: bool = True) -> str
+
+   Copy one or more task definition templates on the HPS server.
+
+
+.. py:data:: logger
+
+
+

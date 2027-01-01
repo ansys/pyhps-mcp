@@ -1,0 +1,148 @@
+
+
+
+
+
+
+The ``auth.py`` module
+======================
+
+.. py:module:: ansys.hps.mcp.auth
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+
+
+.. py:currentmodule:: auth
+.. tab-set::
+
+
+
+
+    .. tab-item:: Classes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.auth.HPSCredentials`
+            - Credentials accepted by :class:`ansys.hps.client.Client`.
+
+
+
+
+
+    .. tab-item:: Functions
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~create_hps_client`
+            - Create an HPS client from resolved credentials without persisting API keys.
+
+
+          * - :py:obj:`~resolve_credentials`
+            - Resolve explicit values and saved PyHPS credentials.
+
+
+          * - :py:obj:`~build_client_code`
+            - Build Python source that (re)creates ``client`` in the persistent Python session.
+
+
+          * - :py:obj:`~login`
+            - Authenticate through OIDC and persist the PyHPS refresh token.
+
+
+
+
+    .. tab-item:: Constants
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~API_KEY_ENV_VAR`
+            - 
+
+
+
+
+
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-cod-symbol_class"></span> HPSCredentials</api/ansys/hps/mcp/auth/HPSCredentials>
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+Resolve HPS credentials using the authentication APIs provided by PyHPS.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:function:: create_hps_client(credentials: HPSCredentials, *, verify: bool | str | None = None) -> ansys.hps.client.Client
+
+   Create an HPS client from resolved credentials without persisting API keys.
+
+
+.. py:function:: resolve_credentials(*, url: str | None = None, username: str | None = None, password: str | None = None, access_token: str | None = None, refresh_token: str | None = None, api_key: str | None = None, client_id: str = 'rep-cli', client_secret: str | None = None, token_storage: str = 'keyring', keyring_service: str | None = None) -> HPSCredentials
+
+   Resolve explicit values and saved PyHPS credentials.
+
+   Explicit values take precedence. Persisted PyHPS tokens are used only when
+   no explicit token or password was supplied.
+
+
+.. py:function:: build_client_code(credentials: HPSCredentials, *, verify: bool | str | None = None) -> str
+
+   Build Python source that (re)creates ``client`` in the persistent Python session.
+
+   The API key is never embedded: the generated code reads it from the
+   ``PYHPS_MCP_API_KEY`` environment variable of the session process. If the
+   client cannot be created, ``client`` is set to ``None`` instead of being
+   left undefined or pointing to a previous server.
+
+
+.. py:function:: login(hps_url: str, *, storage: str = 'keyring', keyring_service: str | None = None, open_browser: bool = True, issuer: str | None = None, client_id: str = 'rep-cli', verify_ssl: bool | str = True) -> None
+
+   Authenticate through OIDC and persist the PyHPS refresh token.
+
+
+.. py:data:: API_KEY_ENV_VAR
+   :value: 'PYHPS_MCP_API_KEY'
+
+
+
+

@@ -1,0 +1,77 @@
+
+
+
+
+
+
+The ``evaluators.py`` module
+============================
+
+.. py:module:: ansys.hps.mcp.tools.docs.evaluators
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: evaluators
+.. tab-set::
+
+
+
+
+
+
+
+
+
+    .. tab-item:: Constants
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~EVALUATORS_TEXT`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+PyHPS evaluators and compute resources guide.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:data:: EVALUATORS_TEXT
+   :value: ''
+
+
+
+

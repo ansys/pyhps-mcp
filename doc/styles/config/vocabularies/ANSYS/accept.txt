@@ -1,0 +1,11 @@
+(?i)Ansys
+API
+APIs
+args
+docstring
+docstrings
+pytest
+pyhps
+pyhps's
+synopsys
+uv

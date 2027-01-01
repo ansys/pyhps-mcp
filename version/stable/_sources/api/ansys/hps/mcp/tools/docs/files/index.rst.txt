@@ -1,0 +1,77 @@
+
+
+
+
+
+
+The ``files.py`` module
+=======================
+
+.. py:module:: ansys.hps.mcp.tools.docs.files
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+.. py:currentmodule:: files
+.. tab-set::
+
+
+
+
+
+
+
+
+
+    .. tab-item:: Constants
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~FILES_TEXT`
+            - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+PyHPS file management guide.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:data:: FILES_TEXT
+   :value: ''
+
+
+
+

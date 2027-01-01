@@ -1,0 +1,108 @@
+
+
+
+
+
+
+The ``server.py`` module
+========================
+
+.. py:module:: ansys.hps.mcp.server
+
+
+Summary
+-------
+
+
+
+
+
+
+
+
+
+
+
+
+.. py:currentmodule:: server
+.. tab-set::
+
+
+
+
+    .. tab-item:: Classes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~ansys.hps.mcp.server.HPSPythonSession`
+            - Persistent Python session that waits for each snippet to finish.
+
+
+          * - :py:obj:`~ansys.hps.mcp.server.PyHPSMCP`
+            - MCP server for PyHPS-MCP.
+
+
+
+
+
+
+    .. tab-item:: Attributes
+
+        .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+
+          * - :py:obj:`~logger`
+            - 
+
+
+          * - :py:obj:`~app`
+            - 
+
+
+
+
+
+
+
+
+.. toctree::
+   :titlesonly:
+   :maxdepth: 1
+   :hidden:
+
+    <span class="nf nf-cod-symbol_class"></span> HPSPythonSession</api/ansys/hps/mcp/server/HPSPythonSession>
+    <span class="nf nf-cod-symbol_class"></span> PyHPSMCP</api/ansys/hps/mcp/server/PyHPSMCP>
+
+
+
+
+
+
+
+
+
+Description
+-----------
+
+MCP server for PyHPS-MCP.
+
+
+
+
+
+
+
+Module detail
+-------------
+
+.. py:data:: logger
+
+.. py:data:: app
+
+
+
